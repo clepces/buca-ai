@@ -1,7 +1,4 @@
-/**
- * MFAEnrollmentModal - Modal de Enrolamiento y Configuración de MFA (TOTP)
- * Estado y UID encapsulados por intento con máquina de estados segura contra carreras.
- */
+/** MFAEnrollmentModal - Enrolamiento MFA TOTP con máquina de estados segura. */
 import ModalService from '@/shared/ui/services/ModalService.js';
 import { AuthService } from '@/modules/auth/services/AuthService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
@@ -16,7 +13,6 @@ export class MFAEnrollmentModal {
     static _currentAttempt = null;
     static _orphanFactorsToPurge = new Map();
     static _purgingFactors = new Set();
-
     static show() {
         this._purgeOrphans();
         const user = sessionState.get().user || {};

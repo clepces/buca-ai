@@ -7,7 +7,6 @@
 import { eventBus } from '@/core/eventBus/index.js';
 import { Logger } from '@/shared/utils/logger.js';
 import ProfileController from './ProfileController.js';
-import { userProfileFullTemplate } from './templates/_user_profile.js';
 
 export const ProfileModule = {
     isInitialized: false,
@@ -30,8 +29,7 @@ export const ProfileModule = {
         eventBus.on('profile:open', (p) => openProfileTab(p?.tab || 'general'));
     },
 
-    ProfileController,
-    userProfileFullTemplate
+    ProfileController
 };
 
 export default ProfileModule;

@@ -22,7 +22,7 @@ import { ProfileDevicesController } from '../logic/profile-devices-controller.js
 const VIEW_HELP = {
     general: 'Identidad General: Alias, nombres y preferencias son obligatorios; RIF y dirección fiscal solo se exigen al facturar.',
     worker: 'Talento & Ficha: Define tu oficio, disponibilidad y habilidades. Puedes guardar sin tener un comercio asignado.',
-    security: 'Seguridad: El PIN Universal se cifra en SHA-256. 2FA TOTP se valida en vivo contra Supabase Auth.',
+    security: 'Seguridad: El PIN Universal se deriva con PBKDF2 (100k iteraciones). 2FA TOTP se valida en vivo contra Supabase Auth.',
     devices: 'Dispositivos & Sesiones: Revoca sesiones en otros equipos y audita eventos reales de tu cuenta.'
 };
 
