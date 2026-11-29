@@ -9,6 +9,7 @@ import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { validateGeneralProfile, validateWorkerProfile } from '../schemas/userProfileSchema.js';
 import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
+import { LocalDriver } from '@/core/storage/drivers/LocalDriver.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 class UserService {
@@ -54,68 +55,55 @@ class UserService {
                 Logger.warn({ layer: 'SERVICE', role: 'SERVICE', target: 'UserService', message: 'No se pudo cargar worker_profile remoto.', data: wErr?.message || wErr });
             }
 
-            if (profileRecord && !error) {
+            const localPrefs = await new LocalDriver().get(`user_prefs_${uid}`) || {};
+            const rec = profileRecord || {};
+
+            if (!error) {
                 const userData = {
                     uid,
+                    created_at: rec.created_at || sessionUser.created_at || null,
                     profile: {
-                        username: profileRecord.username || fallbackUsername,
-                        firstName: profileRecord.first_name || 'Operador',
-                        lastName: profileRecord.last_name || 'BUCA',
-                        mail: profileRecord.email || email,
-                        phone: profileRecord.phone || '+58 412-8899000',
-                        tax_id: profileRecord.tax_id || 'J-50192837-0',
-                        fiscal_address: profileRecord.fiscal_address || 'Av. Francisco de Miranda, Centro B.U.C.A.',
-                        city_state: profileRecord.city_state || 'Caracas, Distrito Capital',
-                        platform_role: profileRecord.platform_role || 'user',
-                        active_mode: profileRecord.active_mode || 'owner',
-                        avatar_url: profileRecord.avatar_url || '',
-                        timezone: profileRecord.timezone || 'America/Caracas',
-                        preferred_currency: profileRecord.preferred_currency || 'VES_BCV',
-                        language: 'es_VE'
+                        id: uid,
+                        username: rec.username || fallbackUsername,
+                        first_name: rec.first_name || '',
+                        last_name: rec.last_name || '',
+                        firstName: rec.first_name || '',
+                        lastName: rec.last_name || '',
+                        email: rec.email || email,
+                        mail: rec.email || email,
+                        phone: rec.phone || '',
+                        tax_id: rec.tax_id || '',
+                        fiscal_address: rec.fiscal_address || '',
+                        city_state: rec.city_state || '',
+                        platform_role: rec.platform_role || sessionUser.role || 'user',
+                        active_mode: rec.active_mode || 'owner',
+                        avatar_url: rec.avatar_url || '',
+                        timezone: rec.timezone || 'America/Caracas',
+                        preferred_currency: rec.preferred_currency || 'VES_BCV',
+                        language: localPrefs.language || rec.language || 'es_VE',
+                        session_timeout_mins: localPrefs.session_timeout_mins ?? rec.session_timeout_mins ?? 30
                     },
                     worker_profile: customWorkerProfile || {
-                        job_title: 'Súper Administrador & Arquitecto Principal ERP',
-                        department: 'Dirección Ejecutiva de Tecnología',
-                        shift_preference: 'Full-Time Rotativo',
-                        skills: [
-                            { name: 'Control de Caja POS', icon: 'bi-calculator-fill', pts: '2,500 Pts' },
-                            { name: 'Inventario Multitenant', icon: 'bi-box-seam-fill', pts: '1,800 Pts' },
-                            { name: 'Multi-Moneda BCV/USDT', icon: 'bi-currency-exchange', pts: '3,200 Pts' }
-                        ],
-                        bio: 'Operador y administrador activo en la plataforma BUCA.',
+                        job_title: '',
+                        department: '',
+                        shift_preference: '',
+                        skills: [],
+                        bio: '',
                         availability_status: 'available',
-                        reputation_score: 5.0,
-                        total_shifts_completed: 350,
-                        branch_name: 'Sede Principal',
-                        max_discount_grant_pct: 100,
-                        supervisor_name: 'Dirección General',
+                        reputation_score: 0,
+                        total_shifts_completed: 0,
                         experience_cards: []
                     },
-                    subscription_master: {
-                        plan_tier: profileRecord.subscription_master || 'FREE TIER',
-                        max_businesses: '3 Comercios',
-                        max_users: '5 Empleados',
-                        status: 'ACTIVO',
-                        valid_until: 'Permanente'
-                    },
                     security: {
-                        two_factor_enabled: false,
+                        two_factor_enabled: Boolean(sessionUser.two_factor_enabled),
                         two_factor_method: 'totp',
-                        recovery_email: email
-                    },
-                    trusted_devices: {
-                        current: {
-                            name: 'Navegador Web Activo',
-                            fingerprint: 'sha256_browser_identity_verified',
-                            status: 'approved',
-                            last_seen: new Date().toISOString()
-                        }
+                        recovery_email: rec.recovery_email || email
                     }
                 };
                 return { success: true, data: userData };
             }
 
-            return { success: false, error: 'Perfil no encontrado.' };
+            return { success: false, error: error.message || 'Perfil no encontrado.' };
         } catch (error) {
             Logger.error({ layer: 'SERVICE', role: 'SERVICE', target: 'UserService', message: 'Error al leer perfil de usuario en Supabase.', data: error?.message || error });
             return { success: false, error: error.message };
@@ -157,6 +145,11 @@ class UserService {
                 .eq('id', uid);
 
             if (error) throw error;
+
+            await new LocalDriver().set(`user_prefs_${uid}`, {
+                language: validData.language || 'es_VE',
+                session_timeout_mins: validData.session_timeout_mins ?? 30
+            });
 
             const currentSession = sessionState.get();
             const fullName = `${validData.firstName} ${validData.lastName}`.trim();

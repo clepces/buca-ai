@@ -1,56 +1,264 @@
 /**
- * ProfileModal - Orquestador modular del modal de perfil de usuario
- * =========================================================================
- * Clean Core Architecture: Componente nativo del módulo de perfil.
+ * ProfileModal - Orquestador v2 con ModalServiceV2 (layout nav-left, header.center, footer dinámico)
+ * @module modules/profile/components/profile-modal
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
-import { userProfileFullTemplate } from '../templates/_user_profile.js';
-import ProfileController from '../ProfileController.js';
 import { sessionState } from '@/core/state/session.js';
-import { ProfileService } from '../services/ProfileService.js';
+import { userService } from '@/modules/auth/services/UserService.js';
+import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
+import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
+import { escapeHTML } from '@/shared/utils/security.js';
+import { $id, $mount, $on } from '@/shared/utils/dom.js';
+import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
+import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
+import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
+import { ProfileDevicesTab } from './parts/ProfileDevicesTab.js';
+import { ProfileGeneralController } from '../logic/profile-general-controller.js';
+import { ProfileWorkerController } from '../logic/profile-worker-controller.js';
+import { ProfileSecurityController } from '../logic/profile-security-controller.js';
+import { ProfileDevicesController } from '../logic/profile-devices-controller.js';
+
+const VIEW_HELP = {
+    general: 'Identidad General: Alias, nombres y preferencias son obligatorios; RIF y dirección fiscal solo se exigen al facturar.',
+    worker: 'Talento & Ficha: Define tu oficio, disponibilidad y habilidades. Puedes guardar sin tener un comercio asignado.',
+    security: 'Seguridad: El PIN Universal se cifra en SHA-256. 2FA TOTP se valida en vivo contra Supabase Auth.',
+    devices: 'Dispositivos & Sesiones: Revoca sesiones en otros equipos y audita eventos reales de tu cuenta.'
+};
+
+function buildTabPayload(userData, mfaVerified, hasPin) {
+    const p = userData.profile || {};
+    const w = userData.worker_profile || {};
+    const firstName = p.first_name || p.firstName || '';
+    const lastName = p.last_name || p.lastName || '';
+    const email = p.email || p.mail || '';
+    const username = p.username || (email ? email.split('@')[0] : '');
+    const fullName = [firstName, lastName].filter(Boolean).join(' ') || username || 'Operador';
+    const initials = (firstName && lastName)
+        ? `${firstName[0]}${lastName[0]}`.toUpperCase()
+        : (username ? username.substring(0, 2).toUpperCase() : 'ID');
+
+    const createdAt = userData.created_at
+        ? new Date(userData.created_at).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
+        : '-';
+
+    const completedFields = [username, firstName, lastName, p.phone, p.tax_id, p.fiscal_address].filter(Boolean).length;
+    const completenessPct = Math.round((completedFields / 6) * 100);
+
+    return {
+        fullName,
+        username,
+        email,
+        completenessPct,
+        generalData: {
+            ...p,
+            username,
+            email,
+            firstName,
+            lastName,
+            heroData: {
+                fullName,
+                platformRole: (p.platform_role || 'user').toUpperCase(),
+                username,
+                email,
+                initials,
+                activeMode: p.active_mode || 'owner',
+                uid: userData.uid || '',
+                avatarUrl: p.avatar_url || '',
+                createdAt
+            }
+        },
+        workerData: {
+            repScore: w.reputation_score || 0,
+            shiftsCount: w.total_shifts_completed || 0,
+            jobTitle: w.job_title || '',
+            availStatus: w.availability_status || 'available',
+            bio: w.bio || '',
+            skillsList: Array.isArray(w.skills) ? w.skills : [],
+            experienceCards: Array.isArray(w.experience_cards) ? w.experience_cards : []
+        },
+        securityData: {
+            twoFactor: mfaVerified,
+            recoveryMail: email,
+            hasPinConfigured: hasPin
+        },
+        devicesData: {
+            lastSignInAt: sessionState.get().user?.last_sign_in_at || null
+        }
+    };
+}
+
+function makeFooter(dirtyTabs, rightBtnHtml = '') {
+    const isDirty = dirtyTabs.size > 0;
+    const left = isDirty
+        ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 x-small"><i class="bi bi-dot me-1"></i>Cambios sin guardar</span>'
+        : '<span class="text-muted x-small"><i class="bi bi-check2-all me-1 text-success"></i>Sincronizado</span>';
+    const closeBtn = renderButton({ variant: 'ghost', pill: true, label: 'Cerrar', action: 'ui:close_modal' });
+    return { scope: 'view', left, right: `${closeBtn}${rightBtnHtml}` };
+}
 
 export const ProfileModal = {
     async show(initialTab = 'general') {
         const sessionUser = sessionState.get().user || {};
-        let profileData = null;
-        if (sessionUser.uid) {
-            profileData = await ProfileService.getProfile(sessionUser.uid);
-        }
+        const uid = sessionUser.uid || '';
+        const dirtyTabs = new Set();
+        let warnDiscardOnce = false;
+        let activeViewId = ['general', 'worker', 'security', 'devices'].includes(initialTab) ? initialTab : 'general';
+        let modalCtx = null;
 
-        const userData = {
-            uid: sessionUser.uid || '',
-            email: sessionUser.email || '',
-            displayName: sessionUser.displayName || '',
-            profile: profileData || {},
-            security: {
-                two_factor_enabled: sessionUser.two_factor_enabled || false
+        const openShell = (payload = null) => {
+            const name = payload?.fullName || sessionUser.displayName || 'Perfil de Operador';
+            const sub = payload ? `@${payload.username} · ${payload.email}` : (sessionUser.email || 'Cargando perfil...');
+            const aalTone = payload?.securityData?.twoFactor ? 'success' : 'warning';
+            const aalText = payload?.securityData?.twoFactor ? 'AAL2' : 'AAL1';
+            const pct = payload?.completenessPct ?? 0;
+            const centerHtml = payload
+                ? `<button type="button" class="badge bg-${pct === 100 ? 'success' : 'warning'}-subtle text-${pct === 100 ? 'success' : 'warning-emphasis'} border rounded-pill px-2.5 py-1 x-small" id="btn-header-completeness" title="Ir a Identidad General">Perfil ${pct}%</button>`
+                : '';
+
+            const refreshBtn = '<button type="button" class="ui-modal__icon-btn" id="btn-profile-refresh" title="Sincronizar datos" aria-label="Sincronizar datos"><i class="bi bi-arrow-clockwise"></i></button>';
+
+            const views = payload ? [
+                {
+                    id: 'general',
+                    label: 'Identidad General',
+                    icon: 'bi-person-vcard-fill',
+                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-general" id="btn-save-profile-general" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Identidad</button>'),
+                    render: () => ProfileGeneralTab(payload.generalData),
+                    onEnter: ({ signal }) => ProfileGeneralController.bind({
+                        signal,
+                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
+                        markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
+                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); }
+                    })
+                },
+                {
+                    id: 'worker',
+                    label: 'Talento & Ficha',
+                    icon: 'bi-briefcase-fill',
+                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-worker" id="btn-save-profile-worker" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Talento</button>'),
+                    render: () => ProfileWorkerTab(payload.workerData),
+                    onEnter: ({ signal }) => ProfileWorkerController.bind({
+                        signal,
+                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
+                        markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
+                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); }
+                    })
+                },
+                {
+                    id: 'security',
+                    label: 'Seguridad & 2FA',
+                    icon: 'bi-shield-lock-fill',
+                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-password" id="btn-save-profile-password" class="btn btn-warning text-dark rounded-pill px-4 fw-bold ms-2"><i class="bi bi-shield-lock-fill me-1.5"></i>Actualizar Contraseña</button>'),
+                    render: () => ProfileSecurityTab(payload.securityData),
+                    onEnter: ({ signal }) => ProfileSecurityController.bind({
+                        signal,
+                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms)
+                    })
+                },
+                {
+                    id: 'devices',
+                    label: 'Dispositivos & Sesiones',
+                    icon: 'bi-laptop-fill',
+                    footer: makeFooter(dirtyTabs),
+                    render: () => ProfileDevicesTab(payload.devicesData),
+                    onEnter: ({ signal }) => ProfileDevicesController.bind({
+                        signal,
+                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms)
+                    })
+                }
+            ] : [];
+
+            function updateFooter() {
+                const v = views.find((item) => item.id === activeViewId);
+                if (!v || !modalCtx) return;
+                const actionBtn = v.id === 'general'
+                    ? '<button type="submit" form="form-profile-general" id="btn-save-profile-general" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Identidad</button>'
+                    : v.id === 'worker'
+                        ? '<button type="submit" form="form-profile-worker" id="btn-save-profile-worker" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Talento</button>'
+                        : v.id === 'security'
+                            ? '<button type="submit" form="form-profile-password" id="btn-save-profile-password" class="btn btn-warning text-dark rounded-pill px-4 fw-bold ms-2"><i class="bi bi-shield-lock-fill me-1.5"></i>Actualizar Contraseña</button>'
+                            : '';
+                modalCtx.setFooter(makeFooter(dirtyTabs, actionBtn));
             }
+
+            modalServiceV2.showModal({
+                id: 'profile-modal',
+                scope: 'module',
+                size: 'xl',
+                layout: 'nav-left',
+                mobileMode: 'sheet',
+                loading: !payload,
+                header: {
+                    left: {
+                        icon: 'bi-person-badge',
+                        title: escapeHTML(name),
+                        subtitle: sub,
+                        badge: { text: aalText, tone: aalTone }
+                    },
+                    center: { html: centerHtml },
+                    right: {
+                        html: refreshBtn,
+                        showGlobalControls: { ai: true, help: true, resize: true, more: false }
+                    }
+                },
+                body: {
+                    activeView: activeViewId,
+                    preserveState: true,
+                    views
+                },
+                footer: makeFooter(dirtyTabs),
+                onViewChange: ({ viewId }) => { activeViewId = viewId; },
+                onHelp: () => modalCtx?.notifyHeader('info', VIEW_HELP[activeViewId] || VIEW_HELP.general, 5000),
+                beforeClose: () => {
+                    if (dirtyTabs.size > 0 && !warnDiscardOnce) {
+                        warnDiscardOnce = true;
+                        modalCtx?.notifyHeader('warning', 'Tienes cambios sin guardar. Pulsa Guardar o vuelve a cerrar para descartar.', 4000);
+                        return false;
+                    }
+                    return true;
+                },
+                onOpen: (ctx) => {
+                    modalCtx = ctx;
+                    const compBtn = $id('btn-header-completeness');
+                    if (compBtn) $on(compBtn, 'click', () => ctx.setView('general'), { signal: ctx.signal });
+
+                    const refBtn = $id('btn-profile-refresh');
+                    if (refBtn) {
+                        $on(refBtn, 'click', () => {
+                            $mount(refBtn, '<span class="spinner-border spinner-border-sm"></span>');
+                            this.show(activeViewId);
+                        }, { signal: ctx.signal });
+                    }
+
+                    $on(ctx.modalEl, 'keydown', (e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                            e.preventDefault();
+                            const submitBtn = ctx.modalEl.querySelector('.ui-modal__footer button[type="submit"]');
+                            submitBtn?.click();
+                        }
+                    }, { signal: ctx.signal });
+                }
+            });
         };
 
-        modalServiceV2.showModal({
-            id: 'profile-modal',
-            scope: 'module',
-            size: 'lg',
-            header: {
-                left: {
-                    icon: 'bi-person-badge',
-                    title: 'Perfil de Operador & Identidad',
-                    subtitle: 'Configuración de cuenta y seguridad BUCA AI'
-                }
-            },
-            body: {
-                html: userProfileFullTemplate(userData)
-            },
-            footer: {
-                right: renderButton({ variant: 'primary', pill: true, label: 'Cerrar', action: 'ui:close_modal' })
-            },
-            onOpen: () => {
-                if (ProfileController && typeof ProfileController.init === 'function') {
-                    ProfileController.init(initialTab);
-                }
-            }
-        });
+        openShell(null);
+
+        const [profileRes, factors, pinRecord] = await Promise.all([
+            userService.getUserFullProfile(uid),
+            SupabaseProvider.mfaListFactors().catch(() => null),
+            uid ? new SupabaseDriver().get(`operator_pin_${uid}`).catch(() => null) : null
+        ]);
+
+        if (!modalServiceV2.isOpen()) return;
+
+        const userData = profileRes?.success
+            ? profileRes.data
+            : { uid, email: sessionUser.email || '', profile: {}, worker_profile: {} };
+        const mfaVerified = (factors?.totp || factors?.all || []).some((f) => f.status === 'verified');
+        const hasPin = Boolean(pinRecord?.hash);
+
+        openShell(buildTabPayload(userData, mfaVerified, hasPin));
     }
 };
 

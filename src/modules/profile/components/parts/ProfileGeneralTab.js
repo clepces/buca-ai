@@ -6,8 +6,10 @@
  * =====================================================================================
  */
 import { escapeHTML } from '@/shared/utils/security.js';
+import { ProfileHero } from './ProfileHero.js';
 
 export const ProfileGeneralTab = (data = {}) => {
+    const heroData = data.heroData || null;
     const username = data.username || '';
     const email = data.email || '';
     const firstName = data.firstName || '';
@@ -25,8 +27,9 @@ export const ProfileGeneralTab = (data = {}) => {
     const isProfileIncomplete = !taxId || !fiscalAddress || !phone;
 
     return `
-        <div class="tab-content-pane active" id="tab-profile-general">
-            <form id="form-profile-general">
+        <div id="tab-profile-general">
+            ${heroData ? ProfileHero(heroData) : ''}
+            <form id="form-profile-general" novalidate>
                 
                 <!-- ALERTA SI FALTAN CAMPOS FISCALES O DE CONTACTO -->
                 ${isProfileIncomplete ? `
@@ -89,20 +92,20 @@ export const ProfileGeneralTab = (data = {}) => {
                         
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1">
-                                Cédula de Identidad / RIF Fiscal <span class="text-danger">*</span>
+                                Cédula de Identidad / RIF Fiscal
                                 <i class="bi bi-info-circle text-warning ms-1" title="Exigido por el SENIAT para emitir facturación formal"></i>
                             </label>
-                            <input type="text" id="prof-tax-id" class="form-control glass-input ${!taxId ? 'border-warning' : ''}" value="${escapeHTML(taxId)}" required placeholder="ej. V-12345678-0 / J-50000000-0">
-                            ${!taxId ? '<span class="text-warning small fw-medium d-block mt-0.5 profile-subtext-micro"><i class="bi bi-exclamation-circle me-1"></i>Requerido para facturación legal SENIAT</span>' : ''}
+                            <input type="text" id="prof-tax-id" class="form-control glass-input ${!taxId ? 'border-warning' : ''}" value="${escapeHTML(taxId)}" placeholder="ej. V-12345678-0 / J-50000000-0">
+                            ${!taxId ? '<span class="text-warning small fw-medium d-block mt-0.5 profile-subtext-micro"><i class="bi bi-exclamation-circle me-1"></i>Requerido solo para facturación legal SENIAT</span>' : ''}
                         </div>
                         
                         <div class="col-12 col-md-6">
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1">
-                                Teléfono Móvil / Whatsapp <span class="text-danger">*</span>
+                                Teléfono Móvil / Whatsapp
                                 <i class="bi bi-info-circle text-info ms-1" title="Para alertas instantáneas de seguridad y cierres de turno"></i>
                             </label>
-                            <input type="text" id="prof-phone" class="form-control glass-input ${!phone ? 'border-warning' : ''}" value="${escapeHTML(phone)}" required placeholder="+58 412-0000000">
-                            ${!phone ? '<span class="text-warning small fw-medium d-block mt-0.5 profile-subtext-micro"><i class="bi bi-exclamation-circle me-1"></i>Requerido para notificaciones de seguridad</span>' : ''}
+                            <input type="text" id="prof-phone" class="form-control glass-input ${!phone ? 'border-warning' : ''}" value="${escapeHTML(phone)}" placeholder="+58 412-0000000">
+                            ${!phone ? '<span class="text-warning small fw-medium d-block mt-0.5 profile-subtext-micro"><i class="bi bi-exclamation-circle me-1"></i>Recomendado para alertas de seguridad</span>' : ''}
                         </div>
                     </div>
                 </div>
@@ -212,24 +215,17 @@ export const ProfileGeneralTab = (data = {}) => {
                     <div class="row g-3">
                         <div class="col-12 col-md-8">
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1">
-                                Dirección Fiscal Completa <span class="text-danger">*</span>
+                                Dirección Fiscal Completa
                             </label>
-                            <input type="text" id="prof-fiscal-address" class="form-control glass-input ${!fiscalAddress ? 'border-warning' : ''}" value="${escapeHTML(fiscalAddress)}" required placeholder="Av. Principal, Edificio / Local, Piso, Oficina">
+                            <input type="text" id="prof-fiscal-address" class="form-control glass-input ${!fiscalAddress ? 'border-warning' : ''}" value="${escapeHTML(fiscalAddress)}" placeholder="Av. Principal, Edificio / Local, Piso, Oficina">
                         </div>
                         <div class="col-12 col-md-4">
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1">
-                                Ciudad / Estado <span class="text-danger">*</span>
+                                Ciudad / Estado
                             </label>
-                            <input type="text" id="prof-city-state" class="form-control glass-input ${!cityState ? 'border-warning' : ''}" value="${escapeHTML(cityState)}" required placeholder="Caracas, Distrito Capital">
+                            <input type="text" id="prof-city-state" class="form-control glass-input ${!cityState ? 'border-warning' : ''}" value="${escapeHTML(cityState)}" placeholder="Caracas, Distrito Capital">
                         </div>
                     </div>
-                </div>
-
-                <!-- BOTÓN SUBMIT GENERAL -->
-                <div class="d-flex justify-content-end">
-                    <button type="submit" id="btn-save-profile-general" class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm">
-                        <i class="bi bi-cloud-arrow-up-fill me-2"></i> Guardar Identidad General en Supabase
-                    </button>
                 </div>
             </form>
         </div>

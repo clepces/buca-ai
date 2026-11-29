@@ -42,25 +42,16 @@ export const ProfileWorkerTab = (data = {}) => {
         ? experienceCards
         : [];
 
-    const statusMeta = {
-        available: { label: 'Disponible en Turno', dotClass: 'status-dot-available' },
-        busy: { label: 'Ocupado en Arqueo', dotClass: 'status-dot-busy' },
-        on_leave: { label: 'Guardia / Supervisión', dotClass: 'status-dot-on_leave' },
-        offline: { label: 'Fuera de Servicio', dotClass: 'status-dot-offline' }
-    };
-
-    const currentStatus = statusMeta[availStatus] || statusMeta.available;
-
     return `
-        <div class="tab-content-pane" id="tab-profile-worker">
-            <form id="form-profile-worker">
-                ${renderWorkerTopMetrics({ repScore, shiftsCount, availStatus, currentStatus })}
+        <div id="tab-profile-worker">
+            <form id="form-profile-worker" novalidate>
+                ${renderWorkerTopMetrics({ repScore, shiftsCount, skillsCount: formattedSkills.length, availStatus })}
 
                 <!-- MAIN SPLIT LAYOUT: IZQUIERDA (TALENTO & HABILIDADES) | DERECHA (FICHAS LABORAL) -->
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-2">
                     ${renderWorkerSkillsPanel({ jobTitle, bio, formattedSkills })}
 
-                    <!-- COLUMNA DERECHA: FICHAS LABORAL (HISTORIAL EN COMERCIOS CON SCROLL GLOBAL UNIFICADO) -->
+                    <!-- COLUMNA DERECHA: FICHAS LABORAL -->
                     <div class="col-12 col-lg-6">
                         <div class="card border rounded-4 p-3 p-md-4 bg-surface shadow-xs h-100 d-flex flex-column">
                             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
@@ -72,33 +63,48 @@ export const ProfileWorkerTab = (data = {}) => {
                                 </button>
                             </div>
 
-                            <div class="alert alert-success border-0 bg-success-subtle text-main p-2.5 rounded-3 mb-3 profile-subtext-micro">
-                                <i class="bi bi-journal-check text-success me-1"></i>
-                                <strong>Fichas Laboral:</strong> Registro de empresas y comercios donde has prestado servicio. Muestra puestos desempeñados y horarios asignados por turnos (Mañana, Tarde, Noche).
+                            <!-- FORMULARIO INLINE PARA NUEVA FICHA (SIN PROMPT NATIVO) -->
+                            <div id="ficha-inline-form" class="p-3 rounded-3 border bg-body-tertiary mb-3 d-none">
+                                <div class="fw-bold small text-main mb-2"><i class="bi bi-building-add text-success me-1"></i>Nueva Ficha Laboral</div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-12 col-sm-6">
+                                        <input type="text" id="ficha-in-company" class="form-control form-control-sm glass-input" placeholder="Comercio / Empresa *">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <input type="text" id="ficha-in-role" class="form-control form-control-sm glass-input" placeholder="Puesto (ej. Cajero ERP)">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <input type="text" id="ficha-in-schedule" class="form-control form-control-sm glass-input" placeholder="Horario (ej. 08:00 - 17:00)">
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <input type="text" id="ficha-in-days" class="form-control form-control-sm glass-input" placeholder="Días (ej. Lun a Vie)">
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" id="btn-cancel-ficha" class="btn btn-sm btn-ghost rounded-pill px-3">Cancelar</button>
+                                    <button type="button" id="btn-save-inline-ficha" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">Añadir Ficha</button>
+                                </div>
                             </div>
 
-                            <!-- CONTENEDOR CON SCROLL GLOBAL UNIFICADO PARA ADMITIR FICHAS -->
+                            <div class="alert alert-success border-0 bg-success-subtle text-main p-2.5 rounded-3 mb-3 profile-subtext-micro">
+                                <i class="bi bi-journal-check text-success me-1"></i>
+                                <strong>Fichas Laboral:</strong> Registro de empresas y comercios donde has prestado servicio.
+                            </div>
+
                             <div class="buca-scroll-area buca-scroll-area--md flex-grow-1" id="experience-cards-list">
                                 ${expCards.length > 0
                                     ? expCards.map((card, idx) => renderFichaCardHtml(card, idx)).join('')
                                     : `
-                                        <div class="p-4 text-center border rounded-4 bg-body-tertiary">
+                                        <div class="p-4 text-center border rounded-4 bg-body-tertiary" id="ficha-empty-state">
                                             <i class="bi bi-journal-x fs-2 text-muted mb-2 d-block"></i>
                                             <div class="fw-bold text-main small mb-1">Sin fichas laborales registradas</div>
-                                            <div class="text-muted profile-subtext-micro">No tienes historial laboral registrado. Haz clic en "Agregar Ficha" para vincular tus comercios y turnos.</div>
+                                            <div class="text-muted profile-subtext-micro">Haz clic en "Agregar Ficha" para registrar experiencia previa o vincular tus comercios.</div>
                                         </div>
                                     `
                                 }
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <!-- BOTÓN SUBMIT LABORAL -->
-                <div class="d-flex justify-content-end">
-                    <button type="submit" id="btn-save-profile-worker" class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm">
-                        <i class="bi bi-cloud-arrow-up-fill me-2"></i> Actualizar Talento & Fichas en Supabase
-                    </button>
                 </div>
             </form>
         </div>

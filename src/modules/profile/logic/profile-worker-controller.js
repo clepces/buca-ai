@@ -1,99 +1,156 @@
 /**
- * @fileoverview ProfileWorkerController - Lógica interactiva para la pestaña de Talento & Ficha
+ * @fileoverview ProfileWorkerController - Lógica interactiva para Talento & Ficha con AbortSignal limpio
  * @module modules/profile/logic/profile-worker-controller
  */
-
 import userService from '@/modules/auth/services/UserService.js';
 import { eventBus } from '@/core/eventBus/index.js';
-import { $id, $, $$, $on, $val, $hide, $className, $addClass, $removeClass, $text } from '@/shared/utils/dom.js';
-import { setButtonLoading, setButtonContent } from '@/shared/utils/dom.js';
+import { $id, $, $$, $on, $val, $hide, $addClass, $text, $className, setButtonLoading } from '@/shared/utils/dom.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { renderFichaCardHtml } from '../components/parts/worker/ficha-card.js';
 
+const STATUS_BADGE_MAP = {
+    available: { cls: 'badge bg-success-subtle text-success border border-success-subtle profile-badge-micro', label: 'En Línea' },
+    busy: { cls: 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle profile-badge-micro', label: 'En Arqueo' },
+    on_leave: { cls: 'badge bg-info-subtle text-info-emphasis border border-info-subtle profile-badge-micro', label: 'Guardia' },
+    offline: { cls: 'badge bg-secondary-subtle text-secondary border profile-badge-micro', label: 'Offline' }
+};
+
 export const ProfileWorkerController = {
-    bind(parent) {
-        this.parent = parent;
-        this._bindStatusDropdown();
-        this._bindSkills();
-        this._bindFichas();
-        this._bindForm();
+    bind(ctx = {}) {
+        const { signal, notify, markDirty, clearDirty } = ctx;
+        this._ctx = ctx;
+        this._bindStatusSelect(signal, markDirty);
+        this._bindSkills(signal, markDirty, notify);
+        this._bindFichas(signal, markDirty, notify);
+        this._bindForm(signal, notify, clearDirty);
     },
 
-    _bindStatusDropdown() {
-        const statusTrigger = $id('btn-status-dropdown-trigger');
-        const statusMenu = $id('status-dropdown-menu');
-        if (!statusTrigger || !statusMenu) return;
+    _bindStatusSelect(signal, markDirty) {
+        const selectEl = $id('worker-avail-status');
+        const pillEl = $id('status-badge-pill');
+        if (!selectEl) return;
 
-        $on(statusTrigger, 'click', (e) => {
-            e.stopPropagation();
-            statusMenu.classList.toggle('d-none');
-        });
-
-        $on(statusMenu, 'click', (e) => {
-            const option = e.target.closest('.status-option-item');
-            if (!option) return;
-            const val = option.getAttribute('data-value');
-            const label = option.getAttribute('data-label');
-            const dotClass = option.getAttribute('data-dot');
-
-            const hiddenInput = $id('worker-avail-status');
-            if (hiddenInput) hiddenInput.value = val;
-            const labelEl = $id('status-current-label');
-            if (labelEl) $text(labelEl, label);
-            const dotEl = $id('status-current-dot');
-            if (dotEl) $className(dotEl, `status-dot ${dotClass}`);
-
-            $$('.status-option-item', statusMenu).forEach(opt => $removeClass(opt, 'selected'));
-            $addClass(option, 'selected');
-            $hide(statusMenu);
-        });
-
-        $on(document, 'click', () => {
-            if (statusMenu) $hide(statusMenu);
-        });
+        $on(selectEl, 'change', () => {
+            const st = STATUS_BADGE_MAP[selectEl.value] || STATUS_BADGE_MAP.available;
+            if (pillEl) {
+                $className(pillEl, st.cls);
+                $text(pillEl, st.label);
+            }
+            markDirty?.('worker');
+        }, { signal });
     },
 
-    _bindSkills() {
+    _bindSkills(signal, markDirty, notify) {
         const btnAddSkill = $id('btn-add-skill');
+        const inputSkill = $id('input-new-skill');
         const skillsRow = $id('skills-cards-row');
-        if (btnAddSkill && skillsRow) {
-            $on(btnAddSkill, 'click', () => {
-                const name = prompt('Ingrese el nombre de la habilidad práctica:');
-                if (!name || !name.trim()) return;
-                const safeName = escapeHTML(name.trim());
-                const itemHtml = `
-                    <div class="col-12 col-sm-6 skill-card-col">
-                        <div class="p-2.5 rounded-3 border bg-surface-subtle d-flex align-items-center justify-content-between skill-card-item">
-                            <div class="d-flex align-items-center gap-2 min-w-0">
-                                <i class="bi bi-patch-check-fill text-primary fs-6 flex-shrink-0"></i>
-                                <span class="fw-semibold small text-main text-truncate skill-name-label">${safeName}</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace profile-badge-micro skill-pts-badge">500 Pts</span>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0 border-0 btn-remove-skill" title="Eliminar"><i class="bi bi-x-circle-fill"></i></button>
-                            </div>
+        if (!btnAddSkill || !skillsRow) return;
+
+        const addSkill = () => {
+            const raw = inputSkill?.value?.trim() || '';
+            if (!raw) {
+                notify?.('warning', 'Escribe el nombre de la habilidad antes de agregar.', 2500);
+                inputSkill?.focus();
+                return;
+            }
+            const emptyState = $('.col-12:not(.skill-card-wrapper)', skillsRow);
+            if (emptyState) emptyState.remove();
+
+            const safeName = escapeHTML(raw);
+            const itemHtml = `
+                <div class="col-12 col-sm-6 skill-card-wrapper">
+                    <div class="p-2.5 rounded-3 skill-card-item d-flex align-items-center justify-content-between gap-2 shadow-xs">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <i class="bi bi-patch-check-fill text-primary fs-6 flex-shrink-0"></i>
+                            <span class="fw-semibold small text-main text-truncate skill-name-label">${safeName}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
+                            <span class="badge bg-secondary-subtle text-secondary border font-monospace profile-badge-micro skill-pts-badge">Personal</span>
+                            <button type="button" class="btn btn-sm text-danger p-0 border-0 btn-delete-skill" title="Quitar habilidad">
+                                <i class="bi bi-x-circle-fill fs-6"></i>
+                            </button>
                         </div>
                     </div>
-                `;
-                skillsRow.insertAdjacentHTML('beforeend', itemHtml);
-            });
+                </div>
+            `;
+            skillsRow.insertAdjacentHTML('beforeend', itemHtml);
+            if (inputSkill) inputSkill.value = '';
+            markDirty?.('worker');
+        };
 
-            $on(skillsRow, 'click', (e) => {
-                const removeBtn = e.target.closest('.btn-remove-skill');
-                if (removeBtn) {
-                    const col = removeBtn.closest('.skill-card-col');
-                    if (col) col.remove();
+        $on(btnAddSkill, 'click', addSkill, { signal });
+        if (inputSkill) {
+            $on(inputSkill, 'keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSkill();
                 }
-            });
+            }, { signal });
         }
+
+        $on(skillsRow, 'click', (e) => {
+            const removeBtn = e.target.closest('.btn-delete-skill, .btn-remove-skill');
+            if (!removeBtn) return;
+            const col = removeBtn.closest('.skill-card-wrapper, .skill-card-col');
+            if (col) {
+                col.remove();
+                markDirty?.('worker');
+            }
+        }, { signal });
     },
 
-    _bindFichas() {
+    _bindFichas(signal, markDirty, notify) {
         const cardsList = $id('experience-cards-list');
         const btnAddCard = $id('btn-add-experience-card');
+        const inlineForm = $id('ficha-inline-form');
+        const btnCancel = $id('btn-cancel-ficha');
+        const btnSaveInline = $id('btn-save-inline-ficha');
 
-        if (btnAddCard) {
-            $on(btnAddCard, 'click', () => this._openFichaModal());
+        if (btnAddCard && inlineForm) {
+            $on(btnAddCard, 'click', () => {
+                inlineForm.classList.toggle('d-none');
+                $id('ficha-in-company')?.focus();
+            }, { signal });
+        }
+
+        if (btnCancel && inlineForm) {
+            $on(btnCancel, 'click', () => $hide(inlineForm), { signal });
+        }
+
+        if (btnSaveInline && inlineForm && cardsList) {
+            $on(btnSaveInline, 'click', () => {
+                const company = $val('ficha-in-company').trim();
+                if (!company) {
+                    notify?.('warning', 'El nombre del comercio o empresa es obligatorio.', 2500);
+                    $id('ficha-in-company')?.focus();
+                    return;
+                }
+                const role = $val('ficha-in-role').trim() || 'Operador Comercial ERP';
+                const schedule = $val('ficha-in-schedule').trim() || '08:00 AM - 05:00 PM';
+                const days = $val('ficha-in-days').trim() || 'Lunes a Viernes';
+
+                const cardData = {
+                    id: `exp_${Date.now()}`,
+                    company_name: company,
+                    job_role: role,
+                    date_range: 'Actual',
+                    branch_location: 'Sede Principal',
+                    schedule_label: `${schedule} (${days})`,
+                    is_verified: false,
+                    shifts: [{ name: 'Turno', time: schedule, days, theme: 'primary' }]
+                };
+
+                const emptyNotice = $id('ficha-empty-state');
+                if (emptyNotice) emptyNotice.remove();
+                cardsList.insertAdjacentHTML('afterbegin', renderFichaCardHtml(cardData, Date.now()));
+
+                ['ficha-in-company', 'ficha-in-role', 'ficha-in-schedule', 'ficha-in-days'].forEach((id) => {
+                    const el = $id(id);
+                    if (el) el.value = '';
+                });
+                $hide(inlineForm);
+                markDirty?.('worker');
+            }, { signal });
         }
 
         if (cardsList) {
@@ -101,8 +158,9 @@ export const ProfileWorkerController = {
                 const deleteBtn = e.target.closest('.btn-delete-experience-card');
                 if (deleteBtn) {
                     const card = deleteBtn.closest('.experience-card-item');
-                    if (card && confirm('¿Desea eliminar esta ficha laboral?')) {
+                    if (card) {
                         card.remove();
+                        markDirty?.('worker');
                     }
                     return;
                 }
@@ -112,73 +170,57 @@ export const ProfileWorkerController = {
                 const currentCard = toggle.closest('.experience-card-item');
                 if (!currentCard) return;
 
-                $$('.experience-card-item', cardsList).forEach(c => {
+                $$('.experience-card-item', cardsList).forEach((c) => {
                     if (c !== currentCard) $addClass(c, 'collapsed');
                 });
                 currentCard.classList.toggle('collapsed');
-            });
+            }, { signal });
         }
     },
 
-    _openFichaModal() {
-        const company = prompt('Nombre del comercio / empresa:');
-        if (!company || !company.trim()) return;
-        const role = prompt('Puesto o roles desempeñados:', 'Operador Comercial ERP');
-        const schedule = prompt('Horario asignado:', '08:00 AM - 05:00 PM');
-        const days = prompt('Días de jornada:', 'Lunes a Viernes');
-
-        const cardData = {
-            id: `exp_${Date.now()}`,
-            company_name: company.trim(),
-            job_role: (role || 'Operador Comercial').trim(),
-            date_range: '2024 - Presente',
-            branch_location: 'Sede Principal',
-            schedule_label: `${schedule || '08:00 AM - 05:00 PM'} (${days || 'Lun a Vie'})`,
-            is_verified: true,
-            shifts: [
-                { name: 'Turno Principal', time: schedule || '08:00 AM - 05:00 PM', days: days || 'Lunes a Viernes', theme: 'primary' }
-            ]
-        };
-
-        const cardsList = $id('experience-cards-list');
-        if (cardsList) {
-            const emptyNotice = $('.bg-body-tertiary', cardsList);
-            if (emptyNotice) emptyNotice.remove();
-            cardsList.insertAdjacentHTML('afterbegin', renderFichaCardHtml(cardData, Date.now()));
-        }
-    },
-
-    _bindForm() {
+    _bindForm(signal, notify, clearDirty) {
         const formWorker = $id('form-profile-worker');
         if (!formWorker) return;
+
+        $on(formWorker, 'input', () => this._ctx.markDirty?.('worker'), { signal });
 
         $on(formWorker, 'submit', async (e) => {
             e.preventDefault();
             const saveBtn = $id('btn-save-profile-worker');
-            if (saveBtn) setButtonLoading(saveBtn, true, 'Guardando en Supabase...');
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                setButtonLoading(saveBtn, true, 'Guardando...');
+            }
 
-            const job_title = $val('worker-job-title');
+            const job_title = $val('worker-job-title').trim();
+            if (job_title.length < 2) {
+                notify?.('warning', 'La ocupación o especialidad debe tener al menos 2 caracteres.', 3500);
+                if (saveBtn) { saveBtn.disabled = false; setButtonLoading(saveBtn, false); }
+                $id('worker-job-title')?.focus();
+                return;
+            }
+
             const bio = $val('worker-bio');
             const availability_status = $val('worker-avail-status', 'available');
 
             const skills = [];
-            $$('.skill-card-item').forEach(item => {
+            $$('.skill-card-item', formWorker).forEach((item) => {
                 const name = $('.skill-name-label', item)?.textContent?.trim();
-                const pts = $('.skill-pts-badge', item)?.textContent?.trim() || '500 Pts';
+                const pts = $('.skill-pts-badge', item)?.textContent?.trim() || 'Personal';
                 if (name) skills.push({ name, pts, icon: 'bi-patch-check-fill' });
             });
 
             const experience_cards = [];
-            $$('.experience-card-item').forEach(item => {
+            $$('.experience-card-item', formWorker).forEach((item) => {
                 const rawJson = item.getAttribute('data-ficha-json');
                 if (rawJson) {
-                    try { experience_cards.push(JSON.parse(rawJson)); } catch (_e) { /* ignorar error de parseo */ }
+                    try { experience_cards.push(JSON.parse(rawJson)); } catch { /* skip */ }
                 }
             });
 
             try {
                 const res = await userService.updateWorkerProfile({
-                    job_title: job_title || 'Operador General',
+                    job_title,
                     bio: bio || '',
                     availability_status,
                     skills,
@@ -186,24 +228,25 @@ export const ProfileWorkerController = {
                 });
 
                 if (!res.success) {
-                    this.parent.showFeedback(res.error || 'Error al validar datos laborales.', true);
+                    notify?.('danger', res.error || 'Error al validar datos laborales.', 4000);
                 } else {
-                    this.parent.showFeedback('¡Talento y Fichas laborales actualizados con éxito en Supabase!', false);
+                    clearDirty?.('worker');
+                    notify?.('success', 'Talento y Fichas laborales actualizados en Supabase.', 3500);
                     eventBus.emit('notifications:push', {
                         title: 'Talento Actualizado',
-                        message: 'Su perfil y fichas de experiencia fueron sincronizados en Supabase.',
+                        message: 'Su perfil y fichas de experiencia fueron sincronizados.',
                         type: 'success'
                     });
                 }
             } catch (err) {
-                this.parent.showFeedback(err.message || 'Error guardando en Supabase.', true);
+                notify?.('danger', err.message || 'Error guardando en Supabase.', 4000);
             } finally {
                 if (saveBtn) {
+                    saveBtn.disabled = false;
                     setButtonLoading(saveBtn, false);
-                    setButtonContent(saveBtn, 'Actualizar Talento & Fichas en Supabase', 'bi bi-cloud-arrow-up-fill me-2');
                 }
             }
-        });
+        }, { signal });
     }
 };
 

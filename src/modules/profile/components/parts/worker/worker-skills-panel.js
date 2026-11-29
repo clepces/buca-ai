@@ -44,15 +44,15 @@ export function renderWorkerSkillsPanel({ jobTitle, bio, formattedSkills }) {
                 <div class="border-top pt-3 flex-grow-1 d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="fw-bold small text-main d-flex align-items-center gap-1.5">
-                            <i class="bi bi-award-fill text-warning"></i> Habilidades Prácticas (Valoradas por Comercios)
+                            <i class="bi bi-award-fill text-warning"></i> Habilidades Prácticas
                         </span>
-                        <button type="button" id="btn-add-skill" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-0.5 fw-bold profile-badge-sm shadow-xs">
-                            <i class="bi bi-plus-lg me-1"></i>Agregar Habilidad
-                        </button>
                     </div>
-                    
-                    <div class="text-muted profile-subtext-micro mb-2">
-                        Habilidades que posees y puedes agregar o quitar libremente. La puntuación refleja la valoración otorgada por los negocios donde has colaborado.
+
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" id="input-new-skill" class="form-control glass-input" maxlength="50" placeholder="Escribe una habilidad (ej. Arqueo de Caja) y pulsa +">
+                        <button type="button" id="btn-add-skill" class="btn btn-outline-primary fw-bold px-3">
+                            <i class="bi bi-plus-lg me-1"></i>Agregar
+                        </button>
                     </div>
 
                     <!-- CONTENEDOR CON SCROLL GLOBAL UNIFICADO PARA HABILIDADES -->

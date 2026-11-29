@@ -66,6 +66,7 @@ export function normalizeModalOptions(raw = {}) {
         },
         onViewChange: raw.onViewChange || null,
         onResize: raw.onResize || null,
+        onHelp: raw.onHelp || null,
         beforeClose: raw.beforeClose || null,
         onOpen: raw.onOpen || null,
         onClose: raw.onClose || null

@@ -1,189 +1,112 @@
 /**
- * ProfileDevicesTab - Pestaña dedicada a la gestión de dispositivos de confianza y auditoría de sesiones.
- * ====================================================================================================
- * Dispositivos Confiables | Revocación Segura | Historial de Accesos con Paginación y Sin Overflow
+ * ProfileDevicesTab - Sesiones activas reales y auditoría de seguridad desde Supabase activity_log.
  * ====================================================================================================
  */
 import { escapeHTML } from '@/shared/utils/security.js';
 
+function detectClientLabel() {
+    if (typeof navigator === 'undefined') return 'Navegador Web';
+    const ua = navigator.userAgent || '';
+    const os = /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'macOS' : /Android/i.test(ua) ? 'Android' : /Linux/i.test(ua) ? 'Linux' : 'Dispositivo';
+    const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : 'Navegador';
+    return `${browser} en ${os}`;
+}
+
 export const ProfileDevicesTab = (data = {}) => {
-    const { trustedDevices = {} } = data;
-    const devicesList = typeof trustedDevices === 'object' ? Object.values(trustedDevices) : [];
+    const clientLabel = escapeHTML(detectClientLabel());
+    const lastSignIn = data.lastSignInAt
+        ? escapeHTML(new Date(data.lastSignInAt).toLocaleString())
+        : 'Sesión activa actual';
 
     return `
-        <div class="tab-content-pane" id="tab-profile-devices">
-            
-            <!-- BANNER INFORMATIVO SEGURO -->
+        <div id="tab-profile-devices">
             <div class="alert alert-info border border-info-subtle bg-info-subtle text-main p-3 rounded-4 mb-4 d-flex align-items-start gap-3 shadow-xs">
                 <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center flex-shrink-0 profile-icon-box-sm">
                     <i class="bi bi-laptop-fill"></i>
                 </div>
                 <div>
-                    <div class="fw-bold small text-info-emphasis">Control Maestro de Sesiones & Huella Criptográfica SHA-256</div>
+                    <div class="fw-bold small text-info-emphasis">Control de Sesiones & Auditoría de Cuenta</div>
                     <div class="small text-muted profile-subtext-micro">
-                        Cada terminal conectada posee un token criptográfico validado en Supabase. Si detectas alguna sesión desconocida, revócala de inmediato para forzar su desconexión.
+                        Puedes revocar cualquier otra sesión abierta en otros dispositivos con un clic (Supabase Auth).
                     </div>
                 </div>
             </div>
 
-            <!-- CARD: DISPOSITIVOS CONFIABLES & TERMINALES ACTIVAS -->
+            <!-- TERMINAL ACTUAL -->
             <div class="card border rounded-4 p-3 p-md-4 bg-surface shadow-xs mb-4">
                 <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-3 pb-2 border-bottom">
                     <div>
                         <h5 class="fw-bold mb-0 text-main d-flex align-items-center gap-2 profile-card-title">
-                            <i class="bi bi-display text-primary"></i> Dispositivos Confiables & Terminales Activas
+                            <i class="bi bi-display text-primary"></i> Terminal Actual
                         </h5>
-                        <span class="small text-muted profile-subtext-micro">Aislamiento de sesiones en tiempo real con respaldo Cloud</span>
+                        <span class="small text-muted profile-subtext-micro">Sesión autenticada con token JWT en este navegador</span>
                     </div>
-
-                    <!-- CAJA DE ACCIÓN SEGURA PARA EVITAR BORRADO ACCIDENTAL -->
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" id="btn-revoke-all-sessions" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-bold shadow-xs profile-badge-sm" title="Revocar inmediatamente todas las sesiones excepto la actual">
-                            <i class="bi bi-shield-slash-fill me-1.5"></i> Cerrar Demás Sesiones
-                        </button>
-                    </div>
+                    <button type="button" id="btn-revoke-all-sessions" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-bold shadow-xs profile-badge-sm" data-confirm-step="0">
+                        <i class="bi bi-shield-slash-fill me-1.5"></i>Cerrar Demás Sesiones
+                    </button>
                 </div>
 
-                <div class="devices-list d-flex flex-column gap-3">
-                    ${devicesList.length > 0 ? devicesList.map((dev, idx) => `
-                        <div class="device-card p-3 p-md-3.5 rounded-4 bg-body-tertiary border d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 transition-all">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="device-icon-box rounded-circle ${idx === 0 ? 'bg-primary text-white' : 'bg-secondary-subtle text-secondary'} d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs profile-icon-box-md">
-                                    <i class="bi ${idx === 0 ? 'bi-pc-display-horizontal' : 'bi-phone'}"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-main small d-flex align-items-center gap-2">
-                                        ${escapeHTML(dev.name || 'Navegador Web Activo (Windows 11 / Chrome)')}
-                                        ${idx === 0 ? `
-                                            <span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">
-                                                <i class="bi bi-broadcast me-1 animate__animated animate__flash animate__infinite"></i>Sesión Actual
-                                            </span>
-                                        ` : `
-                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5 profile-badge-micro">
-                                                Remota
-                                            </span>
-                                        `}
-                                    </div>
-                                    <div class="text-muted small font-monospace mt-1 d-flex flex-wrap gap-2 profile-subtext-micro">
-                                        <span><i class="bi bi-fingerprint me-1 text-primary"></i>${escapeHTML(dev.fingerprint || 'sha256_verified')}</span>
-                                        <span>&bull;</span>
-                                        <span><i class="bi bi-globe me-1 text-info"></i>IP: 186.93.104.12</span>
-                                        <span>&bull;</span>
-                                        <span><i class="bi bi-clock-history me-1 text-secondary"></i>Visto: ${escapeHTML(dev.last_seen || 'Ahora mismo')}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            ${idx !== 0 ? `
-                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 btn-revoke-single-device fw-semibold profile-badge-sm">
-                                    <i class="bi bi-x-circle me-1"></i>Revocar Acceso
-                                </button>
-                            ` : `
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold profile-badge-sm">
-                                    <i class="bi bi-shield-check me-1"></i>Dispositivo Autorizado
-                                </span>
-                            `}
+                <div class="device-card p-3 rounded-4 bg-body-tertiary border d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="device-icon-box rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs profile-icon-box-md">
+                            <i class="bi bi-pc-display-horizontal"></i>
                         </div>
-                    `).join('') : `
-                        <div class="device-card p-3.5 rounded-4 bg-body-tertiary border d-flex align-items-center justify-content-between gap-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="device-icon-box rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs profile-icon-box-md">
-                                    <i class="bi bi-pc-display-horizontal"></i>
-                                </div>
-                                <div>
-                                    <div class="fw-bold text-main small d-flex align-items-center gap-2">
-                                        Navegador Web Activo (Windows 11 / Chrome 124)
-                                        <span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">
-                                            <i class="bi bi-broadcast me-1 animate__animated animate__flash animate__infinite"></i>Sesión Actual
-                                        </span>
-                                    </div>
-                                    <div class="text-muted small font-monospace mt-1 profile-subtext-micro">
-                                        Fingerprint: sha256_browser_identity_verified &bull; IP: 186.93.104.12 (Caracas, VE) &bull; Visto: Ahora
-                                    </div>
-                                </div>
+                        <div>
+                            <div class="fw-bold text-main small d-flex align-items-center gap-2">
+                                <span>${clientLabel}</span>
+                                <span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">Sesión Actual</span>
                             </div>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold profile-badge-sm">
-                                <i class="bi bi-shield-check me-1"></i>Verificado
-                            </span>
+                            <div class="text-muted small font-monospace mt-1 profile-subtext-micro" id="device-current-meta">
+                                Inicio de sesión: ${lastSignIn}
+                            </div>
                         </div>
-                    `}
+                    </div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold profile-badge-sm">
+                        <i class="bi bi-shield-check me-1"></i>Verificado
+                    </span>
                 </div>
             </div>
 
-            <!-- CARD: REGISTRO DE AUDITORÍA DE SEGURIDAD CON PAGINACIÓN Y SIN OVERFLOW -->
-            <div class="card border rounded-4 p-3 p-md-4 bg-surface shadow-xs mb-4">
+            <!-- HISTORIAL REAL DE AUDITORÍA (SUPABASE activity_log) -->
+            <div class="card border rounded-4 p-3 p-md-4 bg-surface shadow-xs mb-2">
                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                     <h5 class="fw-bold mb-0 text-main d-flex align-items-center gap-2 profile-card-title">
-                        <i class="bi bi-journal-text text-warning"></i> Historial de Accesos & Eventos de Seguridad
+                        <i class="bi bi-journal-text text-warning"></i> Historial de Eventos de Seguridad
                     </h5>
-                    <span class="badge bg-secondary-subtle text-secondary fw-semibold profile-badge-micro">Últimos Eventos</span>
+                    <button type="button" id="btn-refresh-audit" class="btn btn-sm btn-ghost rounded-pill px-2.5 py-1 x-small">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+                    </button>
                 </div>
 
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 profile-table">
                         <thead class="table-light">
                             <tr>
-                                <th class="fw-bold text-muted">EVENTO DE SEGURIDAD</th>
-                                <th class="fw-bold text-muted">IP / ORIGEN</th>
-                                <th class="fw-bold text-muted">MÉTODO</th>
+                                <th class="fw-bold text-muted">EVENTO</th>
+                                <th class="fw-bold text-muted">ACCIÓN</th>
                                 <th class="fw-bold text-muted text-end">FECHA & HORA</th>
-                                <th class="fw-bold text-muted text-center">ESTADO</th>
                             </tr>
                         </thead>
                         <tbody id="security-audit-table-body">
                             <tr>
-                                <td class="fw-semibold text-main">
-                                    <i class="bi bi-shield-lock-fill text-success me-1.5"></i>Inicio de Sesión Exitoso
-                                </td>
-                                <td class="font-monospace text-muted">186.93.104.12 (Caracas, VE)</td>
-                                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill profile-badge-micro">Token OAuth</span></td>
-                                <td class="text-end text-muted font-monospace">Hoy, 18:40 PM</td>
-                                <td class="text-center"><span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">Aprobado</span></td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-main">
-                                    <i class="bi bi-key-fill text-warning me-1.5"></i>Validación de PIN de Seguridad
-                                </td>
-                                <td class="font-monospace text-muted">186.93.104.12 (Caracas, VE)</td>
-                                <td><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill profile-badge-micro">PIN Operador</span></td>
-                                <td class="text-end text-muted font-monospace">Hoy, 18:15 PM</td>
-                                <td class="text-center"><span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">Aprobado</span></td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-main">
-                                    <i class="bi bi-arrow-repeat text-info me-1.5"></i>Sincronización de Perfil Supabase
-                                </td>
-                                <td class="font-monospace text-muted">Instancia Interna BNE</td>
-                                <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill profile-badge-micro">SDK Cloud</span></td>
-                                <td class="text-end text-muted font-monospace">Hoy, 17:30 PM</td>
-                                <td class="text-center"><span class="badge bg-info text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">Completado</span></td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-main">
-                                    <i class="bi bi-shield-check text-primary me-1.5"></i>Verificación de Permisos POS
-                                </td>
-                                <td class="font-monospace text-muted">186.93.104.12 (Caracas, VE)</td>
-                                <td><span class="badge bg-secondary-subtle text-secondary border rounded-pill profile-badge-micro">RBAC Root</span></td>
-                                <td class="text-end text-muted font-monospace">Ayer, 09:12 AM</td>
-                                <td class="text-center"><span class="badge bg-success text-white rounded-pill px-2.5 py-0.5 profile-badge-micro">Aprobado</span></td>
+                                <td colspan="3" class="text-center text-muted small py-3">Cargando historial de actividad...</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <!-- CONTROLES DE PAGINACIÓN INTERACTIVA -->
                 <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
-                    <span class="text-muted profile-subtext-micro font-monospace">Mostrando 1-4 de 4 registros</span>
+                    <span class="text-muted profile-subtext-micro font-monospace" id="audit-page-info">—</span>
                     <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-outline-secondary rounded-start-pill px-3 py-1 disabled profile-badge-micro" id="btn-audit-prev">
+                        <button type="button" class="btn btn-outline-secondary rounded-start-pill px-3 py-1 profile-badge-micro" id="btn-audit-prev" disabled>
                             <i class="bi bi-chevron-left me-1"></i>Anterior
                         </button>
-                        <button type="button" class="btn btn-outline-secondary rounded-end-pill px-3 py-1 disabled profile-badge-micro" id="btn-audit-next">
+                        <button type="button" class="btn btn-outline-secondary rounded-end-pill px-3 py-1 profile-badge-micro" id="btn-audit-next" disabled>
                             Siguiente<i class="bi bi-chevron-right ms-1"></i>
                         </button>
                     </div>
                 </div>
             </div>
-
         </div>
     `;
 };
