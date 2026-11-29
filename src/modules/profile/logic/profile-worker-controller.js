@@ -108,6 +108,9 @@ export const ProfileWorkerController = {
             const col = removeBtn.closest('.skill-card-wrapper, .skill-card-col');
             if (col) {
                 col.remove();
+                if ($$('.skill-card-item', skillsRow).length === 0) {
+                    $mount(skillsRow, '<div class="col-12"><div class="p-3 text-center border rounded-3 bg-body-tertiary"><i class="bi bi-award text-muted fs-3 d-block mb-1"></i><span class="small fw-semibold text-main d-block">Sin habilidades registradas</span><span class="profile-subtext-micro text-muted">Aún no has agregado competencias laborales. Escribe una arriba y pulsa "Agregar".</span></div></div>');
+                }
                 syncSkillsCounter();
                 markDirty?.('worker');
             }
@@ -121,15 +124,27 @@ export const ProfileWorkerController = {
         const btnCancel = $id('btn-cancel-ficha');
         const btnSaveInline = $id('btn-save-inline-ficha');
 
+        let editingCardEl = null;
+
+        const resetInlineForm = () => {
+            editingCardEl = null;
+            ['ficha-in-company', 'ficha-in-role', 'ficha-in-schedule', 'ficha-in-days'].forEach((id) => {
+                const el = $id(id);
+                if (el) el.value = '';
+            });
+            $hide(inlineForm);
+        };
+
         if (btnAddCard && inlineForm) {
             $on(btnAddCard, 'click', () => {
+                editingCardEl = null;
                 inlineForm.classList.toggle('d-none');
                 $id('ficha-in-company')?.focus();
             }, { signal });
         }
 
         if (btnCancel && inlineForm) {
-            $on(btnCancel, 'click', () => $hide(inlineForm), { signal });
+            $on(btnCancel, 'click', resetInlineForm, { signal });
         }
 
         if (btnSaveInline && inlineForm && cardsList) {
@@ -145,7 +160,7 @@ export const ProfileWorkerController = {
                 const days = $val('ficha-in-days').trim() || 'Lunes a Viernes';
 
                 const cardData = {
-                    id: `exp_${Date.now()}`,
+                    id: editingCardEl?.getAttribute('data-card-id') || `exp_${Date.now()}`,
                     company_name: company,
                     job_role: role,
                     date_range: 'Actual',
@@ -157,24 +172,40 @@ export const ProfileWorkerController = {
 
                 const emptyNotice = $id('ficha-empty-state');
                 if (emptyNotice) emptyNotice.remove();
-                cardsList.insertAdjacentHTML('afterbegin', renderFichaCardHtml(cardData, Date.now()));
-
-                ['ficha-in-company', 'ficha-in-role', 'ficha-in-schedule', 'ficha-in-days'].forEach((id) => {
-                    const el = $id(id);
-                    if (el) el.value = '';
-                });
-                $hide(inlineForm);
+                const html = renderFichaCardHtml(cardData, Date.now());
+                if (editingCardEl) editingCardEl.outerHTML = html;
+                else cardsList.insertAdjacentHTML('afterbegin', html);
+                resetInlineForm();
                 markDirty?.('worker');
             }, { signal });
         }
-
         if (cardsList) {
             $on(cardsList, 'click', (e) => {
+                const editBtn = e.target.closest('.btn-edit-experience-card');
+                if (editBtn && inlineForm) {
+                    const card = editBtn.closest('.experience-card-item');
+                    if (!card) return;
+                    try {
+                        const parsed = JSON.parse(card.getAttribute('data-ficha-json') || '{}');
+                        editingCardEl = card;
+                        const setVal = (id, val) => { const el = $id(id); if (el) el.value = val || ''; };
+                        setVal('ficha-in-company', parsed.company_name);
+                        setVal('ficha-in-role', Array.isArray(parsed.roles) ? parsed.roles.join(', ') : parsed.job_role);
+                        setVal('ficha-in-schedule', parsed.shifts?.[0]?.time);
+                        setVal('ficha-in-days', parsed.shifts?.[0]?.days);
+                        inlineForm.classList.remove('d-none');
+                        $id('ficha-in-company')?.focus();
+                    } catch { /* absorb invalid json */ }
+                    return;
+                }
                 const deleteBtn = e.target.closest('.btn-delete-experience-card');
                 if (deleteBtn) {
                     const card = deleteBtn.closest('.experience-card-item');
                     if (card) {
                         card.remove();
+                        if ($$('.experience-card-item', cardsList).length === 0) {
+                            $mount(cardsList, '<div class="p-4 text-center border rounded-4 bg-body-tertiary" id="ficha-empty-state"><i class="bi bi-journal-x fs-2 text-muted mb-2 d-block"></i><div class="fw-bold text-main small mb-1">Sin fichas laborales registradas</div><div class="text-muted profile-subtext-micro">Haz clic en "Agregar Ficha" para registrar experiencia previa o vincular tus comercios.</div></div>');
+                        }
                         markDirty?.('worker');
                     }
                     return;

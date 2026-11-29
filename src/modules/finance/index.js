@@ -13,6 +13,7 @@ import { Logger } from '@/shared/utils/logger.js';
 
 export const FinanceModule = {
     isInitialized: false,
+    _syncPromise: null,
 
     async init() {
         if (this.isInitialized) return;
@@ -28,6 +29,14 @@ export const FinanceModule = {
     },
 
     async syncRates() {
+        if (this._syncPromise) return this._syncPromise;
+        this._syncPromise = this._performSync().finally(() => {
+            this._syncPromise = null;
+        });
+        return this._syncPromise;
+    },
+
+    async _performSync() {
         try {
             const tenantId = sessionState.get().tenantId;
             // Solo si hay una unidad comercial seleccionada con anclaje manual explícito

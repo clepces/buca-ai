@@ -18,25 +18,39 @@
 
 .advisor-filter-bar {
     flex-wrap: wrap;
+    z-index: 18;
 
     @media screen and (max-width: 400px) {
         gap: 4px !important;
     }
 }
 
+.advisor-filter-item {
+    position: relative;
+}
+
+.advisor-filter-chevron {
+    font-size: 0.6rem;
+}
+
 .advisor-filter-popover {
     position: absolute;
-    top: 100%;
-    left: 8px;
+    top: calc(100% + 6px);
+    left: 0;
     z-index: 20;
     min-width: 200px;
-    max-width: calc(100% - 16px);
+    max-width: 260px;
     background: var(--surface-solid, #fff);
     border: 1px solid var(--border-glass);
     border-radius: 14px;
     padding: 12px 14px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
     animation: advisor-popover-in 0.15s ease-out;
+
+    &[data-align="end"] {
+        left: auto;
+        right: 0;
+    }
 
     [data-theme="dark"] & {
         background: var(--surface-solid, #1e293b);
@@ -54,10 +68,6 @@
     z-index: 15;
     cursor: default;
     background: transparent;
-}
-
-.advisor-filter-bar {
-    z-index: 18;
 }
 
 .advisor-card {

@@ -1,7 +1,6 @@
 /**
  * ProfileSecurityTab - Centro de Seguridad usando renderField + renderButton (ui-field / ui-button)
  */
-import { escapeHTML } from '@/shared/utils/security.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 
@@ -123,7 +122,7 @@ export const ProfileSecurityTab = (data = {}) => {
                                 type: 'email',
                                 label: 'Correo Principal Verificado',
                                 icon: 'bi-envelope-at-fill',
-                                value: escapeHTML(recoveryMail),
+                                value: recoveryMail,
                                 readonly: true,
                                 hint: 'Gestionado por Supabase Auth para recuperación.'
                             })}

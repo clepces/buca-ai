@@ -63,9 +63,10 @@ export const renderFichaCardHtml = (card, idx = 0) => {
                     <div class="min-w-0">
                         <div class="fw-bold text-main small text-truncate exp-company-name">${escapeHTML(card.company_name)}</div>
                         <div class="d-flex gap-2">
-                            <span class="badge bg-success-subtle text-success border border-success-subtle profile-badge-micro">
-                                <i class="bi bi-patch-check-fill me-1"></i>Verificado
-                            </span>
+                            ${card.is_verified
+                                ? '<span class="badge bg-success-subtle text-success border border-success-subtle profile-badge-micro"><i class="bi bi-patch-check-fill me-1"></i>Verificado</span>'
+                                : '<span class="badge bg-secondary-subtle text-secondary border profile-badge-micro"><i class="bi bi-journal-text me-1"></i>Personal</span>'
+                            }
                             <span class="text-muted profile-subtext-micro">${escapeHTML(card.date_range)}</span>
                         </div>
                     </div>

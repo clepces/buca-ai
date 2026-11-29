@@ -87,8 +87,10 @@ export const NotificationService = {
                     title: item.title,
                     message: item.message,
                     type: item.type || 'info',
+                    timestamp: item.created_at || null,
                     time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                     read_by: Array.isArray(item.read_by) ? item.read_by : [],
+                    metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {},
                     author_id: item.user_id || 'system',
                     target_tenant: item.tenant_id || null
                 }));
@@ -128,8 +130,10 @@ export const NotificationService = {
             title,
             message,
             type,
+            timestamp: new Date().toISOString(),
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             read_by: [],
+            metadata: notification.metadata && typeof notification.metadata === 'object' ? notification.metadata : {},
             author_id: user?.uid || 'system',
             target_tenant: sessionState.get().tenantId || null
         };

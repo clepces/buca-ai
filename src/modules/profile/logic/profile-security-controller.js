@@ -88,7 +88,7 @@ export const ProfileSecurityController = {
                     notify?.('danger', err.message || 'Error guardando el PIN.', 4000);
                 } finally {
                     savePinBtn.disabled = false;
-                    $mount(savePinBtn, '<i class="bi bi-shield-check me-1"></i> Guardar PIN Cifrado');
+                    setButtonLoading(savePinBtn, false);
                 }
             }, { signal });
         }
@@ -113,6 +113,12 @@ export const ProfileSecurityController = {
                     const active = totpList.length > 0;
                     $className(badgeEl, `badge ${active ? 'bg-success-subtle text-success border-success-subtle' : 'bg-secondary-subtle text-secondary'} border fw-bold profile-badge-micro`);
                     $text(badgeEl, active ? 'AAL2 Activo' : 'Sin TOTP');
+                }
+                const headerBadge = $id('ui-modal-badge');
+                if (headerBadge) {
+                    const active = totpList.length > 0;
+                    $className(headerBadge, `badge badge--${active ? 'success' : 'warning'} ui-modal__badge`);
+                    $text(headerBadge, active ? 'AAL2' : 'AAL1');
                 }
 
                 if (totpList.length === 0) {

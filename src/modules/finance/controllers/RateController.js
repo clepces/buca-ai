@@ -246,7 +246,7 @@ export const RateController = {
             $text(el, Number(newRate).toFixed(2));
         });
 
-        eventBus.emit('finance:rate_updated', { rate: newRate, timestamp: new Date().toISOString() });
+        eventBus.emit('finance:rate_updated', { rate: newRate, isManual: true, timestamp: new Date().toISOString() });
     }
 };
 

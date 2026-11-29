@@ -90,7 +90,7 @@ export const ProfileDevicesController = {
                 } finally {
                     btnRevokeAll.setAttribute('data-confirm-step', '0');
                     btnRevokeAll.disabled = false;
-                    $mount(btnRevokeAll, '<i class="bi bi-shield-slash-fill me-1.5"></i>Cerrar Demás Sesiones');
+                    setButtonLoading(btnRevokeAll, false);
                 }
             }, { signal });
         }

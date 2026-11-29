@@ -8,7 +8,6 @@ import { sessionState } from '@/core/state/session.js';
 import { userService } from '@/modules/auth/services/UserService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
 import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
-import { escapeHTML } from '@/shared/utils/security.js';
 import { $id, $mount, $on, $text } from '@/shared/utils/dom.js';
 import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
 import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
@@ -206,7 +205,7 @@ export const ProfileModal = {
                 header: {
                     left: {
                         icon: 'bi-person-badge',
-                        title: escapeHTML(name),
+                        title: name,
                         subtitle: sub,
                         badge: { text: aalText, tone: aalTone }
                     },
@@ -222,7 +221,10 @@ export const ProfileModal = {
                     views
                 },
                 footer: makeFooter(dirtyTabs),
-                onViewChange: ({ viewId }) => { activeViewId = viewId; },
+                onViewChange: ({ viewId }) => {
+                    activeViewId = viewId;
+                    updateFooter();
+                },
                 onHelp: () => modalCtx?.notifyHeader('info', VIEW_HELP[activeViewId] || VIEW_HELP.general, 5000),
                 beforeClose: () => {
                     if (dirtyTabs.size > 0 && !warnDiscardOnce) {

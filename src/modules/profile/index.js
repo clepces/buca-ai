@@ -16,17 +16,13 @@ export const ProfileModule = {
         this.isInitialized = true;
         Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Profile', message: 'Módulo de perfil inicializado.' });
 
-        const openProfileTab = async (tab = 'general') => {
-            const { ProfileModal } = await import('./components/profile-modal.js');
-            ProfileModal.show(tab);
-        };
-
         // Escuchar eventos de apertura del perfil
         eventBus.on('profile:open_modal', (data) => {
-            const tab = data?.tab || 'general';
-            ProfileController.init(tab);
+            ProfileController.init(data?.tab || 'general');
         });
-        eventBus.on('profile:open', (p) => openProfileTab(p?.tab || 'general'));
+        eventBus.on('profile:open', (p) => {
+            ProfileController.init(p?.tab || 'general');
+        });
     },
 
     ProfileController

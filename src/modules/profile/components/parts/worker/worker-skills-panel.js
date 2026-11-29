@@ -80,7 +80,7 @@ export function renderWorkerSkillsPanel({ jobTitle, bio, formattedSkills }) {
                                         <div class="p-3 text-center border rounded-3 bg-body-tertiary">
                                             <i class="bi bi-award text-muted fs-3 d-block mb-1"></i>
                                             <span class="small fw-semibold text-main d-block">Sin habilidades registradas</span>
-                                            <span class="profile-subtext-micro text-muted">Aún no has agregado competencias laborales. Pulsa "Agregar Habilidad" para registrarlas.</span>
+                                            <span class="profile-subtext-micro text-muted">Aún no has agregado competencias laborales. Escribe una arriba y pulsa "Agregar".</span>
                                         </div>
                                     </div>
                                 `

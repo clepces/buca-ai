@@ -10,6 +10,24 @@ import { sessionState } from '../state/session.js';
 import { eventBus } from '../eventBus/index.js';
 import { Logger } from '../../shared/utils/logger.js';
 
+const LAST_RATE_STORAGE_KEY = 'buca_last_audited_rate';
+
+function shouldLogRateUpdate(data) {
+    const rateNum = Number(data?.rate);
+    if (!Number.isFinite(rateNum) || rateNum <= 0) return false;
+    const rateKey = rateNum.toFixed(4);
+    try {
+        if (data?.isManual === true) {
+            if (typeof localStorage !== 'undefined') localStorage.setItem(LAST_RATE_STORAGE_KEY, rateKey);
+            return true;
+        }
+        const last = typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_RATE_STORAGE_KEY) : null;
+        if (last === rateKey) return false;
+        if (typeof localStorage !== 'undefined') localStorage.setItem(LAST_RATE_STORAGE_KEY, rateKey);
+    } catch { /* absorb storage errors */ }
+    return true;
+}
+
 export const ActivityLogService = {
     _initialized: false,
     _cleanups: [],
@@ -24,12 +42,13 @@ export const ActivityLogService = {
 
         Logger.info({ layer: 'SERVICE', role: 'CLASS', target: 'ActivityLog', icon: '🛡️', message: 'Auditoría inmutable inicializada (Supabase)' });
 
-        // Escuchar eventos sensibles para auto-registro
+        // Escuchar eventos sensibles para auto-registro (deduplicando sincronizaciones idénticas en F5)
         this._cleanups.push(
             eventBus.on('finance:rate_updated', (data) => {
+                if (!shouldLogRateUpdate(data)) return;
                 this.log({
                     action: 'UPDATE_RATE',
-                    title: 'Tasa cambiaria actualizada',
+                    title: data?.isManual ? 'Tasa cambiaria actualizada manualmente' : 'Tasa cambiaria BCV actualizada',
                     description: `Tasa modificada a Bs. ${data?.rate}`,
                     category: 'operaciones',
                     details: data
@@ -59,6 +78,7 @@ export const ActivityLogService = {
      */
     async log({ action, title, description = '', category = 'operaciones', details = {} }) {
         const user = sessionState.get().user;
+        if (!user?.uid) return null;
         const tenantId = sessionState.get().tenantId || null;
 
         const payload = {

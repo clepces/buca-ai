@@ -39,6 +39,24 @@ export const SharedActions = {
                 const { AICopilotModal } = await import('@/shared/ui/components/ai-copilot/ai-copilot-modal.js');
                 AICopilotModal.show();
             }),
+            eventBus.on('ui:open_docs', () => {
+                ModalService.showModal({
+                    id: 'docs-modal',
+                    scope: 'global',
+                    size: 'md',
+                    header: {
+                        left: {
+                            icon: 'bi-book',
+                            title: 'Documentación & Seguridad BUCA AI',
+                            subtitle: 'Referencia de arquitectura, RLS y cumplimiento'
+                        }
+                    },
+                    body: {
+                        html: '<div class="small text-muted"><p class="mb-2"><strong>Aislamiento Multi-Tenant (RLS):</strong> Todas las tablas operativas aplican políticas de Row Level Security evaluadas en O(1) mediante <code>(SELECT auth.uid())</code>.</p><p class="mb-2"><strong>Autenticación AAL2 & PIN:</strong> La protección 2FA usa TOTP RFC 6238 en Supabase Auth y el PIN operativo se deriva con PBKDF2-SHA256 (100,000 iteraciones).</p><p class="mb-0"><strong>Bitácora Inmutable:</strong> Los eventos críticos se registran en <code>public.activity_log</code> y pueden auditarse desde la Consola de Auditoría (<code>Ctrl + L</code>).</p></div>'
+                    },
+                    footer: { right: '<button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-action="ui:close_modal">Entendido</button>' }
+                });
+            }),
             eventBus.on('feedback:select_type', (payload = {}) => {
                 eventBus.emit('header:close_all_panels');
                 eventBus.emit('notifications:push', {

@@ -1,82 +1,110 @@
 /**
- * @fileoverview advisor-data - Repositorio de hallazgos y auditorías del Advisor Center
+ * @fileoverview advisor-data - Constructor en vivo de hallazgos y notificaciones para Advisor Center
  * @module shared/ui/components/header/advisor-data
  */
 
-export const ADVISOR_ITEMS = [
-    {
-        id: 'adv-auth-1',
-        category: 'Autenticación',
-        categoryKey: 'Security',
-        status: 'unread',
-        severity: 'warning',
-        severityLabel: 'AUDITORÍA',
-        title: 'Protección contra Contraseñas Filtradas',
-        entity: 'Supabase Auth',
-        entityIcon: 'bi-key',
-        issue: 'Supabase Auth previene el uso de contraseñas comprometidas verificando contra HaveIBeenPwned.org. Activa esta verificación para reforzar la seguridad.',
-        desc: 'La protección de contraseñas filtradas está actualmente activa en producción.',
-        resolveAction: 'ui:open_settings',
-        resolveLabel: 'Configuración Auth'
-    },
-    {
-        id: 'adv-auth-2',
-        category: 'Autenticación',
-        categoryKey: 'Security',
-        status: 'unread',
-        severity: 'info',
-        severityLabel: 'INFORMACIÓN',
-        title: 'Protección Multi-Factor AAL2 Activa',
-        entity: 'Supabase Auth',
-        entityIcon: 'bi-shield-lock',
-        issue: 'La verificación TOTP (RFC 6238) está configurada y protegiendo accesos administrativos según el estándar NIST SP 800-63B.',
-        desc: 'Protección de dos factores configurada para operadores con rol administrativo.',
-        resolveAction: 'ui:open_settings',
-        resolveLabel: 'Ajustes de Seguridad'
-    },
-    {
-        id: 'adv-rls-1',
-        category: 'Base de Datos',
-        categoryKey: 'Security',
-        status: 'unread',
-        severity: 'warning',
-        severityLabel: 'AUDITORÍA',
-        title: 'Políticas RLS en public.finance_rates',
-        entity: 'PostgreSQL RLS',
-        entityIcon: 'bi-database-lock',
-        issue: 'Lecturas públicas habilitadas para consulta de cotizaciones, escrituras protegidas mediante evaluación O(1) con subconsulta (SELECT auth.uid()).',
-        desc: 'Políticas de seguridad a nivel de fila verificadas y conformes al estándar corporativo.',
-        resolveAction: 'ui:open_docs',
-        resolveLabel: 'Políticas de RLS'
-    },
-    {
-        id: 'adv-tenant-1',
-        category: 'Multi-Tenant',
-        categoryKey: 'Health',
-        status: 'archived',
-        severity: 'success',
-        severityLabel: 'ÓPTIMO',
-        title: 'Aislamiento Estricto por Unidad Activo',
-        entity: 'Tenant Manager',
-        entityIcon: 'bi-diagram-3',
-        issue: 'El middleware de aislamiento multi-tenant garantiza que ningún inquilino acceda a transacciones o balances foráneos.',
-        desc: 'Transacciones y balances anclados de forma inmutable al tenant_id de la sesión.',
-        resolveAction: 'ui:open_settings',
-        resolveLabel: 'Gestión de Inquilino'
-    },
-    {
-        id: 'adv-perf-1',
-        category: 'Rendimiento',
-        categoryKey: 'Performance',
-        status: 'unread',
-        severity: 'info',
-        severityLabel: 'RECOMENDACIÓN',
-        title: 'Motor Gráfico BNE en Nivel Óptimo',
-        entity: 'Buca Neural Engine',
-        entityIcon: 'bi-speedometer2',
-        issue: 'La frecuencia de fotogramas supera 60 FPS estables con aceleración por GPU y cero bloqueos de DOM en el hilo principal.',
-        desc: 'Calibración automática activa con mitigación de calor y degradación sólida L0 disponible.',
-        resolveAction: 'ui:open_performance',
-        resolveLabel: 'Calibrar Motor BNE'
-    }
-];
+const TYPE_TO_SEVERITY = {
+    error: { severity: 'warning', label: 'CRÍTICO' },
+    warning: { severity: 'warning', label: 'AUDITORÍA' },
+    success: { severity: 'success', label: 'ÓPTIMO' },
+    info: { severity: 'info', label: 'INFORMACIÓN' }
+};
+
+function mapNotificationToAdvisor(notif, currentUid) {
+    const meta = notif.metadata && typeof notif.metadata === 'object' ? notif.metadata : {};
+    const isRead = Boolean(currentUid && Array.isArray(notif.read_by) && notif.read_by.includes(currentUid));
+    const sev = TYPE_TO_SEVERITY[notif.type] || TYPE_TO_SEVERITY.info;
+
+    return {
+        id: String(notif.id),
+        isRemote: true,
+        category: meta.category || 'Sistema',
+        categoryKey: meta.categoryKey || (notif.type === 'warning' || notif.type === 'error' ? 'Security' : 'Health'),
+        status: isRead ? 'archived' : 'unread',
+        severity: meta.severity || sev.severity,
+        severityLabel: meta.severityLabel || sev.label,
+        title: notif.title || 'Aviso del Sistema',
+        entity: meta.entity || 'Notificación de Cuenta',
+        entityIcon: meta.entityIcon || 'bi-bell',
+        issue: meta.issue || notif.message || 'Sin detalles adicionales.',
+        desc: notif.message || 'Evento registrado en public.notifications.',
+        resolveAction: meta.resolveAction || 'ui:open_activity_log',
+        resolveLabel: meta.resolveLabel || 'Ver Bitácora',
+        resolveTab: meta.resolveTab || ''
+    };
+}
+
+function buildSystemDiagnostics(session = {}) {
+    const user = session.user || {};
+    const aal = user.aal || 'aal1';
+    const hasMfa = aal === 'aal2';
+    const tenantId = session.tenantId || null;
+    const bnePerf = typeof document !== 'undefined'
+        ? (document.documentElement.getAttribute('bne-perf') || 'L2')
+        : 'L2';
+
+    return [
+        {
+            id: 'sys-mfa-status',
+            isRemote: false,
+            category: 'Autenticación',
+            categoryKey: 'Security',
+            status: hasMfa ? 'archived' : 'unread',
+            severity: hasMfa ? 'success' : 'warning',
+            severityLabel: hasMfa ? 'ÓPTIMO' : 'RECOMENDADO',
+            title: hasMfa ? 'Protección Multi-Factor AAL2 Activa' : 'Doble Factor 2FA pendiente',
+            entity: 'Supabase Auth',
+            entityIcon: 'bi-shield-lock',
+            issue: hasMfa
+                ? 'La sesión actual cuenta con verificación TOTP AAL2 activa conforme a NIST SP 800-63B.'
+                : 'Tu sesión opera en nivel AAL1. Configura Google Authenticator (TOTP) en Seguridad para proteger cierres de caja.',
+            desc: hasMfa
+                ? 'Autenticación en dos pasos verificada en la sesión actual.'
+                : 'Activa 2FA TOTP en Perfil > Seguridad & 2FA para elevar a AAL2.',
+            resolveAction: 'profile:open',
+            resolveTab: 'security',
+            resolveLabel: hasMfa ? 'Revisar Seguridad' : 'Configurar 2FA'
+        },
+        {
+            id: 'sys-tenant-isolation',
+            isRemote: false,
+            category: 'Multi-Tenant',
+            categoryKey: 'Health',
+            status: 'archived',
+            severity: 'success',
+            severityLabel: 'ÓPTIMO',
+            title: 'Aislamiento RLS por Unidad Activo',
+            entity: tenantId ? `Tenant: ${String(tenantId).slice(0, 12)}` : 'Contexto Personal',
+            entityIcon: 'bi-diagram-3',
+            issue: 'Las consultas y políticas RLS en PostgreSQL aíslan los registros por tenant_id y user_id.',
+            desc: tenantId
+                ? 'Operando dentro de unidad comercial aislada mediante RLS.'
+                : 'Sin unidad comercial seleccionada; operando en espacio personal.',
+            resolveAction: 'ui:open_activity_log',
+            resolveLabel: 'Auditar Actividad'
+        },
+        {
+            id: 'sys-bne-perf',
+            isRemote: false,
+            category: 'Rendimiento',
+            categoryKey: 'Performance',
+            status: 'archived',
+            severity: 'info',
+            severityLabel: `BNE ${bnePerf}`,
+            title: `Motor Gráfico BNE en Modo ${bnePerf}`,
+            entity: 'Buca Neural Engine',
+            entityIcon: 'bi-speedometer2',
+            issue: `El motor gráfico opera actualmente en perfil ${bnePerf} con respaldo sólido L0 disponible para GPUs integradas.`,
+            desc: 'Calibración automática de desenfoque y animaciones activa.',
+            resolveAction: 'ui:open_performance',
+            resolveLabel: 'Calibrar Motor BNE'
+        }
+    ];
+}
+
+export function buildLiveAdvisors(notifications = [], session = {}) {
+    const uid = session?.user?.uid || null;
+    const remoteItems = (Array.isArray(notifications) ? notifications : []).map(n => mapNotificationToAdvisor(n, uid));
+    const systemItems = buildSystemDiagnostics(session);
+    return [...remoteItems, ...systemItems];
+}
