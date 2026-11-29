@@ -68,7 +68,13 @@ export const ActionDispatcher = {
                 eventBus.emit('notifications:push', {
                     title: 'Función en Desarrollo',
                     message: `La opción "${action}" está planificada en el roadmap del sistema.`,
-                    type: 'info'
+                    type: 'info',
+                    metadata: {
+                        categoryKey: 'Health',
+                        entity: 'ActionDispatcher',
+                        entityIcon: 'bi-puzzle',
+                        issue: `El disparador UI "${action}" está marcado como en desarrollo en la interfaz.`
+                    }
                 });
                 Logger.info({ layer: 'UI', role: 'EVENT', target: 'ActionDispatcher', message: `Acción en desarrollo seleccionada: ${action}` });
                 return;
@@ -82,7 +88,13 @@ export const ActionDispatcher = {
                 eventBus.emit('notifications:push', {
                     title: 'Función en Desarrollo',
                     message: `La función "${action}" aún no tiene un módulo conectado.`,
-                    type: 'warning'
+                    type: 'warning',
+                    metadata: {
+                        categoryKey: 'Health',
+                        entity: 'ActionDispatcher',
+                        entityIcon: 'bi-plug',
+                        issue: `No existe un suscriptor activo en eventBus para el evento "${action}".`
+                    }
                 });
                 return;
             }

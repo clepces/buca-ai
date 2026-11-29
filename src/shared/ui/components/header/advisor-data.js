@@ -4,46 +4,61 @@
  */
 
 const TYPE_TO_SEVERITY = {
-    error: { severity: 'warning', label: 'CRÍTICO' },
+    error: { severity: 'error', label: 'ERROR' },
     warning: { severity: 'warning', label: 'AUDITORÍA' },
     success: { severity: 'success', label: 'ÓPTIMO' },
     info: { severity: 'info', label: 'INFORMACIÓN' }
 };
 
+function buildPromptText({ title, entity, issue, desc, category }) {
+    return [
+        `[BUCA AI Advisor] ${title}`,
+        `Categoría: ${category} | Entidad: ${entity}`,
+        issue ? `Hallazgo: ${issue}` : '',
+        desc && desc !== issue ? `Detalle: ${desc}` : '',
+        'Indícame los pasos recomendados para diagnosticar o resolver este aviso en BUCA AI.'
+    ].filter(Boolean).join('\n');
+}
+
 function mapNotificationToAdvisor(notif, currentUid) {
     const meta = notif.metadata && typeof notif.metadata === 'object' ? notif.metadata : {};
     const isRead = Boolean(currentUid && Array.isArray(notif.read_by) && notif.read_by.includes(currentUid));
     const sev = TYPE_TO_SEVERITY[notif.type] || TYPE_TO_SEVERITY.info;
+    const category = meta.category || 'Sistema';
+    const entity = meta.entity || 'Notificación de Cuenta';
+    const desc = notif.message || 'Evento registrado en public.notifications.';
+    const issue = meta.issue && meta.issue !== desc ? meta.issue : '';
 
-    return {
+    const item = {
         id: String(notif.id),
         isRemote: true,
-        category: meta.category || 'Sistema',
+        timestamp: notif.timestamp || null,
+        category,
         categoryKey: meta.categoryKey || (notif.type === 'warning' || notif.type === 'error' ? 'Security' : 'Health'),
         status: isRead ? 'archived' : 'unread',
         severity: meta.severity || sev.severity,
         severityLabel: meta.severityLabel || sev.label,
         title: notif.title || 'Aviso del Sistema',
-        entity: meta.entity || 'Notificación de Cuenta',
+        entity,
         entityIcon: meta.entityIcon || 'bi-bell',
-        issue: meta.issue || notif.message || 'Sin detalles adicionales.',
-        desc: notif.message || 'Evento registrado en public.notifications.',
+        issue,
+        desc,
         resolveAction: meta.resolveAction || 'ui:open_activity_log',
         resolveLabel: meta.resolveLabel || 'Ver Bitácora',
         resolveTab: meta.resolveTab || ''
     };
+    item.prompt = meta.prompt || buildPromptText(item);
+    return item;
 }
 
 function buildSystemDiagnostics(session = {}) {
-    const user = session.user || {};
-    const aal = user.aal || 'aal1';
-    const hasMfa = aal === 'aal2';
+    const hasMfa = Boolean(session.isAAL2Verified);
     const tenantId = session.tenantId || null;
     const bnePerf = typeof document !== 'undefined'
         ? (document.documentElement.getAttribute('bne-perf') || 'L2')
         : 'L2';
 
-    return [
+    const items = [
         {
             id: 'sys-mfa-status',
             isRemote: false,
@@ -100,6 +115,8 @@ function buildSystemDiagnostics(session = {}) {
             resolveLabel: 'Calibrar Motor BNE'
         }
     ];
+
+    return items.map(item => ({ ...item, prompt: buildPromptText(item) }));
 }
 
 export function buildLiveAdvisors(notifications = [], session = {}) {

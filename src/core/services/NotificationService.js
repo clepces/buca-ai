@@ -21,11 +21,15 @@ const EMAIL_CONFIG = {
 
 const emailClient = new BaseClient(ENDPOINTS.SERVICES.NOTIFICATIONS.EMAILJS);
 
+const PAGE_SIZE = 30;
+
 export const NotificationService = {
     _notifications: [],
     _initialized: false,
     _cleanups: [],
     _epoch: 0,
+    _hasMore: false,
+    _loadingMore: false,
 
     _getClient() {
         return getSupabase() || supabase;
@@ -61,8 +65,23 @@ export const NotificationService = {
         this._initialized = false;
     },
 
+    _mapRemoteRow(item) {
+        return {
+            id: item.id,
+            title: item.title,
+            message: item.message,
+            type: item.type || 'info',
+            timestamp: item.created_at || null,
+            time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            read_by: Array.isArray(item.read_by) ? item.read_by : [],
+            metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {},
+            author_id: item.user_id || 'system',
+            target_tenant: item.tenant_id || null
+        };
+    },
+
     /**
-     * Carga las notificaciones existentes desde Supabase.
+     * Carga las notificaciones existentes desde Supabase (paginadas con .range).
      */
     async loadRemoteNotifications(epoch = this._epoch) {
         try {
@@ -71,9 +90,8 @@ export const NotificationService = {
                 .from('notifications')
                 .select('*')
                 .order('created_at', { ascending: false })
-                .limit(30);
+                .range(0, PAGE_SIZE - 1);
 
-            // Prevenir modificaciones o emisiones si el servicio fue destruido o reiniciado
             if (!this._initialized || this._epoch !== epoch) return;
 
             if (error) {
@@ -81,25 +99,44 @@ export const NotificationService = {
                 return;
             }
 
-            if (Array.isArray(data) && data.length > 0) {
-                this._notifications = data.map(item => ({
-                    id: item.id,
-                    title: item.title,
-                    message: item.message,
-                    type: item.type || 'info',
-                    timestamp: item.created_at || null,
-                    time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    read_by: Array.isArray(item.read_by) ? item.read_by : [],
-                    metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {},
-                    author_id: item.user_id || 'system',
-                    target_tenant: item.tenant_id || null
-                }));
-                eventBus.emit('notifications:updated', this._notifications);
-            }
+            const rows = Array.isArray(data) ? data : [];
+            this._hasMore = rows.length === PAGE_SIZE;
+            this._notifications = rows.map(item => this._mapRemoteRow(item));
+            eventBus.emit('notifications:updated', this._notifications);
         } catch (err) {
             if (!this._initialized || this._epoch !== epoch) return;
             Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'Notification', icon: '⚠️', message: 'Error al conectar con Supabase', data: err.message });
         }
+    },
+
+    async loadMoreRemoteNotifications() {
+        if (!this._hasMore || this._loadingMore) return [];
+        this._loadingMore = true;
+        const epoch = this._epoch;
+        const from = this._notifications.length;
+        try {
+            const client = this._getClient();
+            const { data, error } = await client
+                .from('notifications')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (!this._initialized || this._epoch !== epoch || error) return [];
+            const rows = Array.isArray(data) ? data : [];
+            this._hasMore = rows.length === PAGE_SIZE;
+            const mapped = rows.map(item => this._mapRemoteRow(item));
+            const existingIds = new Set(this._notifications.map(n => String(n.id)));
+            mapped.forEach(m => { if (!existingIds.has(String(m.id))) this._notifications.push(m); });
+            eventBus.emit('notifications:updated', this._notifications);
+            return mapped;
+        } finally {
+            this._loadingMore = false;
+        }
+    },
+
+    hasMore() {
+        return this._hasMore;
     },
 
     /**

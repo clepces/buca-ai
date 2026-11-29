@@ -17,7 +17,7 @@
 }
 
 .advisor-filter-bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     z-index: 18;
 
     @media screen and (max-width: 400px) {
@@ -25,8 +25,32 @@
     }
 }
 
-.advisor-filter-item {
-    position: relative;
+.advisor-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    border: 1px dashed var(--border-subtle, rgba(148, 163, 184, 0.45));
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background: var(--hover-glass);
+        color: var(--text-main);
+    }
+
+    &.is-active {
+        border-style: solid;
+        border-color: var(--buca-blue);
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--buca-blue);
+    }
 }
 
 .advisor-filter-chevron {
@@ -36,10 +60,10 @@
 .advisor-filter-popover {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    left: 10px;
     z-index: 20;
     min-width: 200px;
-    max-width: 260px;
+    max-width: calc(100% - 20px);
     background: var(--surface-solid, #fff);
     border: 1px solid var(--border-glass);
     border-radius: 14px;
@@ -47,9 +71,14 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
     animation: advisor-popover-in 0.15s ease-out;
 
+    &[data-align="center"] {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
     &[data-align="end"] {
         left: auto;
-        right: 0;
+        right: 10px;
     }
 
     [data-theme="dark"] & {

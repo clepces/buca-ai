@@ -31,6 +31,11 @@ export const SharedActions = {
                 const { AuditTerminalModal } = await import('@/shared/ui/components/audit/audit-terminal-modal.js');
                 AuditTerminalModal.show();
             }),
+            eventBus.on('ui:open_advisors_modal', async (payload = {}) => {
+                eventBus.emit('header:close_all_panels');
+                const { AdvisorsModal } = await import('@/shared/ui/components/advisors/advisors-modal.js');
+                AdvisorsModal.show(payload?.view || 'all');
+            }),
             eventBus.on('ui:open_search_palette', async () => {
                 const { default: palette } = await import('@/shared/ui/components/header/command-palette-modal.js');
                 palette.show();
