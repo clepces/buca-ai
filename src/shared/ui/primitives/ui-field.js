@@ -32,6 +32,9 @@ const SUPPORTED_TYPES = new Set([
  * @param {number} [options.rows=3]
  * @param {Array<{value: string, label: string, selected?: boolean}>} [options.options=[]]
  * @param {string} [options.className='']
+ * @param {string} [options.controlClass='']
+ * @param {string} [options.suffixHtml=''] - HTML de acción derecha dentro del addon final (ej. botón toggle)
+ * @param {Object<string, string>} [options.attrs={}] - Atributos HTML extra (maxlength, inputmode, autocomplete, etc.)
  * @returns {string}
  */
 export function renderField({
@@ -52,7 +55,10 @@ export function renderField({
     checked = false,
     rows = 3,
     options = [],
-    className = ''
+    className = '',
+    controlClass = '',
+    suffixHtml = '',
+    attrs = {}
 } = {}) {
     const safeType = SUPPORTED_TYPES.has(type) ? type : 'text';
     const safeId = escapeHTML(id || `field-${Math.random().toString(36).slice(2, 8)}`);
@@ -84,6 +90,10 @@ export function renderField({
         `;
     }
 
+    const extraAttrs = Object.entries(attrs || {})
+        .filter(([k, v]) => /^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/.test(k) && v !== undefined && v !== null)
+        .map(([k, v]) => `${k}="${escapeHTML(String(v))}"`);
+
     const commonAttrs = [
         `id="${safeId}"`,
         safeName ? `name="${safeName}"` : '',
@@ -92,9 +102,11 @@ export function renderField({
         required ? 'required' : '',
         disabled ? 'disabled' : '',
         readonly ? 'readonly' : '',
-        error ? 'aria-invalid="true"' : ''
+        error ? 'aria-invalid="true"' : '',
+        ...extraAttrs
     ].filter(Boolean).join(' ');
 
+    const extraCtrlCls = controlClass ? ` ${escapeHTML(controlClass)}` : '';
     let controlHtml;
     if (safeType === 'select') {
         const optsHtml = (options || []).map((opt) => {
@@ -103,11 +115,11 @@ export function renderField({
             const isSelected = opt.selected || String(opt.value) === String(value);
             return `<option value="${val}" ${isSelected ? 'selected' : ''}>${lbl}</option>`;
         }).join('');
-        controlHtml = `<select class="form-select ui-field__control" ${commonAttrs}>${optsHtml}</select>`;
+        controlHtml = `<select class="form-select ui-field__control${extraCtrlCls}" ${commonAttrs}>${optsHtml}</select>`;
     } else if (safeType === 'textarea') {
-        controlHtml = `<textarea class="form-control ui-field__control" rows="${Number(rows) || 3}" ${commonAttrs}>${escapeHTML(String(value ?? ''))}</textarea>`;
+        controlHtml = `<textarea class="form-control ui-field__control${extraCtrlCls}" rows="${Number(rows) || 3}" ${commonAttrs}>${escapeHTML(String(value ?? ''))}</textarea>`;
     } else {
-        controlHtml = `<input type="${safeType}" class="form-control ui-field__control" value="${escapeHTML(String(value ?? ''))}" ${commonAttrs}>`;
+        controlHtml = `<input type="${safeType}" class="form-control ui-field__control${extraCtrlCls}" value="${escapeHTML(String(value ?? ''))}" ${commonAttrs}>`;
     }
 
     const iconHtml = icon
@@ -123,8 +135,8 @@ export function renderField({
         ? `<span class="badge ${badgeTone} ui-field__badge">${escapeHTML(badge.text)}</span>`
         : '';
 
-    const endAddon = (kbdHtml || badgeHtml)
-        ? `<span class="ui-field__addon ui-field__addon--end">${badgeHtml}${kbdHtml}</span>`
+    const endAddon = (kbdHtml || badgeHtml || suffixHtml)
+        ? `<span class="ui-field__addon ui-field__addon--end">${badgeHtml}${kbdHtml}${suffixHtml}</span>`
         : '';
 
     return `

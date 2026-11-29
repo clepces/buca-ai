@@ -70,7 +70,7 @@ export const ProfileGeneralController = {
                 } else {
                     clearDirty?.('general');
                     notify?.('success', 'Identidad general actualizada en Supabase.', 3500);
-                    onSaved?.();
+                    onSaved?.(res.data);
                 }
             } catch (err) {
                 notify?.('danger', err.message || 'Error al actualizar perfil.', 4000);

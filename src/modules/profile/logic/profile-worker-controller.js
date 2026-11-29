@@ -4,7 +4,7 @@
  */
 import userService from '@/modules/auth/services/UserService.js';
 import { eventBus } from '@/core/eventBus/index.js';
-import { $id, $, $$, $on, $val, $hide, $addClass, $text, $className, setButtonLoading } from '@/shared/utils/dom.js';
+import { $id, $, $$, $on, $val, $hide, $addClass, $text, $mount, $className, setButtonLoading } from '@/shared/utils/dom.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { renderFichaCardHtml } from '../components/parts/worker/ficha-card.js';
 
@@ -78,12 +78,26 @@ export const ProfileWorkerController = {
             markDirty?.('worker');
         };
 
-        $on(btnAddSkill, 'click', addSkill, { signal });
+        const syncSkillsCounter = () => {
+            const count = $$('.skill-card-item', skillsRow).length;
+            const countEl = $id('worker-comp-count');
+            const badgeEl = $id('worker-comp-badge');
+            if (countEl) $text(countEl, count > 0 ? `${count} hab.` : '—');
+            if (badgeEl) {
+                $mount(badgeEl, count > 0
+                    ? '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill profile-badge-micro"><i class="bi bi-award me-1"></i>Perfil Activo</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary border rounded-pill profile-badge-micro"><i class="bi bi-plus-circle me-1"></i>Agrega habilidades</span>'
+                );
+            }
+        };
+
+        $on(btnAddSkill, 'click', () => { addSkill(); syncSkillsCounter(); }, { signal });
         if (inputSkill) {
             $on(inputSkill, 'keydown', (e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     addSkill();
+                    syncSkillsCounter();
                 }
             }, { signal });
         }
@@ -94,6 +108,7 @@ export const ProfileWorkerController = {
             const col = removeBtn.closest('.skill-card-wrapper, .skill-card-col');
             if (col) {
                 col.remove();
+                syncSkillsCounter();
                 markDirty?.('worker');
             }
         }, { signal });

@@ -70,10 +70,10 @@ export function renderWorkerTopMetrics({ repScore = 0, shiftsCount = 0, skillsCo
                             <i class="bi bi-award-fill text-success fs-5"></i>
                         </div>
                         <div class="d-flex align-items-baseline gap-1 mb-1">
-                            <span class="metric-val-hero text-success">${compLabel}</span>
+                            <span id="worker-comp-count" class="metric-val-hero text-success">${compLabel}</span>
                         </div>
                     </div>
-                    <div>${compBadge}</div>
+                    <div id="worker-comp-badge">${compBadge}</div>
                 </div>
             </div>
 

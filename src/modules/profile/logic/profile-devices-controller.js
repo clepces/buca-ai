@@ -29,7 +29,7 @@ export const ProfileDevicesController = {
                 const client = getSupabase();
                 const { data, error, count } = await client
                     .from('activity_log')
-                    .select('id, action, details, created_at', { count: 'exact' })
+                    .select('id, action, title, category, created_at', { count: 'exact' })
                     .eq('user_id', uid)
                     .order('created_at', { ascending: false })
                     .range(from, to);
@@ -47,11 +47,10 @@ export const ProfileDevicesController = {
 
                 const html = rows.map((row) => {
                     const dt = row.created_at ? new Date(row.created_at).toLocaleString() : '—';
-                    const detail = typeof row.details === 'object' ? (row.details?.title || row.details?.message || '') : String(row.details || '');
                     return `
                         <tr>
-                            <td class="fw-semibold text-main small">${escapeHTML(detail || row.action || 'Evento')}</td>
-                            <td><span class="badge bg-secondary-subtle text-secondary border rounded-pill profile-badge-micro">${escapeHTML(row.action || 'sistema')}</span></td>
+                            <td class="fw-semibold text-main small">${escapeHTML(row.title || row.action || 'Evento')}</td>
+                            <td><span class="badge bg-secondary-subtle text-secondary border rounded-pill profile-badge-micro">${escapeHTML(row.category || row.action || 'sistema')}</span></td>
                             <td class="text-end text-muted font-monospace small">${escapeHTML(dt)}</td>
                         </tr>
                     `;

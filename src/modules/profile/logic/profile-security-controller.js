@@ -12,10 +12,22 @@ import { $id, $$, $on, $val, $mount, $text, $className, setButtonLoading } from 
 import { escapeHTML } from '@/shared/utils/security.js';
 import { Logger } from '@/shared/utils/logger.js';
 
-async function hashPinSha256(pin, uid) {
-    const data = new TextEncoder().encode(`${uid}:${pin}`);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+async function hashPinPbkdf2(pin) {
+    const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+    const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(pin),
+        'PBKDF2',
+        false,
+        ['deriveBits']
+    );
+    const derivedBits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        256
+    );
+    const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return { hash: toHex(derivedBits), salt: toHex(saltBytes), algo: 'PBKDF2-SHA256', iterations: 100000 };
 }
 
 function updateReqNode(id, passed) {
@@ -62,8 +74,8 @@ export const ProfileSecurityController = {
                 savePinBtn.disabled = true;
                 setButtonLoading(savePinBtn, true, 'Cifrando...');
                 try {
-                    const hash = await hashPinSha256(rawPin, uid);
-                    const saved = await new SupabaseDriver().set(`operator_pin_${uid}`, { hash, updated_at: new Date().toISOString() });
+                    const pinPayload = await hashPinPbkdf2(rawPin);
+                    const saved = await new SupabaseDriver().set(`operator_pin_${uid}`, { ...pinPayload, updated_at: new Date().toISOString() });
                     if (!saved) throw new Error('No se pudo guardar el PIN.');
                     pinInput.value = '';
                     pinInput.placeholder = '•••• (configurado)';
@@ -215,10 +227,6 @@ export const ProfileSecurityController = {
             }
 
             try {
-                const email = sessionState.get().user?.email;
-                if (email) {
-                    await SupabaseProvider.login(email, currentPwd);
-                }
                 const res = await AuthService.updatePassword(newPwd);
                 if (!res?.success) throw new Error(res?.error || 'No se pudo actualizar la contraseña.');
 

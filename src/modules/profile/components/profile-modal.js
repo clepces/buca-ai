@@ -9,7 +9,7 @@ import { userService } from '@/modules/auth/services/UserService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
 import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
 import { escapeHTML } from '@/shared/utils/security.js';
-import { $id, $mount, $on } from '@/shared/utils/dom.js';
+import { $id, $mount, $on, $text } from '@/shared/utils/dom.js';
 import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
 import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
 import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
@@ -88,13 +88,20 @@ function buildTabPayload(userData, mfaVerified, hasPin) {
     };
 }
 
-function makeFooter(dirtyTabs, rightBtnHtml = '') {
+const VIEW_SUBMIT_BTN = {
+    general: renderButton({ id: 'btn-save-profile-general', type: 'submit', form: 'form-profile-general', variant: 'primary', pill: true, iconLeft: 'bi-cloud-arrow-up-fill', label: 'Guardar Identidad', className: 'fw-bold ms-2' }),
+    worker: renderButton({ id: 'btn-save-profile-worker', type: 'submit', form: 'form-profile-worker', variant: 'primary', pill: true, iconLeft: 'bi-cloud-arrow-up-fill', label: 'Guardar Talento', className: 'fw-bold ms-2' }),
+    security: renderButton({ id: 'btn-save-profile-password', type: 'submit', form: 'form-profile-password', variant: 'warning', pill: true, iconLeft: 'bi-shield-lock-fill', label: 'Actualizar Contraseña', className: 'fw-bold ms-2' })
+};
+
+function makeFooter(dirtyTabs, viewId = '') {
     const isDirty = dirtyTabs.size > 0;
     const left = isDirty
         ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 x-small"><i class="bi bi-dot me-1"></i>Cambios sin guardar</span>'
         : '<span class="text-muted x-small"><i class="bi bi-check2-all me-1 text-success"></i>Sincronizado</span>';
     const closeBtn = renderButton({ variant: 'ghost', pill: true, label: 'Cerrar', action: 'ui:close_modal' });
-    return { scope: 'view', left, right: `${closeBtn}${rightBtnHtml}` };
+    const rightBtn = VIEW_SUBMIT_BTN[viewId] || '';
+    return { scope: 'view', left, right: `${closeBtn}${rightBtn}` };
 }
 
 export const ProfileModal = {
@@ -123,20 +130,35 @@ export const ProfileModal = {
                     id: 'general',
                     label: 'Identidad General',
                     icon: 'bi-person-vcard-fill',
-                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-general" id="btn-save-profile-general" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Identidad</button>'),
+                    footer: makeFooter(dirtyTabs, 'general'),
                     render: () => ProfileGeneralTab(payload.generalData),
                     onEnter: ({ signal }) => ProfileGeneralController.bind({
                         signal,
                         notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
                         markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
-                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); }
+                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); },
+                        onSaved: (saved) => {
+                            if (!saved) return;
+                            const newName = `${saved.firstName || ''} ${saved.lastName || ''}`.trim() || saved.username;
+                            const titleEl = $id('ui-modal-title');
+                            const subEl = $id('ui-modal-subtitle');
+                            const heroTitle = document.querySelector('.profile-hero-title');
+                            const compEl = $id('btn-header-completeness');
+                            if (titleEl && newName) $text(titleEl, newName);
+                            if (subEl) $text(subEl, `@${saved.username} · ${saved.mail}`);
+                            if (heroTitle && newName) $text(heroTitle, newName);
+                            if (compEl) {
+                                const filled = [saved.username, saved.firstName, saved.lastName, saved.phone, saved.tax_id, saved.fiscal_address].filter(Boolean).length;
+                                $text(compEl, `Perfil ${Math.round((filled / 6) * 100)}%`);
+                            }
+                        }
                     })
                 },
                 {
                     id: 'worker',
                     label: 'Talento & Ficha',
                     icon: 'bi-briefcase-fill',
-                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-worker" id="btn-save-profile-worker" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Talento</button>'),
+                    footer: makeFooter(dirtyTabs, 'worker'),
                     render: () => ProfileWorkerTab(payload.workerData),
                     onEnter: ({ signal }) => ProfileWorkerController.bind({
                         signal,
@@ -149,7 +171,7 @@ export const ProfileModal = {
                     id: 'security',
                     label: 'Seguridad & 2FA',
                     icon: 'bi-shield-lock-fill',
-                    footer: makeFooter(dirtyTabs, '<button type="submit" form="form-profile-password" id="btn-save-profile-password" class="btn btn-warning text-dark rounded-pill px-4 fw-bold ms-2"><i class="bi bi-shield-lock-fill me-1.5"></i>Actualizar Contraseña</button>'),
+                    footer: makeFooter(dirtyTabs, 'security'),
                     render: () => ProfileSecurityTab(payload.securityData),
                     onEnter: ({ signal }) => ProfileSecurityController.bind({
                         signal,
@@ -160,7 +182,7 @@ export const ProfileModal = {
                     id: 'devices',
                     label: 'Dispositivos & Sesiones',
                     icon: 'bi-laptop-fill',
-                    footer: makeFooter(dirtyTabs),
+                    footer: makeFooter(dirtyTabs, 'devices'),
                     render: () => ProfileDevicesTab(payload.devicesData),
                     onEnter: ({ signal }) => ProfileDevicesController.bind({
                         signal,
@@ -170,16 +192,8 @@ export const ProfileModal = {
             ] : [];
 
             function updateFooter() {
-                const v = views.find((item) => item.id === activeViewId);
-                if (!v || !modalCtx) return;
-                const actionBtn = v.id === 'general'
-                    ? '<button type="submit" form="form-profile-general" id="btn-save-profile-general" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Identidad</button>'
-                    : v.id === 'worker'
-                        ? '<button type="submit" form="form-profile-worker" id="btn-save-profile-worker" class="btn btn-primary rounded-pill px-4 fw-bold ms-2"><i class="bi bi-cloud-arrow-up-fill me-1.5"></i>Guardar Talento</button>'
-                        : v.id === 'security'
-                            ? '<button type="submit" form="form-profile-password" id="btn-save-profile-password" class="btn btn-warning text-dark rounded-pill px-4 fw-bold ms-2"><i class="bi bi-shield-lock-fill me-1.5"></i>Actualizar Contraseña</button>'
-                            : '';
-                modalCtx.setFooter(makeFooter(dirtyTabs, actionBtn));
+                if (!modalCtx) return;
+                modalCtx.setFooter(makeFooter(dirtyTabs, activeViewId));
             }
 
             modalServiceV2.showModal({
