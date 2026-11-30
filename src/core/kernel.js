@@ -14,7 +14,7 @@ import GraphicsEngine from '@/core/engine/engine.js';
 import { initSupabase } from '@/core/config/supabase.js';
 import { Logger } from '@/shared/utils/logger.js';
 import { ThemeManager } from '@/core/services/ThemeManager.js';
-import { NotificationService } from '@/core/services/NotificationService.js';
+import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { ActivityLogService } from '@/core/services/ActivityLogService.js';
 import { ActionDispatcher } from '@/core/services/ActionDispatcher.js';
 import ModuleLoader from '@/core/ModuleLoader.js';
@@ -86,7 +86,7 @@ class Kernel {
 
             updatePhase(40, 'database', 'Base de Datos', 'Sincronizando telemetría y notificaciones...');
             await ThemeManager.init();
-            NotificationService.init();
+            AdvisorService.init();
             ActivityLogService.init();
 
             updatePhase(50, 'auth', 'Sesión', 'Verificando credenciales y estado de sesión...');
@@ -287,7 +287,7 @@ class Kernel {
         }
 
         const services = [
-            ['NotificationService', NotificationService], ['ActivityLogService', ActivityLogService],
+            ['AdvisorService', AdvisorService], ['ActivityLogService', ActivityLogService],
             ['SearchService', SearchService], ['KeyboardShortcuts', KeyboardShortcuts],
             ['ActionDispatcher', ActionDispatcher], ['SharedActions', SharedActions],
             ['ModalService', ModalService], ['TooltipService', TooltipService], ['ThemeManager', ThemeManager],

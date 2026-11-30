@@ -5,7 +5,7 @@ import { NotificationTray } from '@/shared/ui/components/notifications/Notificat
 import { FloatingPanelManager } from '@/shared/ui/services/FloatingPanelManager.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { initTouchGestures } from '@/shared/utils/touchGestures.js';
-import { NotificationService } from '@/core/services/NotificationService.js';
+import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { renderTopBar } from './topbar-template.js';
 import { $id, $, $$, $mount, $on, $addClass, $removeClass, $toggle, $text, $className, $attr, $create, $appendTo } from '@/shared/utils/dom.js';
 import { getViewportWidth, isFullscreen, requestFullscreen, exitFullscreen } from '@/core/utils/system-helper.js';
@@ -82,7 +82,7 @@ export const Header = {
         });
 
         eventBus.on('notifications:clear', () => {
-            NotificationService.clearNotifications();
+            AdvisorService.clearNotifications();
         });
 
         // Escuchar cambios globales de tasa
@@ -121,7 +121,7 @@ export const Header = {
 
     async syncNotifications(notifications) {
         if (!notifications) {
-            notifications = NotificationService.getNotifications();
+            notifications = AdvisorService.getNotifications();
         }
         
         const panel = $id('panel-notifications');

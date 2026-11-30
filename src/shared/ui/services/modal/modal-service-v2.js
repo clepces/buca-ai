@@ -77,6 +77,11 @@ export class ModalServiceV2 {
             }),
             $on(document, 'keydown', (e) => {
                 if (e.key === 'Escape' && !e.defaultPrevented && this.isOpen()) {
+                    if (document.querySelector('.ui-drilldown-menu:not([hidden])')) {
+                        DrilldownMenu.close(true);
+                        e.preventDefault();
+                        return;
+                    }
                     this.requestClose('esc');
                 }
             })
@@ -178,6 +183,9 @@ export class ModalServiceV2 {
         this._teardownInstance(reason);
 
         if (root) {
+            if (typeof document !== 'undefined' && root.contains?.(document.activeElement)) {
+                document.activeElement.blur?.();
+            }
             root.dataset.modalState = 'closed';
             root.classList.remove('active');
             root.setAttribute('aria-hidden', 'true');

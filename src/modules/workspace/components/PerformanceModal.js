@@ -53,7 +53,7 @@ export const PerformanceModal = {
                 left: {
                     icon: 'bi-cpu-fill',
                     title: 'Gestor de Rendimiento',
-                    subtitle: 'BUCA NEURAL ENGINE',
+                    subtitle: 'BENE (Balanced Effect Neural Engine)',
                     badge: { text: `V${GraphicsEngine.VERSION || '5.2.0'}`, tone: 'primary' }
                 },
                 right: {

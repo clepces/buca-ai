@@ -34,7 +34,7 @@ export function renderAdvisorsView({
                 class="advisors-sev-tab ${active ? 'is-active' : ''}"
                 data-sev-tab="${t.id}"
                 data-tone="${t.tone}"
-                title="${escapeHTML(t.tip)}"
+                data-tooltip="${escapeHTML(t.tip)}"
                 aria-selected="${active}"
             >
                 <div class="d-flex align-items-center gap-1.5">
@@ -62,7 +62,7 @@ export function renderAdvisorsView({
         size: 'sm',
         iconLeft: 'bi-arrow-clockwise',
         label: 'Actualizar',
-        title: 'Recargar diagnósticos y notificaciones [R]'
+        attrs: { 'data-tooltip': 'Recargar diagnósticos y notificaciones [R]' }
     });
 
     const exportBtn = renderButton({
@@ -202,7 +202,7 @@ function renderAdvisorDetailPane(adv) {
                         </button>
                     ` : ''}
                 </div>
-                <button type="button" class="btn btn-link btn-sm p-0 x-small text-primary text-decoration-none d-inline-flex align-items-center gap-1" data-action="ui:open_docs">
+                <button type="button" class="btn btn-link btn-sm p-0 x-small text-primary text-decoration-none d-inline-flex align-items-center gap-1 btn-advisors-docs-link">
                     Más información <i class="bi bi-box-arrow-up-right"></i>
                 </button>
             </div>

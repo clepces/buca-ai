@@ -6,7 +6,7 @@ import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { DrilldownMenu } from '@/shared/ui/components/drilldown-menu/drilldown-menu.js';
-import { NotificationService } from '@/core/services/NotificationService.js';
+import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
@@ -44,7 +44,7 @@ export const AdvisorsModal = {
         const getViewItems = (viewId = state.viewId) => {
             const nav = NAV_VIEWS.find(v => v.id === viewId) || NAV_VIEWS[0];
             const q = state.search.trim().toLowerCase();
-            return buildLiveAdvisors(NotificationService.getNotifications(), sessionState.get())
+            return buildLiveAdvisors(AdvisorService.getNotifications(), sessionState.get())
                 .filter(nav.filterFn)
                 .filter(a => state.statusFilter === 'all' || a.status === state.statusFilter)
                 .filter(a => !q || `${a.title} ${a.entity} ${a.desc} ${a.issue}`.toLowerCase().includes(q));
@@ -82,7 +82,7 @@ export const AdvisorsModal = {
                 activeSeverityTab: state.sevTab,
                 statusFilter: state.statusFilter,
                 selectedItem,
-                hasMore: NotificationService.hasMore()
+                hasMore: AdvisorService.hasMore()
             }));
             syncFooter(items.length);
         };
@@ -122,7 +122,7 @@ export const AdvisorsModal = {
                 }
                 if (e.target.closest('#btn-advisors-refresh')) {
                     modalCtx?.setLoading(true);
-                    await NotificationService.loadRemoteNotifications();
+                    await AdvisorService.loadRemoteNotifications();
                     modalCtx?.setLoading(false);
                     renderPanel(panel, state.viewId);
                     modalCtx?.notifyHeader('success', 'Diagnósticos y notificaciones actualizados.', 2500);
@@ -172,13 +172,16 @@ export const AdvisorsModal = {
                     return;
                 }
                 if (e.target.closest('#btn-advisors-archive-one')) {
-                    await NotificationService.markAsRead(e.target.closest('#btn-advisors-archive-one').dataset.id);
+                    await AdvisorService.markAsRead(e.target.closest('#btn-advisors-archive-one').dataset.id);
                     renderPanel(panel, state.viewId);
                     return;
                 }
                 if (e.target.closest('#btn-advisors-load-more')) {
-                    await NotificationService.loadMoreRemoteNotifications();
+                    await AdvisorService.loadMoreRemoteNotifications();
                     renderPanel(panel, state.viewId);
+                }
+                if (e.target.closest('.btn-advisors-docs-link')) {
+                    modalCtx?.notifyHeader('info', 'Documentación disponible en docs.buca.ai → Centro de Asesores', 4000);
                 }
             }, { signal });
         };
@@ -197,7 +200,7 @@ export const AdvisorsModal = {
             size: 'sm',
             iconLeft: 'bi-book',
             label: 'Docs',
-            action: 'ui:open_docs'
+            id: 'btn-advisors-docs'
         });
 
         modalServiceV2.showModal({
@@ -214,6 +217,17 @@ export const AdvisorsModal = {
             body: {
                 activeView: state.viewId,
                 preserveState: false,
+                navHeaderHtml: `
+                    <div class="ui-modal__nav-card p-2.5 mb-2 rounded-3 border" style="background: var(--surface-glass);">
+                        <div class="d-flex align-items-center gap-2 mb-1.5">
+                            <i class="bi bi-megaphone-fill text-primary"></i>
+                            <span class="fw-bold x-small text-main">¿Qué hay de nuevo?</span>
+                        </div>
+                        <p class="x-small text-muted mb-1.5 lh-sm">El Centro de Asesores ahora incluye diagnósticos del motor BENE y sincronización en vivo con Supabase.</p>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">v1.1.24</span>
+                    </div>
+                `,
+                navSectionLabel: 'Categorías',
                 views: NAV_VIEWS.map(v => ({
                     id: v.id,
                     label: v.label,
@@ -241,8 +255,11 @@ export const AdvisorsModal = {
                 }
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#btn-advisors-mark-all')) {
-                        await NotificationService.clearNotifications();
+                        await AdvisorService.clearNotifications();
                         ctx.notifyHeader('success', 'Notificaciones archivadas.', 2500);
+                    }
+                    if (e.target.closest('#btn-advisors-docs')) {
+                        ctx.notifyHeader('info', 'Documentación disponible en docs.buca.ai → Centro de Asesores', 4000);
                     }
                 }, { signal: ctx.signal });
                 $on(ctx.modalEl, 'keydown', (e) => {
@@ -253,6 +270,10 @@ export const AdvisorsModal = {
                     else if (e.key === '2') { state.sevTab = 'warnings'; renderPanel(ctx.contentEl, state.viewId); }
                     else if (e.key === '3') { state.sevTab = 'info'; renderPanel(ctx.contentEl, state.viewId); }
                     else if (e.key.toLowerCase() === 'r') { $id('btn-advisors-refresh')?.click(); }
+                    else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.closest('[data-advisor-id]')) {
+                        e.preventDefault();
+                        document.activeElement.closest('[data-advisor-id]').click();
+                    }
                 }, { signal: ctx.signal });
             }
         });

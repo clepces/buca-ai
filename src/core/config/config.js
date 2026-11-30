@@ -7,7 +7,7 @@ import { ENV } from './environment.js';
 export const CONFIG = {
     APP: {
         NAME: 'BUCA AI',
-        DESCRIPTION: 'Buca Neural Engine (BENE)',
+        DESCRIPTION: 'BENE (Balanced Effect Neural Engine)',
         VERSION: ENV.APP_VERSION,
         SUPPORT_EMAIL: 'support@buca.com.ve',
         WEBSITE: 'https://buca.com.ve'

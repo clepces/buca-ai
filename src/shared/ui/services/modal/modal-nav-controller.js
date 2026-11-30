@@ -54,6 +54,9 @@ export class ModalNavController {
             </button>
         ` : '';
 
+        const navHeaderHtml = body.navHeaderHtml ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>` : '';
+        const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
+
         const itemsHtml = navItems.map((item) => `
             <button
                 type="button"
@@ -69,7 +72,7 @@ export class ModalNavController {
             </button>
         `).join('');
 
-        $mount(navEl, `${toggleBtn}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+        $mount(navEl, `${toggleBtn}${navHeaderHtml}${navSectionLabel}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
 
         $on(navEl, 'click', (e) => {
             const toggle = e.target.closest('[data-modal-nav-toggle]');

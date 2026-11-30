@@ -4,7 +4,7 @@
  * Proporciona un patrón observador simple y eficiente para la gestión de estado.
  * Incluye batching mediante requestAnimationFrame para optimización en hardware L0.
  * 
- * @author Buca Neural Engine Team
+ * @author BENE Team
  */
 import { Logger } from '@/shared/utils/logger.js';
 

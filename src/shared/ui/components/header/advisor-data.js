@@ -107,7 +107,7 @@ function buildSystemDiagnostics(session = {}) {
             severity: 'info',
             severityLabel: `BNE ${bnePerf}`,
             title: `Motor Gráfico BNE en Modo ${bnePerf}`,
-            entity: 'Buca Neural Engine',
+            entity: 'BENE (Balanced Effect Neural Engine)',
             entityIcon: 'bi-speedometer2',
             issue: `El motor gráfico opera actualmente en perfil ${bnePerf} con respaldo sólido L0 disponible para GPUs integradas.`,
             desc: 'Calibración automática de desenfoque y animaciones activa.',

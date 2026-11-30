@@ -1,5 +1,5 @@
 /**
- * Utilidades de Seguridad (Buca Neural Engine V4.7.5)
+ * Utilidades de Seguridad (BENE V4.7.5)
  * Mitigación de XSS para la renderización de HTML dinámico.
  */
 

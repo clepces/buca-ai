@@ -1,5 +1,5 @@
 /**
- * Performance Template - BUCA Neural Engine v5.2
+ * Performance Template - BENE (Balanced Effect Neural Engine) v5.3
  * =========================================================================
  */
 import GraphicsEngine from '@/core/engine/engine.js';

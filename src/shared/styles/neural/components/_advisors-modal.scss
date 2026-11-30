@@ -26,12 +26,13 @@
 }
 
 .advisors-sev-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: inline-grid;
+    grid-template-columns: repeat(3, auto);
     border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
-    border-radius: 10px 10px 0 0;
+    border-radius: 8px;
     background: var(--surface-solid);
     overflow: hidden;
+    margin-bottom: 0.5rem;
 }
 
 .advisors-sev-tab {

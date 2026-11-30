@@ -7,7 +7,7 @@ import { $onWindow, $offWindow } from '@/core/utils/index.js';
  * 
  * Reemplaza al antiguo NotificationManager.
  * Emite alertas en formato HUD y responde a estados de Pánico Térmico
- * del Buca Neural Engine.
+ * del BENE (Balanced Effect Neural Engine).
  */
 class HUDFeedbackManager {
     constructor() {

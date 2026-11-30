@@ -4,7 +4,7 @@
  */
 import { eventBus } from '@/core/eventBus/index.js';
 import { sessionState } from '@/core/state/session.js';
-import { NotificationService } from '@/core/services/NotificationService.js';
+import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { DrilldownMenu } from '@/shared/ui/components/drilldown-menu/drilldown-menu.js';
 import { $id, $mount } from '@/shared/utils/dom.js';
 import { buildLiveAdvisors } from './advisor-data.js';
@@ -19,7 +19,7 @@ export const AdvisorPanel = {
     _cleanups: [],
 
     getAdvisors() {
-        return buildLiveAdvisors(NotificationService.getNotifications(), sessionState.get());
+        return buildLiveAdvisors(AdvisorService.getNotifications(), sessionState.get());
     },
 
     _initEvents() {
@@ -96,7 +96,9 @@ export const AdvisorPanel = {
 
     refresh() {
         const panel = $id('panel-advisor');
-        if (panel) $mount(panel, this._renderInner());
+        if (!panel) return;
+        $mount(panel, this._renderInner());
+        panel.classList.toggle('has-open-popover', this._openFilter !== null);
     },
 
     async _copyPrompt(promptText) {

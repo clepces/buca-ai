@@ -43,7 +43,7 @@ function renderFilterPopover(type, activeSet) {
                 ${cfg.items.map(opt => {
                     const checked = activeSet.has(opt.id);
                     return `
-                        <button type="button" role="option" aria-selected="${checked}" class="btn btn-sm text-start py-1.5 px-2.5 rounded-2 border-0 x-small d-flex align-items-center gap-2 ${checked ? 'bg-primary-subtle text-primary fw-semibold' : 'text-main bg-subtle'}" data-action="advisor:toggle_filter_option" data-type="${type}" data-value="${opt.id}">
+                        <button type="button" role="option" aria-selected="${checked}" class="btn btn-sm w-100 justify-content-start text-start py-1.5 px-2.5 rounded-2 border-0 x-small d-flex align-items-center gap-2 ${checked ? 'bg-primary-subtle text-primary fw-semibold' : 'text-main bg-subtle'}" data-action="advisor:toggle_filter_option" data-type="${type}" data-value="${opt.id}">
                             <i class="bi ${checked ? 'bi-check-square-fill text-primary' : 'bi-square text-muted'}"></i>
                             <span>${opt.label}</span>
                         </button>
