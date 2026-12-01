@@ -55,7 +55,7 @@ function renderFilterPopover(type, activeSet) {
                 }).join('')}
             </div>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                ${renderButton({ variant: 'ghost', size: 'xs', label: 'Limpiar', action: 'advisor:clear_filter_group', className: 'p-0', attrs: { 'data-type': type } })}
+                ${renderButton({ variant: 'ghost', size: 'xs', label: 'Limpiar', action: 'advisor:clear_filter_group', className: 'px-2', attrs: { 'data-type': type } })}
                 ${renderButton({ variant: 'primary', size: 'xs', pill: true, label: 'Listo', action: 'advisor:toggle_filter', attrs: { 'data-filter': type } })}
             </div>
         </div>
@@ -123,7 +123,7 @@ export function renderAdvisorListView({ advisors = [], filters, openFilter }) {
 
         <div class="p-2.5 bg-subtle border-top d-flex justify-content-between align-items-center">
             <span class="x-small text-muted">Auditoría en tiempo real</span>
-            ${renderButton({ variant: 'ghost', size: 'xs', label: 'Ver registro completo', iconRight: 'bi-arrow-right', action: 'ui:open_advisors_modal', className: 'text-primary p-0' })}
+            ${renderButton({ variant: 'ghost', size: 'xs', label: 'Ver registro completo', iconRight: 'bi-arrow-right', action: 'ui:open_advisors_modal', className: 'text-primary px-2' })}
         </div>
     `;
 }
@@ -176,7 +176,7 @@ export function renderAdvisorDetailView(adv) {
                     ${renderButton({ variant: 'outline', size: 'xs', label: adv.resolveLabel || 'Configuración', action: adv.resolveAction || 'ui:open_advisors_modal', attrs: adv.resolveTab ? { 'data-tab': adv.resolveTab } : {} })}
                     ${canMarkRead ? renderButton({ variant: 'outline', size: 'xs', iconLeft: 'bi-check2', label: 'Archivar', action: 'advisors:mark_as_read', title: 'Archivar aviso', className: 'text-success border-success-subtle', attrs: { 'data-id': adv.id } }) : ''}
                 </div>
-                ${renderButton({ variant: 'ghost', size: 'xs', label: 'Más información', iconRight: 'bi-box-arrow-up-right', action: 'ui:open_docs', className: 'text-primary p-0' })}
+                ${renderButton({ variant: 'ghost', size: 'xs', label: 'Más información', iconRight: 'bi-box-arrow-up-right', action: 'ui:open_docs', className: 'text-primary px-2' })}
             </div>
         </div>
     `;
