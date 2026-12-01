@@ -4,6 +4,7 @@
  */
 import { eventBus } from '@/core/eventBus/index.js';
 import { ModalService } from '@/shared/ui/services/ModalService.js';
+import { FeedbackPanel } from '@/shared/ui/components/header/feedback-panel.js';
 import { $addClass, $removeClass } from '@/shared/utils/dom.js';
 import { ENV } from '@/core/config/environment.js';
 
@@ -44,12 +45,22 @@ export const SharedActions = {
                 GlobalDocsModal.show(payload?.section || 'bene');
             }),
             eventBus.on('feedback:select_type', (payload = {}) => {
+                FeedbackPanel.setMode(payload?.type);
+            }),
+            eventBus.on('ui:open_troubleshooting', async () => {
                 eventBus.emit('header:close_all_panels');
-                eventBus.emit('advisors:push', {
-                    title: 'Feedback Registrado',
-                    message: `Gracias por tu ${payload?.type === 'idea' ? 'sugerencia' : 'reporte'}. Se ha canalizado al backlog.`,
-                    type: 'success'
-                });
+                const { SupportCenterModal } = await import('@/shared/ui/components/support/support-center-modal.js');
+                SupportCenterModal.show('troubleshooting');
+            }),
+            eventBus.on('ui:open_status', async () => {
+                eventBus.emit('header:close_all_panels');
+                const { SupportCenterModal } = await import('@/shared/ui/components/support/support-center-modal.js');
+                SupportCenterModal.show('status');
+            }),
+            eventBus.on('ui:open_support', async () => {
+                eventBus.emit('header:close_all_panels');
+                const { SupportCenterModal } = await import('@/shared/ui/components/support/support-center-modal.js');
+                SupportCenterModal.show('support');
             }),
             eventBus.on('ui:open_features_modal', async () => {
                 eventBus.emit('header:close_all_panels');

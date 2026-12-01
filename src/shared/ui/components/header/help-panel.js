@@ -42,7 +42,7 @@ export const HelpPanel = {
                 bgClass: 'bg-info-subtle',
                 title: 'Estatus del Sistema',
                 desc: 'Revisa disponibilidad de Supabase y servicios de red.',
-                action: 'ui:open_performance'
+                action: 'ui:open_status'
             },
             {
                 id: 'support',
@@ -51,8 +51,7 @@ export const HelpPanel = {
                 bgClass: 'bg-primary-subtle',
                 title: 'Contacta con Soporte',
                 desc: 'Envía una solicitud para problemas de cuenta o facturación.',
-                action: 'feedback:select_type',
-                payload: { type: 'support' }
+                action: 'ui:open_support'
             }
         ];
 
