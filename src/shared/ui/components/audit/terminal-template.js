@@ -1,21 +1,100 @@
 /**
- * @fileoverview terminal-template - Plantilla de consola BENE para AuditTerminalModal.
+ * @fileoverview terminal-template - Plantilla interactiva de Shell BENE para AuditTerminalModal.
  * @module shared/ui/components/audit/terminal-template
  */
-export const terminalTemplate = ({ profile = 'balanced', fps = 60, memory = '4', latency = '20', uptime = 0 } = {}) => `
-    <div class="terminal-body p-3 rounded-3">
-        <div class="d-flex justify-content-between border-bottom pb-2 mb-2 term-border">
-            <span class="term-muted">B.U.C.A. Neural Shell (BENE-CLI)</span>
-            <span class="term-success">ONLINE</span>
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { escapeHTML } from '@/shared/utils/security.js';
+
+const QUICK_COMMANDS = [
+    { cmd: 'help', label: 'help', icon: 'bi-question-circle' },
+    { cmd: 'bene', label: 'bene', icon: 'bi-cpu' },
+    { cmd: 'session', label: 'session', icon: 'bi-person-badge' },
+    { cmd: 'logs', label: 'logs', icon: 'bi-journal-text' },
+    { cmd: 'clear', label: 'clear', icon: 'bi-eraser' }
+];
+
+export const terminalTemplate = ({
+    profile = 'L2',
+    online = true,
+    memory = 'N/D',
+    tenant = 'personal',
+    uptime = 0
+} = {}) => {
+    const chips = QUICK_COMMANDS.map(({ cmd, label, icon }) => renderButton({
+        variant: 'ghost',
+        size: 'xs',
+        pill: true,
+        iconLeft: icon,
+        label,
+        className: 'text-light border border-secondary-subtle',
+        attrs: { 'data-shell-cmd': cmd }
+    })).join('');
+
+    const runBtn = renderButton({
+        id: 'bene-shell-run',
+        type: 'submit',
+        variant: 'primary',
+        size: 'xs',
+        pill: true,
+        iconLeft: 'bi-play-fill',
+        label: 'Ejecutar'
+    });
+
+    return `
+        <div class="bene-shell" data-bene-shell="true">
+            <div class="bene-shell__topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-terminal-fill text-info" aria-hidden="true"></i>
+                    <span class="fw-semibold">B.U.C.A. Neural Shell</span>
+                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2 py-1">BENE-CLI</span>
+                </div>
+                <span class="badge ${online ? 'bg-success-subtle text-success border-success-subtle' : 'bg-warning-subtle text-warning border-warning-subtle'} border rounded-pill px-2 py-1">
+                    ${online ? 'ONLINE' : 'OFFLINE'}
+                </span>
+            </div>
+
+            <div class="bene-shell__kpis">
+                <div class="bene-shell__kpi">
+                    <span class="bene-shell__kpi-label">Perfil BENE</span>
+                    <span class="bene-shell__kpi-val">${escapeHTML(String(profile))}</span>
+                </div>
+                <div class="bene-shell__kpi">
+                    <span class="bene-shell__kpi-label">Tenant Activo</span>
+                    <span class="bene-shell__kpi-val text-truncate">${escapeHTML(String(tenant))}</span>
+                </div>
+                <div class="bene-shell__kpi">
+                    <span class="bene-shell__kpi-label">JS Heap</span>
+                    <span class="bene-shell__kpi-val">${escapeHTML(String(memory))}</span>
+                </div>
+                <div class="bene-shell__kpi">
+                    <span class="bene-shell__kpi-label">Sesión</span>
+                    <span class="bene-shell__kpi-val">${Number(uptime) || 0}s</span>
+                </div>
+            </div>
+
+            <div class="bene-shell__chips" aria-label="Comandos rápidos">
+                <span class="text-secondary me-1">Comandos:</span>
+                ${chips}
+            </div>
+
+            <div id="bene-shell-output" class="bene-shell__output" role="log" aria-live="polite">
+                <div class="bene-shell__line--ok">sys.core: Kernel BENE activo en nivel ${escapeHTML(String(profile))}.</div>
+                <div class="bene-shell__line--info">sys.audit: Escribe <code>help</code> o usa los botones rápidos para inspeccionar el entorno.</div>
+            </div>
+
+            <form id="bene-shell-form" class="bene-shell__input-bar" autocomplete="off">
+                <span class="bene-shell__prompt" aria-hidden="true">buca@bene:~$</span>
+                <input
+                    id="bene-shell-input"
+                    type="text"
+                    class="bene-shell__input"
+                    placeholder="help, bene, session, logs, clear..."
+                    aria-label="Comando de Shell BENE"
+                />
+                ${runBtn}
+            </form>
         </div>
-        <div class="mb-1"><span class="term-purple">sys.core:</span> Kernel activo en modo <strong class="term-white">${profile.toUpperCase()}</strong> (${fps} FPS)</div>
-        <div class="mb-1"><span class="term-purple">sys.memory:</span> JS Heap Asignado: <strong class="term-white">${memory} GB</strong></div>
-        <div class="mb-1"><span class="term-purple">sys.network:</span> Latencia hacia Cloud: <strong class="term-success">${latency} ms</strong></div>
-        <div class="mb-1"><span class="term-purple">sys.uptime:</span> Tiempo de sesión: <strong class="term-white">${uptime}s</strong></div>
-        <div class="mt-3 pt-2 border-top term-border term-prompt">
-            buca@workstation:~$ <span class="animate__animated animate__flash animate__infinite">_</span>
-        </div>
-    </div>
-`;
+    `;
+};
 
 export default terminalTemplate;

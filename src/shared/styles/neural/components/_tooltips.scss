@@ -17,14 +17,14 @@
     transform: translateY(-2px);
     transition: opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1),
                 transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
-    padding: 4px 8px;
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 6px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    padding: 5px 9px;
+    background: var(--surface-solid, #0f172a);
+    color: var(--text-main, #f8fafc);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.3));
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
@@ -38,22 +38,29 @@
     }
 
     &.buca-tooltip--visible {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         opacity: 1;
         transform: translateY(0);
     }
 
     /* Hotkey Kbd Tag embebido */
     .buca-tooltip-kbd {
-        display: inline-block;
-        padding: 1px 4px;
-        margin-left: 6px;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        margin-left: 2px;
+        background: var(--hover-glass, rgba(148, 163, 184, 0.14));
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.3));
         border-radius: 4px;
         font-family: inherit;
-        font-size: 0.65rem;
+        font-size: 0.68rem;
         font-weight: 600;
-        color: #e2e8f0;
+        color: var(--text-muted, #64748b);
         line-height: 1;
         box-shadow: none;
     }

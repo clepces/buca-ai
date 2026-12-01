@@ -200,7 +200,7 @@ export class TooltipService {
      * Ej: "Buscar (Ctrl + K)" -> "Buscar <kbd>Ctrl K</kbd>"
      */
     static _formatContent(text) {
-        return text.replace(/\((Ctrl\s*\+?\s*[A-Z0-9]+)\)/gi, (_, kbd) => {
+        return text.replace(/\(((?:(?:Ctrl|Alt|Shift|⇧)\s*\+?\s*)*[A-Z0-9/]+)\)/gi, (_, kbd) => {
             const cleanKey = kbd.replace(/\+/g, ' ').trim();
             return `<kbd class="buca-tooltip-kbd">${cleanKey}</kbd>`;
         });

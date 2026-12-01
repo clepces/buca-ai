@@ -27,12 +27,12 @@ function renderLogRows(logs) {
         const isSec = log.category === 'seguridad';
         const badgeCls = isSec ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-primary-subtle text-primary border-primary-subtle';
         return `
-            <div class="p-2.5 rounded-3 border bg-surface d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
-                <div class="d-flex align-items-start gap-2.5 min-w-0">
-                    <span class="badge ${badgeCls} border rounded-pill px-2 py-0.5 x-small font-monospace flex-shrink-0">${escapeHTML(log.action || 'EVENTO')}</span>
+            <div class="audit-log-card">
+                <div class="d-flex align-items-start gap-2 min-w-0">
+                    <span class="badge ${badgeCls} border rounded-pill px-2 py-1 x-small font-monospace flex-shrink-0">${escapeHTML(log.action || 'EVENTO')}</span>
                     <div class="min-w-0">
                         <strong class="d-block small text-main text-truncate">${escapeHTML(log.title || 'Acción de Usuario')}</strong>
-                        <span class="d-block x-small text-muted line-clamp-2">${escapeHTML(log.description || 'Sin descripción adicional')}</span>
+                        <span class="d-block x-small text-muted">${escapeHTML(log.description || 'Sin descripción adicional')}</span>
                     </div>
                 </div>
                 <span class="x-small text-muted font-monospace text-nowrap flex-shrink-0">${escapeHTML(dt)}</span>
@@ -80,10 +80,12 @@ export const AuditTerminalModal = {
             });
 
             $mount(panel, `
-                <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 mb-3 pb-2.5 border-bottom">
+                <div class="audit-toolbar">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <div>${catSelect}</div>
-                        <span class="badge bg-body-tertiary text-muted border rounded-pill px-2.5 py-1 x-small font-monospace">Tenant: ${escapeHTML(tenant)}</span>
+                        <span class="badge bg-body-tertiary text-muted border rounded-pill px-2 py-1 x-small font-monospace d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-building" aria-hidden="true"></i>Tenant: ${escapeHTML(tenant)}
+                        </span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <span class="x-small text-muted">${filtered.length} registro(s)</span>
@@ -92,6 +94,51 @@ export const AuditTerminalModal = {
                 </div>
                 <div class="d-flex flex-column gap-2">${renderLogRows(filtered)}</div>
             `);
+        };
+
+        const appendShellLine = (text, tone = 'info') => {
+            const out = $id('bene-shell-output');
+            if (!out) return;
+            const row = document.createElement('div');
+            row.className = `bene-shell__line--${tone}`;
+            row.textContent = text;
+            out.appendChild(row);
+            out.scrollTop = out.scrollHeight;
+        };
+
+        const runShellCommand = async (rawCmd) => {
+            const cmd = String(rawCmd || '').trim().toLowerCase();
+            if (!cmd) return;
+            appendShellLine(`buca@bene:~$ ${cmd}`, 'cmd');
+            if (cmd === 'clear') {
+                const out = $id('bene-shell-output');
+                if (out) out.replaceChildren();
+                appendShellLine('sys.shell: Consola limpiada.', 'muted');
+                return;
+            }
+            if (cmd === 'help') {
+                appendShellLine('Comandos disponibles: help, bene, session, logs, clear', 'ok');
+                return;
+            }
+            if (cmd === 'bene') {
+                const lvl = document.documentElement.getAttribute('bne-perf') || 'L2';
+                const mem = performance?.memory?.usedJSHeapSize
+                    ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`
+                    : 'N/D';
+                appendShellLine(`bene.perf=${lvl} | online=${navigator.onLine} | jsHeap=${mem}`, 'ok');
+                return;
+            }
+            if (cmd === 'session') {
+                const sess = sessionState.get() || {};
+                appendShellLine(`user=${sess.userId || 'anon'} | tenant=${sess.tenantId || 'personal'} | role=${sess.role || 'user'}`, 'ok');
+                return;
+            }
+            if (cmd === 'logs') {
+                await fetchLogs();
+                appendShellLine(`public.activity_log: ${logs.length} registro(s) recientes cargados (${category}).`, 'ok');
+                return;
+            }
+            appendShellLine(`Comando no reconocido: "${cmd}". Usa "help".`, 'warn');
         };
 
         const searchCenter = renderField({
@@ -137,13 +184,18 @@ export const AuditTerminalModal = {
                         id: 'terminal',
                         label: 'Shell BENE',
                         icon: 'bi-cpu',
-                        render: () => terminalTemplate({
-                            profile: `BENE (${bnePerf})`,
-                            fps: 60,
-                            memory: '0.45',
-                            latency: '18',
-                            uptime: Math.floor(performance.now() / 1000)
-                        })
+                        render: () => {
+                            const memMb = performance?.memory?.usedJSHeapSize
+                                ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`
+                                : 'N/D';
+                            return terminalTemplate({
+                                profile: bnePerf,
+                                online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+                                memory: memMb,
+                                tenant,
+                                uptime: Math.floor(performance.now() / 1000)
+                            });
+                        }
                     }
                 ]
             },
@@ -158,7 +210,9 @@ export const AuditTerminalModal = {
                 await fetchLogs();
                 if (!modalServiceV2.isOpen('audit-terminal-modal')) return;
                 ctx.setLoading(false);
-                if (ctx.contentEl) renderLogsView(ctx.contentEl);
+                if (ctx.contentEl?.querySelector('.audit-logs-mount')) {
+                    renderLogsView(ctx.contentEl);
+                }
 
                 const searchInput = $id('audit-header-search');
                 if (searchInput) {
@@ -175,6 +229,11 @@ export const AuditTerminalModal = {
                     }
                 }, { signal: ctx.signal });
                 $on(ctx.contentEl, 'click', async (e) => {
+                    const shellBtn = e.target.closest('[data-shell-cmd]');
+                    if (shellBtn) {
+                        await runShellCommand(shellBtn.dataset.shellCmd);
+                        return;
+                    }
                     if (e.target.closest('#btn-audit-refresh')) {
                         ctx.setLoading(true);
                         await fetchLogs();
@@ -182,6 +241,15 @@ export const AuditTerminalModal = {
                         renderLogsView(ctx.contentEl);
                         ctx.notifyHeader('success', 'Bitácora actualizada.', 2000);
                     }
+                }, { signal: ctx.signal });
+                $on(ctx.contentEl, 'submit', async (e) => {
+                    if (e.target.id !== 'bene-shell-form') return;
+                    e.preventDefault();
+                    const input = $id('bene-shell-input');
+                    if (!input) return;
+                    const cmd = input.value;
+                    input.value = '';
+                    await runShellCommand(cmd);
                 }, { signal: ctx.signal });
                 $on(ctx.modalEl, 'keydown', (e) => {
                     const tag = document.activeElement?.tagName;

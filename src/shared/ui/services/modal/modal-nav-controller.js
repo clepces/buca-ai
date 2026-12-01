@@ -3,6 +3,7 @@
  * @module shared/ui/services/modal/modal-nav-controller
  */
 import { escapeHTML } from '@/shared/utils/security.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { $mount, $on } from '@/shared/utils/dom.js';
 
 export class ModalNavController {
@@ -58,8 +59,16 @@ export class ModalNavController {
             </div>
         ` : '';
 
+        const promoBtn = renderButton({
+            variant: 'ghost',
+            size: 'sm',
+            iconLeft: 'bi-megaphone-fill',
+            className: 'ui-modal__nav-collapsed-promo text-primary',
+            ariaLabel: 'Ver novedades',
+            attrs: { 'data-modal-nav-promo': 'true', 'data-tooltip': 'Ver novedades' }
+        });
         const navHeaderHtml = body.navHeaderHtml
-            ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div><button type="button" class="ui-modal__nav-collapsed-promo" data-modal-nav-promo="true" data-tooltip="Ver novedades" aria-label="Ver novedades"><i class="bi bi-megaphone-fill text-primary" aria-hidden="true"></i></button>`
+            ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>${promoBtn}`
             : '';
         const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
