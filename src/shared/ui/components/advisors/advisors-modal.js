@@ -35,6 +35,7 @@ export const AdvisorsModal = {
         const state = {
             viewId: NAV_VIEWS.some(v => v.id === initialView) ? initialView : 'all',
             sevTab: 'errors',
+            autoSelectDone: false,
             statusFilter: 'all',
             search: '',
             selectedId: null
@@ -67,9 +68,12 @@ export const AdvisorsModal = {
             const counts = { errors: 0, warnings: 0, info: 0 };
             allForView.forEach((a) => { counts[mapSeverityBucket(a.severity)]++; });
 
-            if (counts[state.sevTab] === 0) {
-                const fallback = ['errors', 'warnings', 'info'].find(k => counts[k] > 0);
-                if (fallback) state.sevTab = fallback;
+            if (!state.autoSelectDone) {
+                state.autoSelectDone = true;
+                if (counts[state.sevTab] === 0) {
+                    const fallback = ['errors', 'warnings', 'info'].find(k => counts[k] > 0);
+                    if (fallback) state.sevTab = fallback;
+                }
             }
 
             const items = allForView.filter(a => mapSeverityBucket(a.severity) === state.sevTab);
@@ -204,11 +208,7 @@ export const AdvisorsModal = {
         });
 
         modalServiceV2.showModal({
-            id: 'advisors-modal',
-            scope: 'global',
-            size: 'full',
-            layout: 'nav-left',
-            mobileMode: 'fullscreen',
+            id: 'advisors-modal', scope: 'global', size: 'full', layout: 'nav-left', mobileMode: 'fullscreen',
             header: {
                 left: { icon: 'bi-lightbulb-fill', title: 'Centro de Asesores', subtitle: 'Salud, Seguridad, Rendimiento y Notificaciones en vivo' },
                 center: { html: searchHtml },
@@ -218,16 +218,14 @@ export const AdvisorsModal = {
                 activeView: state.viewId,
                 preserveState: false,
                 navHeaderHtml: `
-                    <div class="ui-modal__nav-card p-2.5 mb-2 rounded-3 border" style="background: var(--surface-glass);">
-                        <div class="d-flex align-items-center gap-2 mb-1.5">
-                            <i class="bi bi-megaphone-fill text-primary"></i>
-                            <span class="fw-bold x-small text-main">¿Qué hay de nuevo?</span>
-                        </div>
-                        <p class="x-small text-muted mb-1.5 lh-sm">El Centro de Asesores ahora incluye diagnósticos del motor BENE y sincronización en vivo con Supabase.</p>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">v1.1.24</span>
+                    <div class="advisors-nav-promo">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill mb-1.5">NUEVO</span>
+                        <div class="fw-bold x-small text-main mb-1">Centro de Asesores BENE</div>
+                        <p class="x-small text-muted mb-2 lh-sm">Diagnósticos en tiempo real de salud, seguridad RLS y rendimiento BENE.</p>
+                        ${renderButton({ id: 'btn-advisors-nav-promo', variant: 'outline', size: 'sm', label: 'Ver novedades', className: 'w-100' })}
                     </div>
                 `,
-                navSectionLabel: 'Categorías',
+                navSectionLabel: 'Asesores',
                 views: NAV_VIEWS.map(v => ({
                     id: v.id,
                     label: v.label,
@@ -258,8 +256,24 @@ export const AdvisorsModal = {
                         await AdvisorService.clearNotifications();
                         ctx.notifyHeader('success', 'Notificaciones archivadas.', 2500);
                     }
-                    if (e.target.closest('#btn-advisors-docs')) {
-                        ctx.notifyHeader('info', 'Documentación disponible en docs.buca.ai → Centro de Asesores', 4000);
+                    if (e.target.closest('#btn-advisors-docs, #btn-advisors-nav-promo')) {
+                        const isPromo = Boolean(e.target.closest('#btn-advisors-nav-promo'));
+                        $mount(ctx.contentEl, `
+                            <div class="p-3 rounded-3 border bg-surface">
+                                <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
+                                    <h6 class="fw-bold mb-0 text-main"><i class="bi bi-book text-primary me-2"></i>${isPromo ? 'Novedades del Centro de Asesores' : 'Documentación & Arquitectura BENE'}</h6>
+                                    ${renderButton({ id: 'btn-advisors-back-from-docs', variant: 'outline', size: 'sm', iconLeft: 'bi-arrow-left', label: 'Volver a la tabla' })}
+                                </div>
+                                <div class="small text-muted lh-base">
+                                    <p class="mb-2"><strong>Aislamiento Multi-Tenant (RLS):</strong> Políticas evaluadas en O(1) mediante <code>(SELECT auth.uid())</code> en todas las tablas operativas.</p>
+                                    <p class="mb-2"><strong>Seguridad AAL2 &amp; PIN:</strong> Autenticación TOTP RFC 6238 en Supabase Auth y PIN operativo derivado con PBKDF2-SHA256.</p>
+                                    <p class="mb-0"><strong>Motor Gráfico BENE (Balanced Effect Neural Engine):</strong> Calibración dinámica L0–L3 con respaldo sólido automático.</p>
+                                </div>
+                            </div>
+                        `);
+                    }
+                    if (e.target.closest('#btn-advisors-back-from-docs')) {
+                        renderPanel(ctx.contentEl, state.viewId);
                     }
                 }, { signal: ctx.signal });
                 $on(ctx.modalEl, 'keydown', (e) => {

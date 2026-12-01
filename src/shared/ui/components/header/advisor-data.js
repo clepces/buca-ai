@@ -105,14 +105,14 @@ function buildSystemDiagnostics(session = {}) {
             categoryKey: 'Performance',
             status: 'archived',
             severity: 'info',
-            severityLabel: `BNE ${bnePerf}`,
-            title: `Motor Gráfico BNE en Modo ${bnePerf}`,
+            severityLabel: `BENE ${bnePerf}`,
+            title: `Motor Gráfico BENE en Modo ${bnePerf}`,
             entity: 'BENE (Balanced Effect Neural Engine)',
             entityIcon: 'bi-speedometer2',
             issue: `El motor gráfico opera actualmente en perfil ${bnePerf} con respaldo sólido L0 disponible para GPUs integradas.`,
             desc: 'Calibración automática de desenfoque y animaciones activa.',
             resolveAction: 'ui:open_performance',
-            resolveLabel: 'Calibrar Motor BNE'
+            resolveLabel: 'Calibrar Motor BENE'
         }
     ];
 

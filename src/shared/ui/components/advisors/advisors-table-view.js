@@ -6,9 +6,9 @@ import { escapeHTML } from '@/shared/utils/security.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 
 const SEVERITY_TABS = [
-    { id: 'errors', label: 'Errores', unit: 'errores', icon: 'bi-flag-fill', tone: 'danger', shortcut: '1', tip: 'Cambiar a Errores [1]' },
-    { id: 'warnings', label: 'Advertencias', unit: 'advertencias', icon: 'bi-flag-fill', tone: 'warning', shortcut: '2', tip: 'Cambiar a Advertencias [2]' },
-    { id: 'info', label: 'Información', unit: 'sugerencias', icon: 'bi-flag-fill', tone: 'success', shortcut: '3', tip: 'Cambiar a Información [3]' }
+    { id: 'errors', label: 'Errores', unit: 'errores', icon: 'bi-flag-fill', tone: 'danger', tip: 'Cambiar a Errores (1)', info: 'Fallos críticos o de seguridad que requieren atención inmediata.' },
+    { id: 'warnings', label: 'Advertencias', unit: 'advertencias', icon: 'bi-flag-fill', tone: 'warning', tip: 'Cambiar a Advertencias (2)', info: 'Recomendaciones preventivas y hallazgos de auditoría.' },
+    { id: 'info', label: 'Información', unit: 'sugerencias', icon: 'bi-flag-fill', tone: 'success', tip: 'Cambiar a Información (3)', info: 'Estado óptimo, sugerencias y avisos informativos.' }
 ];
 
 export function mapSeverityBucket(severity) {
@@ -40,7 +40,7 @@ export function renderAdvisorsView({
                 <div class="d-flex align-items-center gap-1.5">
                     <i class="bi ${t.icon} text-${t.tone}" aria-hidden="true"></i>
                     <span class="fw-semibold">${escapeHTML(t.label)}</span>
-                    <kbd class="cmd-kbd d-none d-md-inline-flex">${t.shortcut}</kbd>
+                    <i class="bi bi-info-circle text-muted advisors-sev-tab__info" data-tooltip="${escapeHTML(t.info)}" aria-hidden="true"></i>
                 </div>
                 <span class="advisors-sev-tab__count">${count} ${count === 1 ? t.unit.replace(/e?s$/, '') : t.unit}</span>
             </button>

@@ -201,18 +201,10 @@ export class ModalServiceV2 {
 
     setSize(size) {
         const dialog = this._renderer.el('dialog');
-        if (dialog && MODAL_SIZES.some((s) => s.id === size)) {
-            dialog.dataset.modalSize = size;
-        }
+        if (dialog && MODAL_SIZES.some((s) => s.id === size)) dialog.dataset.modalSize = size;
     }
-
-    setLoading(flag) {
-        this._renderer.setLoading(Boolean(flag));
-    }
-
-    notifyHeader(type, message, durationMs) {
-        this._renderer.notifyHeader(type, message, durationMs);
-    }
+    setLoading(flag) { this._renderer.setLoading(Boolean(flag)); }
+    notifyHeader(type, message, durationMs) { this._renderer.notifyHeader(type, message, durationMs); }
 
     isOpen(modalId = null) {
         const root = this._renderer.el('root');
@@ -255,20 +247,10 @@ export class ModalServiceV2 {
         const globals = this._activeConfig?.header?.right?.showGlobalControls || {};
         const items = [];
 
-        if (globals.ai !== false) {
-            items.push({ id: 'ai', label: 'Asistente IA', icon: 'bi-stars' });
-        }
-        if (globals.help !== false) {
-            items.push({ id: 'help', label: 'Ayuda rápida', icon: 'bi-question-circle' });
-        }
+        if (globals.ai !== false) items.push({ id: 'ai', label: 'Asistente IA', icon: 'bi-stars' });
+        if (globals.help !== false) items.push({ id: 'help', label: 'Ayuda rápida', icon: 'bi-question-circle' });
         if (globals.resize !== false) {
-            items.push({
-                id: 'resize',
-                label: 'Tamaño de ventana',
-                icon: 'bi-aspect-ratio',
-                badge: 'EXP',
-                children: MODAL_SIZES.map((s) => ({ ...s, active: s.id === current }))
-            });
+            items.push({ id: 'resize', label: 'Tamaño de ventana', icon: 'bi-aspect-ratio', badge: 'EXP', children: MODAL_SIZES.map((s) => ({ ...s, active: s.id === current })) });
         }
 
         DrilldownMenu.open({

@@ -1,7 +1,8 @@
 /**
- * @fileoverview NotificationService - Re-export de retrocompatibilidad.
- * @deprecated Usa AdvisorService directamente: import { AdvisorService } from '@/core/services/AdvisorService.js';
- * Este archivo se mantiene temporalmente para no romper imports existentes.
+ * @fileoverview NotificationService - Facade de compatibilidad hacia AdvisorService
+ * @module core/services/NotificationService
  */
-export { AdvisorService, AdvisorService as NotificationService } from './AdvisorService.js';
-export { default } from './AdvisorService.js';
+import { AdvisorService } from './AdvisorService.js';
+
+export const NotificationService = AdvisorService;
+export default AdvisorService;
