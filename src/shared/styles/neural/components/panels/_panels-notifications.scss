@@ -66,7 +66,7 @@
     top: calc(100% + 6px);
     left: 10px;
     z-index: 20;
-    min-width: 200px;
+    min-width: 216px;
     max-width: calc(100% - 20px);
     background: var(--surface-solid, #fff);
     border: 1px solid var(--border-glass);
@@ -74,6 +74,13 @@
     padding: 12px 14px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
     animation: advisor-popover-in 0.15s ease-out;
+
+    &__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
 
     &[data-align="center"] {
         left: 50%;
@@ -91,8 +98,8 @@
 }
 
 @keyframes advisor-popover-in {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; translate: 0 -4px; }
+    to { opacity: 1; translate: 0 0; }
 }
 
 .advisor-popover-scrim {

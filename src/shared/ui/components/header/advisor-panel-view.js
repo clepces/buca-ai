@@ -7,30 +7,30 @@ import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 
 const FILTER_DEFS = {
     category: {
-        title: 'Categoría',
+        title: 'Filtrar por categoría',
         align: 'start',
         items: [
-            { id: 'Security', label: 'Seguridad' },
-            { id: 'Performance', label: 'Rendimiento' },
-            { id: 'Health', label: 'Salud / Sistema' }
+            { id: 'Security', label: 'Seguridad', dotClass: 'bg-danger' },
+            { id: 'Performance', label: 'Rendimiento', dotClass: 'bg-info' },
+            { id: 'Health', label: 'Salud / Sistema', dotClass: 'bg-success' }
         ]
     },
     status: {
-        title: 'Estado',
+        title: 'Filtrar por estado',
         align: 'center',
         items: [
-            { id: 'unread', label: 'No leído' },
-            { id: 'archived', label: 'Archivado' }
+            { id: 'unread', label: 'No leído', dotClass: 'bg-primary' },
+            { id: 'archived', label: 'Archivado', dotClass: 'bg-secondary' }
         ]
     },
     severity: {
-        title: 'Gravedad',
+        title: 'Filtrar por gravedad',
         align: 'end',
         items: [
-            { id: 'error', label: 'Error / Crítico' },
-            { id: 'warning', label: 'Auditoría / Warning' },
-            { id: 'info', label: 'Información' },
-            { id: 'success', label: 'Óptimo' }
+            { id: 'error', label: 'Error / Crítico', dotClass: 'bg-danger' },
+            { id: 'warning', label: 'Auditoría / Warning', dotClass: 'bg-warning' },
+            { id: 'info', label: 'Información', dotClass: 'bg-info' },
+            { id: 'success', label: 'Óptimo', dotClass: 'bg-success' }
         ]
     }
 };
@@ -39,7 +39,10 @@ function renderFilterPopover(type, activeSet) {
     const cfg = FILTER_DEFS[type] || FILTER_DEFS.category;
     return `
         <div class="advisor-filter-popover shadow-lg" data-align="${cfg.align}" role="listbox" aria-multiselectable="true" aria-label="${cfg.title}">
-            <span class="x-small fw-bold text-muted text-uppercase d-block mb-2">${cfg.title}</span>
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="x-small fw-bold text-muted text-uppercase">${cfg.title}</span>
+                ${activeSet.size > 0 ? `<span class="badge bg-primary-subtle text-primary rounded-pill x-small">${activeSet.size}</span>` : ''}
+            </div>
             <div class="d-flex flex-column gap-1 mb-2">
                 ${cfg.items.map(opt => {
                     const checked = activeSet.has(opt.id);
@@ -49,7 +52,7 @@ function renderFilterPopover(type, activeSet) {
                         iconLeft: checked ? 'bi-check-square-fill' : 'bi-square',
                         label: opt.label,
                         action: 'advisor:toggle_filter_option',
-                        className: `w-100 justify-content-start text-start rounded-2 ${checked ? 'bg-primary-subtle text-primary fw-semibold' : 'text-main bg-subtle'}`,
+                        className: `w-100 justify-content-start text-start rounded-2 ${checked ? 'bg-primary-subtle text-primary fw-semibold' : 'text-main'}`,
                         attrs: { role: 'option', 'aria-selected': String(checked), 'data-type': type, 'data-value': opt.id }
                     });
                 }).join('')}
@@ -64,7 +67,7 @@ function renderFilterPopover(type, activeSet) {
 
 function renderFilterChip(type, label, count, isOpen) {
     return `
-        <button type="button" class="advisor-filter-chip ${count > 0 ? 'is-active' : ''}" data-action="advisor:toggle_filter" data-filter="${type}" aria-expanded="${isOpen}">
+        <button type="button" class="advisor-filter-chip ${count > 0 ? 'is-active' : ''}" data-action="advisor:toggle_filter" data-filter="${type}" aria-expanded="${isOpen}" data-tooltip="Filtrar por ${label.toLowerCase()}">
             <span>${label}${count > 0 ? `: ${count}` : ''}</span>
             <i class="bi bi-chevron-down advisor-filter-chevron"></i>
         </button>

@@ -186,9 +186,6 @@ export const AdvisorsModal = {
                     await AdvisorService.loadMoreRemoteNotifications();
                     renderPanel(panel, state.viewId);
                 }
-                if (e.target.closest('.btn-advisors-docs-link')) {
-                    modalCtx?.notifyHeader('info', 'Documentación disponible en docs.buca.ai → Centro de Asesores', 4000);
-                }
             }, { signal });
         };
 
@@ -220,14 +217,20 @@ export const AdvisorsModal = {
                 activeView: state.viewId,
                 preserveState: false,
                 navTitle: 'Asesores',
-                navHeaderHtml: `
-                    <div class="advisors-nav-promo">
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill mb-1.5">NUEVO</span>
-                        <div class="fw-bold x-small text-main mb-1">Centro de Asesores BENE</div>
-                        <p class="x-small text-muted mb-2 lh-sm">Diagnósticos en tiempo real de salud, seguridad RLS y rendimiento BENE.</p>
-                        ${renderButton({ id: 'btn-advisors-nav-promo', variant: 'outline', size: 'sm', label: 'Ver novedades', className: 'w-100' })}
-                    </div>
-                `,
+                whatsNew: {
+                    label: 'Novedades',
+                    tooltip: 'Novedades de Asesores',
+                    render: () => renderAdvisorsInfoView(true)
+                },
+                docs: {
+                    label: 'Documentación',
+                    tooltip: 'Documentación de Asesores',
+                    render: () => renderAdvisorsInfoView(false)
+                },
+                navCards: [
+                    { id: 'advisors-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Centro de Asesores BENE', desc: 'Diagnósticos en tiempo real de salud, seguridad RLS y rendimiento BENE.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
+                    { id: 'advisors-docs', badge: 'DOCS', badgeTone: 'primary', title: 'Documentación & RLS', desc: 'Aislamiento Multi-Tenant O(1), AAL2 y calibración BENE L0–L3.', actionLabel: 'Ver guía', targetView: 'docs' }
+                ],
                 navSectionLabel: 'Asesores',
                 views: NAV_VIEWS.map(v => ({
                     id: v.id,
@@ -261,12 +264,11 @@ export const AdvisorsModal = {
                         await AdvisorService.clearNotifications();
                         ctx.notifyHeader('success', 'Avisos archivados.', 2500);
                     }
-                    if (e.target.closest('#btn-advisors-docs, #btn-advisors-nav-promo, .btn-advisors-docs-link')) {
-                        const isPromo = Boolean(e.target.closest('#btn-advisors-nav-promo'));
-                        $mount(ctx.contentEl, renderAdvisorsInfoView(isPromo));
+                    if (e.target.closest('#btn-advisors-docs, .btn-advisors-docs-link')) {
+                        ctx.setView('docs');
                     }
                     if (e.target.closest('#btn-advisors-back-from-docs')) {
-                        renderPanel(ctx.contentEl, state.viewId);
+                        ctx.setView(state.viewId);
                     }
                 }, { signal: ctx.signal });
                 $on(ctx.modalEl, 'keydown', (e) => {

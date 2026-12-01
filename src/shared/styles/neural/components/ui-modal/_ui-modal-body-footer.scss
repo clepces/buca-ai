@@ -32,6 +32,7 @@
         .ui-modal__nav-label,
         .ui-modal__nav-title,
         .ui-modal__nav-header,
+        .ui-modal__nav-carousel,
         .ui-modal__nav-section,
         .ui-modal__nav-item .badge {
             display: none;
@@ -42,8 +43,11 @@
             justify-content: center;
         }
 
-        .ui-modal__nav-collapsed-promo {
-            display: inline-flex;
+        .ui-modal__nav-collapsed-promo,
+        .ui-modal__nav-collapsed-quick {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
         }
     }
 
@@ -89,6 +93,30 @@
     border-radius: 8px;
     background: rgba(37, 99, 235, 0.06);
     cursor: pointer;
+}
+
+.ui-modal__nav-carousel {
+    padding: 0.75rem;
+    margin-bottom: 0.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    background: var(--surface-solid, #fff);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.ui-modal__nav-carousel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.ui-modal__nav-carousel-arrows {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
 }
 
 .ui-modal__nav-top {

@@ -6,6 +6,30 @@ import { escapeHTML } from '@/shared/utils/security.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { $mount, $on } from '@/shared/utils/dom.js';
 
+function renderCarouselCard(cards, idx) {
+    const card = cards[idx] || cards[0];
+    if (!card) return '';
+    const tone = escapeHTML(card.badgeTone || 'primary');
+    const prevBtn = cards.length > 1 ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-left', ariaLabel: 'Tarjeta anterior', className: 'p-1', attrs: { 'data-nav-carousel-dir': '-1', 'data-tooltip': 'Anterior' } }) : '';
+    const nextBtn = cards.length > 1 ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-right', ariaLabel: 'Siguiente tarjeta', className: 'p-1', attrs: { 'data-nav-carousel-dir': '1', 'data-tooltip': 'Siguiente' } }) : '';
+    const ctaBtn = renderButton({
+        variant: 'outline',
+        size: 'xs',
+        label: card.actionLabel || 'Ver más',
+        className: 'w-100 mt-1',
+        attrs: card.targetView ? { 'data-modal-view-id': card.targetView } : { 'data-nav-card-action': card.id || '0' }
+    });
+    return `
+        <div class="ui-modal__nav-carousel-top">
+            <span class="badge bg-${tone}-subtle text-${tone} border border-${tone}-subtle rounded-pill x-small">${escapeHTML(card.badge || 'INFO')}</span>
+            <div class="ui-modal__nav-carousel-arrows">${prevBtn}${nextBtn}</div>
+        </div>
+        <div class="fw-bold x-small text-main lh-sm">${escapeHTML(card.title || '')}</div>
+        <p class="x-small text-muted mb-0 lh-sm">${escapeHTML(card.desc || '')}</p>
+        ${ctaBtn}
+    `;
+}
+
 export class ModalNavController {
     constructor(renderer) {
         this._renderer = renderer;
@@ -83,16 +107,42 @@ export class ModalNavController {
             </div>
         ` : '';
 
-        const promoBtn = renderButton({
-            variant: 'ghost',
-            size: 'sm',
-            iconLeft: 'bi-megaphone-fill',
-            className: 'ui-modal__nav-collapsed-promo text-primary',
-            ariaLabel: 'Ver novedades',
-            attrs: { 'data-modal-nav-promo': 'true', 'data-tooltip': 'Ver novedades' }
-        });
+        const navCards = !isTop && Array.isArray(body.navCards) ? body.navCards : [];
+        let cardIdx = 0;
+
+        const collapsedQuickBtns = [];
+        if (!isTop && body.whatsNew) {
+            collapsedQuickBtns.push(renderButton({
+                variant: 'ghost', size: 'sm', iconLeft: 'bi-megaphone-fill',
+                className: 'ui-modal__nav-collapsed-promo text-primary',
+                ariaLabel: body.whatsNew.label || 'Novedades',
+                attrs: { 'data-modal-view-id': 'whats-new', 'data-tooltip': body.whatsNew.tooltip || 'Ver novedades' }
+            }));
+        } else if (!isTop && body.navHeaderHtml) {
+            collapsedQuickBtns.push(renderButton({
+                variant: 'ghost', size: 'sm', iconLeft: 'bi-megaphone-fill',
+                className: 'ui-modal__nav-collapsed-promo text-primary',
+                ariaLabel: 'Ver novedades',
+                attrs: { 'data-modal-nav-promo': 'true', 'data-tooltip': 'Ver novedades' }
+            }));
+        }
+        if (!isTop && body.docs) {
+            collapsedQuickBtns.push(renderButton({
+                variant: 'ghost', size: 'sm', iconLeft: 'bi-book',
+                className: 'ui-modal__nav-collapsed-promo',
+                ariaLabel: body.docs.label || 'Documentación',
+                attrs: { 'data-modal-view-id': 'docs', 'data-tooltip': body.docs.tooltip || 'Documentación' }
+            }));
+        }
+
+        const collapsedStrip = collapsedQuickBtns.length > 0
+            ? `<div class="ui-modal__nav-collapsed-quick">${collapsedQuickBtns.join('')}</div>`
+            : '';
+        const navCarouselHtml = navCards.length > 0
+            ? `<div class="ui-modal__nav-carousel" data-nav-carousel="true">${renderCarouselCard(navCards, 0)}</div>`
+            : '';
         const navHeaderHtml = body.navHeaderHtml
-            ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>${promoBtn}`
+            ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>`
             : '';
         const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
@@ -146,9 +196,26 @@ export class ModalNavController {
             </button>
         `).join('');
 
-        $mount(navEl, `${toggleBtn}${navHeaderHtml}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+        $mount(navEl, `${toggleBtn}${navCarouselHtml}${navHeaderHtml}${collapsedStrip}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+
+        if (navCards.length > 1) {
+            const carouselTimer = setInterval(() => {
+                cardIdx = (cardIdx + 1) % navCards.length;
+                const box = navEl.querySelector('[data-nav-carousel]');
+                if (box) $mount(box, renderCarouselCard(navCards, cardIdx));
+            }, 6000);
+            signal?.addEventListener('abort', () => clearInterval(carouselTimer), { once: true });
+        }
 
         $on(navEl, 'click', (e) => {
+            const dirBtn = e.target.closest('[data-nav-carousel-dir]');
+            if (dirBtn && navCards.length > 1) {
+                const step = Number(dirBtn.dataset.navCarouselDir) || 1;
+                cardIdx = (cardIdx + step + navCards.length) % navCards.length;
+                const box = navEl.querySelector('[data-nav-carousel]');
+                if (box) $mount(box, renderCarouselCard(navCards, cardIdx));
+                return;
+            }
             const toggle = e.target.closest('[data-modal-nav-toggle]');
             if (toggle) {
                 const collapsed = navEl.dataset.navCollapsed === 'true';

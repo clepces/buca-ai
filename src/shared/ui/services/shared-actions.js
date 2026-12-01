@@ -38,23 +38,10 @@ export const SharedActions = {
                 const { AICopilotModal } = await import('@/shared/ui/components/ai-copilot/ai-copilot-modal.js');
                 AICopilotModal.show();
             }),
-            eventBus.on('ui:open_docs', () => {
-                ModalService.showModal({
-                    id: 'docs-modal',
-                    scope: 'global',
-                    size: 'md',
-                    header: {
-                        left: {
-                            icon: 'bi-book',
-                            title: 'Documentación & Seguridad BUCA AI',
-                            subtitle: 'Referencia de arquitectura, RLS y cumplimiento'
-                        }
-                    },
-                    body: {
-                        html: '<div class="small text-muted"><p class="mb-2"><strong>Aislamiento Multi-Tenant (RLS):</strong> Todas las tablas operativas aplican políticas de Row Level Security evaluadas en O(1) mediante <code>(SELECT auth.uid())</code>.</p><p class="mb-2"><strong>Autenticación AAL2 & PIN:</strong> La protección 2FA usa TOTP RFC 6238 en Supabase Auth y el PIN operativo se deriva con PBKDF2-SHA256 (100,000 iteraciones).</p><p class="mb-0"><strong>Bitácora Inmutable:</strong> Los eventos críticos se registran en <code>public.activity_log</code> y pueden auditarse desde la Consola de Auditoría (<code>Ctrl + L</code>).</p></div>'
-                    },
-                    footer: { right: '<button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-action="ui:close_modal">Entendido</button>' }
-                });
+            eventBus.on('ui:open_docs', async (payload = {}) => {
+                eventBus.emit('header:close_all_panels');
+                const { GlobalDocsModal } = await import('@/shared/ui/components/docs/global-docs-modal.js');
+                GlobalDocsModal.show(payload?.section || 'bene');
             }),
             eventBus.on('feedback:select_type', (payload = {}) => {
                 eventBus.emit('header:close_all_panels');
@@ -64,23 +51,10 @@ export const SharedActions = {
                     type: 'success'
                 });
             }),
-            eventBus.on('ui:open_features_modal', () => {
-                ModalService.showModal({
-                    id: 'features-modal',
-                    scope: 'global',
-                    size: 'lg',
-                    header: {
-                        left: {
-                            icon: 'bi-grid-3x3-gap',
-                            title: 'Ecosistema Modular BUCA AI',
-                            subtitle: 'Arquitectura Clean Core & dominios activos'
-                        }
-                    },
-                    body: {
-                        html: '<p class="text-muted mb-0">ERP modular con dominios activos: <strong>Auth</strong>, <strong>Workspace</strong>, <strong>Business</strong>, <strong>Finance</strong> y <strong>Profile</strong>.</p>'
-                    },
-                    footer: { right: '<button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-action="ui:close_modal">Cerrar</button>' }
-                });
+            eventBus.on('ui:open_features_modal', async () => {
+                eventBus.emit('header:close_all_panels');
+                const { FeaturePreviewsModal } = await import('@/shared/ui/components/features/feature-previews-modal.js');
+                FeaturePreviewsModal.show();
             }),
             eventBus.on('ui:open_changelog_modal', () => {
                 ModalService.showModal({

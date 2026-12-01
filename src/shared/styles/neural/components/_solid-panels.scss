@@ -91,25 +91,6 @@
     &.severity-critical { background: rgba(239, 68, 68, 0.12) !important; color: #dc2626 !important; border: 1px solid rgba(239, 68, 68, 0.3); }
 }
 
-.advisor-filter-popover {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 14px;
-    z-index: 1060;
-    width: 215px;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    padding: 12px;
-
-    [data-theme="dark"] & {
-        background: #0f172a;
-        border-color: rgba(255, 255, 255, 0.12);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-    }
-}
-
 /* ── COMMAND PALETTE (MODAL) ─────────────────────────────────────────── */
 .command-palette-wrapper {
     input#cmd-palette-input {
