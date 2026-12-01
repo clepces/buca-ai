@@ -3,6 +3,7 @@
  * @module shared/ui/components/header/help-panel
  */
 import { escapeHTML } from '@/shared/utils/security.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 
 export const HelpPanel = {
     render() {
@@ -64,9 +65,7 @@ export const HelpPanel = {
                             <i class="bi bi-circle-fill me-1 x-small text-success"></i> TODOS LOS SISTEMAS OK
                         </span>
                     </div>
-                    <button type="button" class="btn-close-panel btn btn-sm p-0 text-muted" data-action="header:close_all_panels">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
+                    ${renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-x-lg', action: 'header:close_all_panels', ariaLabel: 'Cerrar panel', className: 'btn-close-panel p-1' })}
                 </div>
 
                 <div class="help-items-list p-2.5 buca-scroll-area max-h-350">

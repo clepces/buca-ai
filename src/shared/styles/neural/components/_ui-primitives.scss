@@ -200,3 +200,9 @@
 .ui-field--invalid .ui-field__box {
     border-color: var(--color-error);
 }
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear,
+input[type="password"]::-webkit-credentials-auto-fill-button {
+    display: none;
+}

@@ -6,6 +6,7 @@
  * =========================================================================
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { sessionState } from '@/core/state/session.js';
 import { $id, $on } from '@/shared/utils/dom.js';
 
@@ -71,12 +72,7 @@ export const AICopilotModal = {
                                 <i class="bi bi-cpu text-primary"></i>
                                 <span>Motor: <strong>Gemini 2.5 Enterprise</strong></span>
                             </div>
-                            <button type="button" class="btn btn-sm btn-primary rounded-circle p-0 d-flex align-items-center justify-content-center shadow-xs" 
-                                    id="btn-ai-send" 
-                                    style="width: 28px; height: 28px;" 
-                                    title="Enviar consulta">
-                                <i class="bi bi-arrow-up fs-6"></i>
-                            </button>
+                            ${renderButton({ id: 'btn-ai-send', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-arrow-up', title: 'Enviar consulta', ariaLabel: 'Enviar consulta' })}
                         </div>
                     </div>
 
