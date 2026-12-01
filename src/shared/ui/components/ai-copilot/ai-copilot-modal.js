@@ -1,207 +1,234 @@
 /**
- * @fileoverview AICopilotModal - Asistente y Chat de Proyecto (Inspirado en Supabase Copilot)
+ * @fileoverview AICopilotModal - Asistente BUCA AI sobre ModalServiceV2 (nav-left).
  * @module shared/ui/components/ai-copilot/ai-copilot-modal
- * =========================================================================
- * Clean Core Vanilla JS - 0 Frameworks, memoria gestionada con ModalService.
- * =========================================================================
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { sessionState } from '@/core/state/session.js';
-import { $id, $on } from '@/shared/utils/dom.js';
+import { AdvisorService } from '@/core/services/AdvisorService.js';
+import { escapeHTML } from '@/shared/utils/security.js';
+import { $id, $mount, $on } from '@/shared/utils/dom.js';
+
+const QUICK_PROMPTS = [
+    {
+        id: 'audit-rls',
+        icon: 'bi-shield-lock',
+        tone: 'primary',
+        title: 'Auditar aislamiento RLS & Sesión',
+        desc: 'Verifica tenant activo, nivel AAL y estado de sesión.',
+        text: 'Verifica mi sesión actual, tenant y estado de seguridad RLS.'
+    },
+    {
+        id: 'bene-status',
+        icon: 'bi-cpu',
+        tone: 'info',
+        title: 'Inspeccionar Motor Gráfico BENE',
+        desc: 'Revisa perfil activo L0–L3 y estado de conectividad.',
+        text: 'Muestra el perfil gráfico BENE y conectividad del entorno.'
+    },
+    {
+        id: 'advisors-summary',
+        icon: 'bi-lightbulb',
+        tone: 'warning',
+        title: 'Resumen de Asesores Activos',
+        desc: 'Consulta hallazgos y alertas pendientes en vivo.',
+        text: 'Resume las alertas activas en el Centro de Asesores.'
+    }
+];
+
+function renderChatView(userEmail, tenant) {
+    const sendBtn = renderButton({
+        id: 'btn-ai-send',
+        type: 'submit',
+        variant: 'primary',
+        size: 'xs',
+        pill: true,
+        iconLeft: 'bi-arrow-up',
+        label: 'Enviar',
+        attrs: { 'data-tooltip': 'Enviar consulta (Enter)' }
+    });
+
+    return `
+        <div class="ai-copilot-shell">
+            <div class="audit-log-card">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="bi bi-shield-check text-primary flex-shrink-0" aria-hidden="true"></i>
+                    <div class="min-w-0">
+                        <strong class="d-block small text-main">Contexto conectado en tiempo real</strong>
+                        <span class="x-small text-muted text-truncate d-block">${escapeHTML(userEmail)} · Tenant: ${escapeHTML(tenant)}</span>
+                    </div>
+                </div>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 x-small flex-shrink-0">RLS ENFORCED</span>
+            </div>
+
+            <div class="ai-copilot-stream" id="ai-conversation-stream" role="log" aria-live="polite">
+                <div class="text-center py-3" id="ai-welcome-hero">
+                    <div class="d-inline-flex p-2 rounded-circle bg-primary-subtle text-primary mb-2">
+                        <i class="bi bi-stars fs-4" aria-hidden="true"></i>
+                    </div>
+                    <h3 class="h6 fw-bold text-main mb-1">Chat con tu Negocio</h3>
+                    <p class="x-small text-muted mb-0">Consulta tu sesión, perfil BENE o alertas activas del Centro de Asesores.</p>
+                </div>
+            </div>
+
+            <form id="ai-copilot-form" class="border rounded-3 p-2 bg-surface">
+                <textarea id="ai-copilot-input" class="form-control border-0 p-1 shadow-none bg-transparent small text-main ai-copilot-input" rows="2" placeholder="Escribe una consulta (Enter para enviar, Shift+Enter salto)..."></textarea>
+                <div class="d-flex align-items-center justify-content-between pt-2 mt-1 border-top">
+                    <span class="x-small text-muted d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-cpu text-primary" aria-hidden="true"></i>Asistente Local BENE (Vista Previa)
+                    </span>
+                    ${sendBtn}
+                </div>
+            </form>
+        </div>
+    `;
+}
+
+function renderPromptsView() {
+    return `
+        <div class="d-flex flex-column gap-2">
+            <div class="pb-2 border-bottom">
+                <h3 class="h6 mb-1 fw-bold text-main">Prompts Rápidos</h3>
+                <p class="x-small text-muted mb-0">Selecciona una consulta para ejecutarla directamente en el chat</p>
+            </div>
+            ${QUICK_PROMPTS.map((p) => `
+                <div class="audit-log-card">
+                    <div class="d-flex align-items-start gap-2 min-w-0">
+                        <span class="badge bg-${p.tone}-subtle text-${p.tone} border border-${p.tone}-subtle rounded-3 p-2 flex-shrink-0">
+                            <i class="bi ${p.icon}" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <strong class="d-block small text-main">${p.title}</strong>
+                            <span class="x-small text-muted">${p.desc}</span>
+                        </div>
+                    </div>
+                    ${renderButton({ variant: 'outline', size: 'xs', pill: true, label: 'Ejecutar', attrs: { 'data-ai-prompt': p.id } })}
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
 
 export const AICopilotModal = {
-    show() {
-        const user = sessionState.get()?.user;
-        const userEmail = user?.email || 'admin@buca.com.ve';
+    show(initialView = 'chat') {
+        const sess = sessionState.get() || {};
+        const userEmail = sess.user?.email || 'operador@buca.ai';
+        const tenant = sess.tenantId || 'personal';
+        const timers = new Set();
+        let modalCtx = null;
+
+        const buildReply = (prompt) => {
+            const p = prompt.toLowerCase();
+            if (p.includes('rls') || p.includes('sesión') || p.includes('tenant')) {
+                return `Sesión activa para <strong>${escapeHTML(userEmail)}</strong> en tenant <code>${escapeHTML(tenant)}</code> (Rol: ${escapeHTML(sess.role || 'user')}).`;
+            }
+            if (p.includes('bene') || p.includes('gráfico') || p.includes('conectividad')) {
+                const lvl = document.documentElement.getAttribute('bne-perf') || 'L2';
+                return `Motor gráfico BENE en nivel <strong>${escapeHTML(lvl)}</strong> · Red: <strong>${navigator.onLine ? 'Online' : 'Offline'}</strong>.`;
+            }
+            if (p.includes('asesor') || p.includes('alerta')) {
+                const count = AdvisorService.getNotifications().length;
+                return `Existen <strong>${count}</strong> notificación(es) activas en el Centro de Asesores para tu contexto.`;
+            }
+            return `Consulta registrada: <em>"${escapeHTML(prompt)}"</em>. Usa los prompts rápidos para inspeccionar sesión, BENE o Asesores en vivo.`;
+        };
+
+        const sendMessage = (rawText) => {
+            const text = String(rawText || '').trim();
+            if (!text) return;
+            const stream = $id('ai-conversation-stream');
+            const hero = $id('ai-welcome-hero');
+            if (!stream) return;
+            if (hero) hero.hidden = true;
+
+            const userEl = document.createElement('div');
+            userEl.className = 'ai-msg-user small';
+            userEl.textContent = text;
+            stream.appendChild(userEl);
+
+            const input = $id('ai-copilot-input');
+            if (input) input.value = '';
+
+            const tId = setTimeout(() => {
+                timers.delete(tId);
+                if (!modalServiceV2.isOpen('ai-copilot-modal')) return;
+                const botEl = document.createElement('div');
+                botEl.className = 'ai-msg-bot small';
+                $mount(botEl, `<div class="d-flex align-items-center gap-1 mb-1 text-primary x-small fw-semibold"><i class="bi bi-stars" aria-hidden="true"></i>BUCA Copilot</div><div>${buildReply(text)}</div>`);
+                stream.appendChild(botEl);
+                stream.scrollTop = stream.scrollHeight;
+            }, 180);
+            timers.add(tId);
+        };
 
         modalServiceV2.showModal({
             id: 'ai-copilot-modal',
             scope: 'global',
             size: 'lg',
+            layout: 'nav-left',
+            mobileMode: 'fullscreen',
             header: {
-                left: {
-                    icon: 'bi-stars',
-                    title: 'BUCA AI Copilot',
-                    subtitle: 'Chat inteligente con tu Empresa & Proyecto',
-                    badge: { text: 'ACTIVO', tone: 'success' }
+                left: { icon: 'bi-stars', title: 'BUCA AI Copilot', subtitle: 'Asistente operativo contextual', badge: { text: 'PREVIEW', tone: 'primary' } },
+                right: { showGlobalControls: { ai: false, help: true, resize: true, more: false } }
+            },
+            body: {
+                activeView: ['chat', 'prompts'].includes(initialView) ? initialView : 'chat',
+                preserveState: true,
+                navTitle: 'AI Copilot',
+                navSectionLabel: 'Asistente',
+                navCards: [
+                    { id: 'ai-docs', badge: 'GUÍA', badgeTone: 'info', title: 'Consultas en Vivo', desc: 'Inspecciona sesión RLS, perfil BENE y alertas sin salir del chat.', actionLabel: 'Ver guía', targetView: 'docs' }
+                ],
+                whatsNew: {
+                    label: 'Novedades',
+                    tooltip: 'Novedades de AI Copilot',
+                    render: () => '<div class="audit-log-card"><div><strong class="d-block small text-main">Copilot sobre ModalServiceV2</strong><span class="x-small text-muted">Navegación lateral, limpieza automática de temporizadores y consultas reales de entorno.</span></div></div>'
                 },
-                right: {
-                    showGlobalControls: { ai: false, help: true, resize: true }
-                }
+                docs: {
+                    label: 'Documentación',
+                    tooltip: 'Documentación de AI Copilot',
+                    render: () => '<div class="audit-log-card"><div><strong class="d-block small text-main">Modo Vista Previa</strong><span class="x-small text-muted">Responde con datos reales de sesión, nivel BENE y Centro de Asesores. Próximamente conexión LLM externa.</span></div></div>'
+                },
+                views: [
+                    { id: 'chat', label: 'Chat Inteligente', icon: 'bi-chat-dots', render: () => renderChatView(userEmail, tenant) },
+                    { id: 'prompts', label: 'Prompts Rápidos', icon: 'bi-lightning-charge', render: renderPromptsView }
+                ]
             },
-            body: { html: `
-                <div class="ai-copilot-container p-2" id="ai-copilot-view">
-                    <!-- Banner de Contexto Seguro -->
-                    <div class="d-flex align-items-start gap-2.5 p-2.5 rounded-3 mb-3 border bg-subtle" style="border-color: rgba(37,99,235,0.15) !important;">
-                        <i class="bi bi-shield-check text-primary fs-6 mt-0.5"></i>
-                        <div class="flex-grow-1">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <strong class="small text-main">Contexto conectado en tiempo real</strong>
-                                <span class="badge bg-primary text-white rounded-pill px-1.5 py-0.5 x-small" style="font-size:0.6rem;">RLS Enforced</span>
-                            </div>
-                            <p class="x-small text-muted mb-0 mt-0.5">
-                                Asistente autenticado como <strong>${userEmail}</strong>. Alcance limitado a la unidad comercial activa.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Mensajes del Chat -->
-                    <div class="ai-chat-messages mb-3" id="ai-chat-messages" style="max-height: 240px; overflow-y: auto;">
-                        <div class="ai-welcome-hero text-center py-2" id="ai-welcome-hero">
-                            <div class="d-inline-flex p-2.5 rounded-circle bg-primary-subtle text-primary mb-2">
-                                <i class="bi bi-stars fs-4"></i>
-                            </div>
-                            <h5 class="fw-bold text-main mb-1" style="font-size: 1.15rem;">Chat con tu Negocio</h5>
-                            <p class="x-small text-muted mb-0" style="max-width: 440px; margin: 0 auto;">
-                                Consulta métricas de venta, verifica tasas cambiarias o solicita auditoría de aislamiento de datos multi-tenant.
-                            </p>
-                        </div>
-                        <div id="ai-conversation-stream" class="d-flex flex-column gap-2.5"></div>
-                    </div>
-
-                    <!-- Input Box Estilo Supabase -->
-                    <div class="ai-input-card border rounded-3 p-2 bg-card shadow-xs mb-3 position-relative">
-                        <textarea class="form-control border-0 p-1 shadow-none bg-transparent x-small text-main" 
-                                  id="ai-copilot-input" 
-                                  rows="2" 
-                                  placeholder="Pregunta sobre tus datos, tasas cambiarias o explora tu empresa..."
-                                  style="resize: none;"></textarea>
-                        <div class="d-flex align-items-center justify-content-between pt-1 border-top mt-1">
-                            <div class="d-flex align-items-center gap-1.5 text-muted x-small">
-                                <i class="bi bi-cpu text-primary"></i>
-                                <span>Motor: <strong>Gemini 2.5 Enterprise</strong></span>
-                            </div>
-                            ${renderButton({ id: 'btn-ai-send', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-arrow-up', title: 'Enviar consulta', ariaLabel: 'Enviar consulta' })}
-                        </div>
-                    </div>
-
-                    <!-- Tarjetas de Acceso Rápido (Quick Action Prompts) -->
-                    <div class="ai-quick-prompts d-flex flex-column gap-2" id="ai-quick-prompts">
-                        <button type="button" class="ai-prompt-chip btn btn-sm btn-subtle text-start p-2 rounded-3 border d-flex align-items-center gap-2.5" data-prompt="sample-data">
-                            <div class="p-1.5 rounded-2 bg-success-subtle text-success"><i class="bi bi-database-add"></i></div>
-                            <div class="flex-grow-1 min-w-0">
-                                <strong class="d-block small text-main">Generar datos de prueba</strong>
-                                <span class="d-block x-small text-muted text-truncate">Crea productos, categorías y ventas simuladas para testing</span>
-                            </div>
-                            <i class="bi bi-chevron-right text-muted x-small"></i>
-                        </button>
-
-                        <button type="button" class="ai-prompt-chip btn btn-sm btn-subtle text-start p-2 rounded-3 border d-flex align-items-center gap-2.5" data-prompt="audit-rls">
-                            <div class="p-1.5 rounded-2 bg-info-subtle text-info"><i class="bi bi-shield-lock"></i></div>
-                            <div class="flex-grow-1 min-w-0">
-                                <strong class="d-block small text-main">Auditar políticas de seguridad RLS</strong>
-                                <span class="d-block x-small text-muted text-truncate">Verifica que los datos comerciales no tengan fugas entre sucursales</span>
-                            </div>
-                            <i class="bi bi-chevron-right text-muted x-small"></i>
-                        </button>
-
-                        <button type="button" class="ai-prompt-chip btn btn-sm btn-subtle text-start p-2 rounded-3 border d-flex align-items-center gap-2.5" data-prompt="rates-analysis">
-                            <div class="p-1.5 rounded-2 bg-warning-subtle text-warning"><i class="bi bi-currency-exchange"></i></div>
-                            <div class="flex-grow-1 min-w-0">
-                                <strong class="d-block small text-main">Analizar diferencial cambiario BCV</strong>
-                                <span class="d-block x-small text-muted text-truncate">Compara tasa oficial SENIAT frente a cotización de mercado</span>
-                            </div>
-                            <i class="bi bi-chevron-right text-muted x-small"></i>
-                        </button>
-                    </div>
-                </div>
-            ` },
             footer: {
-                left: '<span class="x-small text-muted"><i class="bi bi-clock me-1"></i> Sesión segura con Supabase AI Gateway</span>',
-                right: '<button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-action="ui:close_modal">Cerrar</button>'
+                left: '<span class="x-small text-muted"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Contexto aislado por tenant</span>',
+                right: renderButton({ variant: 'primary', size: 'sm', pill: true, label: 'Cerrar', action: 'ui:close_modal' })
             },
-            onOpen: () => this._bindEvents()
-        });
-    },
+            onHelp: () => modalCtx?.notifyHeader('info', 'Enter para enviar · Shift+Enter nueva línea · Esc cerrar', 3500),
+            onOpen: (ctx) => {
+                modalCtx = ctx;
+                ctx.signal.addEventListener('abort', () => {
+                    timers.forEach((id) => clearTimeout(id));
+                    timers.clear();
+                }, { once: true });
 
-    _bindEvents() {
-        const input = $id('ai-copilot-input');
-        const sendBtn = $id('btn-ai-send');
-        const stream = $id('ai-conversation-stream');
-        const hero = $id('ai-welcome-hero');
-        const chips = document.querySelectorAll('.ai-prompt-chip');
-
-        const sendMessage = (text) => {
-            if (!text || !text.trim()) return;
-            if (hero) hero.style.display = 'none';
-
-            // User bubble
-            const userMsg = document.createElement('div');
-            userMsg.className = 'ai-msg-user align-self-end p-2.5 rounded-3 bg-primary text-white shadow-xs max-w-85';
-            userMsg.style.maxWidth = '85%';
-            userMsg.innerHTML = `<span class="small">${text.replace(/</g, '&lt;')}</span>`;
-            stream.appendChild(userMsg);
-
-            if (input) input.value = '';
-
-            // Bot answer placeholder
-            const botMsg = document.createElement('div');
-            botMsg.className = 'ai-msg-bot align-self-start p-2.5 rounded-3 bg-subtle border shadow-xs max-w-90';
-            botMsg.style.maxWidth = '90%';
-            botMsg.innerHTML = `
-                <div class="d-flex align-items-center gap-1.5 mb-1 text-primary x-small fw-semibold">
-                    <i class="bi bi-stars"></i> BUCA Copilot
-                </div>
-                <div class="small text-main">${this._generateResponse(text)}</div>
-            `;
-            setTimeout(() => {
-                stream.appendChild(botMsg);
-                stream.scrollTop = stream.scrollHeight;
-            }, 300);
-        };
-
-        if (sendBtn) {
-            $on(sendBtn, 'click', () => {
-                if (input) sendMessage(input.value);
-            });
-        }
-
-        if (input) {
-            $on(input, 'keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                $on(ctx.contentEl, 'submit', (e) => {
+                    if (e.target.id !== 'ai-copilot-form') return;
                     e.preventDefault();
-                    sendMessage(input.value);
-                }
-            });
-        }
+                    sendMessage($id('ai-copilot-input')?.value);
+                }, { signal: ctx.signal });
 
-        chips.forEach(chip => {
-            $on(chip, 'click', () => {
-                const promptType = chip.getAttribute('data-prompt');
-                let promptText = '';
-                if (promptType === 'sample-data') promptText = 'Genera un conjunto de datos de prueba para productos y ventas.';
-                else if (promptType === 'audit-rls') promptText = 'Verifica las políticas RLS y el aislamiento tenant de mi empresa.';
-                else if (promptType === 'rates-analysis') promptText = 'Muestra el estado de la tasa BCV oficial y el diferencial cambiario.';
-                sendMessage(promptText);
-            });
+                $on(ctx.contentEl, 'keydown', (e) => {
+                    if (e.target.id === 'ai-copilot-input' && e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage(e.target.value);
+                    }
+                }, { signal: ctx.signal });
+
+                $on(ctx.contentEl, 'click', (e) => {
+                    const btn = e.target.closest('[data-ai-prompt]');
+                    if (!btn) return;
+                    const found = QUICK_PROMPTS.find((p) => p.id === btn.dataset.aiPrompt);
+                    if (!found) return;
+                    ctx.setView('chat');
+                    sendMessage(found.text);
+                }, { signal: ctx.signal });
+            }
         });
-    },
-
-    _generateResponse(prompt) {
-        const p = prompt.toLowerCase();
-        if (p.includes('sample') || p.includes('prueba') || p.includes('datos')) {
-            return `
-                <p class="mb-1">Se han generado <strong>5 productos de prueba</strong> en el catálogo y <strong>3 transacciones POS</strong> bajo tu ID de negocio.</p>
-                <span class="badge bg-success-subtle text-success x-small">Snapshot registrado en IndexedDB</span>
-            `;
-        }
-        if (p.includes('rls') || p.includes('seguridad') || p.includes('politica')) {
-            return `
-                <p class="mb-1">Auditoría RLS completada: <strong>100% de las tablas</strong> (<code>businesses</code>, <code>activity_log</code>, <code>finance_rates</code>) cuentan con políticas activas evaluadas en O(1) con <code>(SELECT auth.uid())</code>.</p>
-                <span class="badge bg-primary-subtle text-primary x-small">Aislamiento Multi-Tenant OK</span>
-            `;
-        }
-        if (p.includes('tasa') || p.includes('bcv') || p.includes('cambio')) {
-            return `
-                <p class="mb-1">Tasa oficial BCV sincronizada: <strong>Bs. 916,65</strong> / USD. Tasa SENIAT Euro: <strong>Bs. 997,77</strong>. Diferencial con mercado paralelo monitoreado en tiempo real.</p>
-                <span class="badge bg-warning-subtle text-warning x-small">Feed Oficial Conectado</span>
-            `;
-        }
-        return `
-            <p class="mb-1">He analizado tu solicitud: <em>"${prompt.replace(/</g, '&lt;')}"</em>.</p>
-            <p class="x-small text-muted mb-0">Tus datos comerciales se encuentran sincronizados y asegurados bajo la capa de Supabase PostgreSQL.</p>
-        `;
     }
 };
 

@@ -175,6 +175,46 @@
     display: block;
 }
 
+.ai-copilot-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+}
+
+.ai-copilot-stream {
+    flex: 1 1 auto;
+    min-height: 200px;
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.25rem;
+}
+
+.ai-msg-user {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px 12px 4px;
+    background: var(--buca-blue, #2563eb);
+    color: #fff;
+}
+
+.ai-msg-bot {
+    align-self: flex-start;
+    max-width: 90%;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px 12px 12px 4px;
+    background: var(--surface-solid, #fff);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
+}
+
+.ai-copilot-input {
+    resize: none;
+}
+
 .sk-h-14 {
     height: 14px;
     display: block;
