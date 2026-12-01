@@ -30,13 +30,37 @@ export class ModalNavController {
         const contentEl = this._renderer.el('content');
         if (!navEl || !contentEl) return;
 
-        const views = Array.isArray(body.views) ? body.views : [];
+        const views = Array.isArray(body.views) ? [...body.views] : [];
         const navItems = Array.isArray(body.nav) ? body.nav : views;
 
+        if (views.length === 0 && (layout === 'plain' || navItems.length === 0)) {
+            navEl.hidden = true;
+            navEl.replaceChildren();
+            return;
+        }
         if (layout === 'plain' || navItems.length === 0) {
             navEl.hidden = true;
             navEl.replaceChildren();
             return;
+        }
+
+        if (body.whatsNew && !views.some((v) => v.id === 'whats-new')) {
+            views.push({
+                id: 'whats-new',
+                label: body.whatsNew.label || 'Novedades',
+                icon: 'bi-megaphone-fill',
+                render: body.whatsNew.render,
+                onEnter: body.whatsNew.onEnter
+            });
+        }
+        if (body.docs && !views.some((v) => v.id === 'docs')) {
+            views.push({
+                id: 'docs',
+                label: body.docs.label || 'Documentación',
+                icon: 'bi-book',
+                render: body.docs.render,
+                onEnter: body.docs.onEnter
+            });
         }
 
         this._views = views;
@@ -72,6 +96,41 @@ export class ModalNavController {
             : '';
         const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
+        const quickButtons = [];
+        if (isTop && body.whatsNew) {
+            quickButtons.push(renderButton({
+                variant: 'ghost',
+                size: 'xs',
+                iconLeft: 'bi-megaphone-fill',
+                className: 'ui-modal__nav-quick text-primary',
+                ariaLabel: body.whatsNew.label || 'Novedades',
+                attrs: {
+                    'data-modal-view-id': 'whats-new',
+                    'data-tooltip': body.whatsNew.tooltip || 'Novedades de este módulo',
+                    role: 'tab',
+                    'aria-selected': 'false'
+                }
+            }));
+        }
+        if (isTop && body.docs) {
+            quickButtons.push(renderButton({
+                variant: 'ghost',
+                size: 'xs',
+                iconLeft: 'bi-book',
+                className: 'ui-modal__nav-quick',
+                ariaLabel: body.docs.label || 'Documentación',
+                attrs: {
+                    'data-modal-view-id': 'docs',
+                    'data-tooltip': body.docs.tooltip || 'Documentación del módulo',
+                    role: 'tab',
+                    'aria-selected': 'false'
+                }
+            }));
+        }
+        const quickStripHtml = quickButtons.length > 0
+            ? `<div class="ui-modal__nav-quick-group">${quickButtons.join('')}</div><span class="ui-modal__nav-divider" aria-hidden="true"></span>`
+            : '';
+
         const itemsHtml = navItems.map((item) => `
             <button
                 type="button"
@@ -87,7 +146,7 @@ export class ModalNavController {
             </button>
         `).join('');
 
-        $mount(navEl, `${toggleBtn}${navHeaderHtml}${navSectionLabel}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+        $mount(navEl, `${toggleBtn}${navHeaderHtml}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
 
         $on(navEl, 'click', (e) => {
             const toggle = e.target.closest('[data-modal-nav-toggle]');

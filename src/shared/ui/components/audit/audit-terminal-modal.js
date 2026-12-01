@@ -5,41 +5,11 @@
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
-import { terminalTemplate } from './terminal-template.js';
+import { terminalTemplate, auditWhatsNewTemplate, auditDocsTemplate, auditLogsRowsTemplate } from './terminal-template.js';
 import { ActivityLogService } from '@/core/services/ActivityLogService.js';
 import { sessionState } from '@/core/state/session.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
-
-function renderLogRows(logs) {
-    if (!logs || logs.length === 0) {
-        return `
-            <div class="ui-modal__state py-4">
-                <i class="bi bi-shield-check ui-modal__state-icon text-success" aria-hidden="true"></i>
-                <h3 class="ui-modal__state-title">Sin registros en esta categoría</h3>
-                <p class="ui-modal__state-sub">No hay eventos recientes en public.activity_log para los filtros aplicados.</p>
-            </div>
-        `;
-    }
-
-    return logs.map((log) => {
-        const dt = log.created_at ? new Date(log.created_at).toLocaleString() : 'Ahora';
-        const isSec = log.category === 'seguridad';
-        const badgeCls = isSec ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-primary-subtle text-primary border-primary-subtle';
-        return `
-            <div class="audit-log-card">
-                <div class="d-flex align-items-start gap-2 min-w-0">
-                    <span class="badge ${badgeCls} border rounded-pill px-2 py-1 x-small font-monospace flex-shrink-0">${escapeHTML(log.action || 'EVENTO')}</span>
-                    <div class="min-w-0">
-                        <strong class="d-block small text-main text-truncate">${escapeHTML(log.title || 'Acción de Usuario')}</strong>
-                        <span class="d-block x-small text-muted">${escapeHTML(log.description || 'Sin descripción adicional')}</span>
-                    </div>
-                </div>
-                <span class="x-small text-muted font-monospace text-nowrap flex-shrink-0">${escapeHTML(dt)}</span>
-            </div>
-        `;
-    }).join('');
-}
 
 export const AuditTerminalModal = {
     async show(initialView = 'logs') {
@@ -51,6 +21,8 @@ export const AuditTerminalModal = {
         let category = 'all';
         let search = '';
         let modalCtx = null;
+        const cmdHistory = [];
+        let historyIdx = -1;
 
         const fetchLogs = async () => {
             logs = await ActivityLogService.getRecentActivities(25, category);
@@ -92,7 +64,7 @@ export const AuditTerminalModal = {
                         ${refreshBtn}
                     </div>
                 </div>
-                <div class="d-flex flex-column gap-2">${renderLogRows(filtered)}</div>
+                <div class="d-flex flex-column gap-2">${auditLogsRowsTemplate(filtered)}</div>
             `);
         };
 
@@ -109,6 +81,8 @@ export const AuditTerminalModal = {
         const runShellCommand = async (rawCmd) => {
             const cmd = String(rawCmd || '').trim().toLowerCase();
             if (!cmd) return;
+            cmdHistory.push(cmd);
+            historyIdx = cmdHistory.length;
             appendShellLine(`buca@bene:~$ ${cmd}`, 'cmd');
             if (cmd === 'clear') {
                 const out = $id('bene-shell-output');
@@ -117,7 +91,7 @@ export const AuditTerminalModal = {
                 return;
             }
             if (cmd === 'help') {
-                appendShellLine('Comandos disponibles: help, bene, session, logs, clear', 'ok');
+                appendShellLine('Comandos disponibles: help, bene, session, logs, storage, clear', 'ok');
                 return;
             }
             if (cmd === 'bene') {
@@ -136,6 +110,12 @@ export const AuditTerminalModal = {
             if (cmd === 'logs') {
                 await fetchLogs();
                 appendShellLine(`public.activity_log: ${logs.length} registro(s) recientes cargados (${category}).`, 'ok');
+                return;
+            }
+            if (cmd === 'storage') {
+                const lsCount = typeof localStorage !== 'undefined' ? localStorage.length : 0;
+                const ssCount = typeof sessionStorage !== 'undefined' ? sessionStorage.length : 0;
+                appendShellLine(`localStorage=${lsCount} clave(s) | sessionStorage=${ssCount} clave(s)`, 'ok');
                 return;
             }
             appendShellLine(`Comando no reconocido: "${cmd}". Usa "help".`, 'warn');
@@ -170,6 +150,16 @@ export const AuditTerminalModal = {
             body: {
                 activeView: ['logs', 'terminal'].includes(initialView) ? initialView : 'logs',
                 preserveState: false,
+                whatsNew: {
+                    label: 'Novedades',
+                    tooltip: 'Novedades de Consola & Shell',
+                    render: () => auditWhatsNewTemplate()
+                },
+                docs: {
+                    label: 'Documentación',
+                    tooltip: 'Documentación de Consola',
+                    render: () => auditDocsTemplate()
+                },
                 views: [
                     {
                         id: 'logs',
@@ -234,12 +224,32 @@ export const AuditTerminalModal = {
                         await runShellCommand(shellBtn.dataset.shellCmd);
                         return;
                     }
+                    if (e.target.closest('#bene-shell-copy')) {
+                        const out = $id('bene-shell-output');
+                        if (out && navigator.clipboard?.writeText) {
+                            await navigator.clipboard.writeText(out.innerText || '');
+                            ctx.notifyHeader('success', 'Salida copiada al portapapeles.', 2000);
+                        }
+                        return;
+                    }
                     if (e.target.closest('#btn-audit-refresh')) {
                         ctx.setLoading(true);
                         await fetchLogs();
                         ctx.setLoading(false);
                         renderLogsView(ctx.contentEl);
                         ctx.notifyHeader('success', 'Bitácora actualizada.', 2000);
+                    }
+                }, { signal: ctx.signal });
+                $on(ctx.contentEl, 'keydown', (e) => {
+                    if (e.target.id !== 'bene-shell-input' || cmdHistory.length === 0) return;
+                    if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        historyIdx = Math.max(0, historyIdx - 1);
+                        e.target.value = cmdHistory[historyIdx] || '';
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        historyIdx = Math.min(cmdHistory.length, historyIdx + 1);
+                        e.target.value = cmdHistory[historyIdx] || '';
                     }
                 }, { signal: ctx.signal });
                 $on(ctx.contentEl, 'submit', async (e) => {
