@@ -35,6 +35,7 @@ export function renderAdvisorsView({
                 data-sev-tab="${t.id}"
                 data-tone="${t.tone}"
                 data-tooltip="${escapeHTML(t.tip)}"
+                data-tooltip-position="top"
                 aria-selected="${active}"
             >
                 <div class="d-flex align-items-center gap-1.5">
@@ -50,7 +51,7 @@ export function renderAdvisorsView({
     const filterBtn = renderButton({
         id: 'btn-advisors-filter',
         variant: statusFilter !== 'all' ? 'primary' : 'outline',
-        size: 'sm',
+        size: 'xs',
         iconLeft: 'bi-funnel',
         iconRight: 'bi-chevron-down',
         label: statusFilter === 'unread' ? 'Estado: No leído' : (statusFilter === 'archived' ? 'Estado: Archivado' : 'Filtro')
@@ -59,16 +60,16 @@ export function renderAdvisorsView({
     const refreshBtn = renderButton({
         id: 'btn-advisors-refresh',
         variant: 'outline',
-        size: 'sm',
+        size: 'xs',
         iconLeft: 'bi-arrow-clockwise',
         label: 'Actualizar',
-        attrs: { 'data-tooltip': 'Recargar diagnósticos y notificaciones [R]' }
+        attrs: { 'data-tooltip': 'Recargar diagnósticos (R)', 'data-tooltip-position': 'top' }
     });
 
     const exportBtn = renderButton({
         id: 'btn-advisors-export',
         variant: 'outline',
-        size: 'sm',
+        size: 'xs',
         iconLeft: 'bi-download',
         iconRight: 'bi-chevron-down',
         label: 'Exportar'

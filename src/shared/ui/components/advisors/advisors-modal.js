@@ -135,22 +135,23 @@ export const AdvisorsModal = {
                 }
                 if (e.target.closest('#btn-advisors-export')) {
                     const list = getViewItems();
+                    const toCsv = () => ['title,category,severity,entity,status,description', ...list.map(x => [x.title, x.category, x.severity, x.entity, x.status, x.desc].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','))].join('\n');
                     DrilldownMenu.open({
                         triggerEl: e.target.closest('#btn-advisors-export'),
                         title: 'Exportar hallazgos',
                         items: [
-                            { id: 'csv', label: 'Exportar CSV', icon: 'bi-filetype-csv' },
-                            { id: 'json', label: 'Exportar JSON', icon: 'bi-filetype-json' },
-                            { id: 'md', label: 'Copiar resumen Markdown', icon: 'bi-markdown' }
+                            { id: 'md', label: 'Copiar como Markdown', icon: 'bi-markdown', badge: '⇧Ctrl M' },
+                            { id: 'json', label: 'Copiar como JSON', icon: 'bi-filetype-json', badge: '⇧Ctrl J' },
+                            { id: 'csv-copy', label: 'Copiar como CSV', icon: 'bi-clipboard', badge: '⇧Ctrl C' },
+                            { id: 'csv-dl', label: 'Descargar CSV', icon: 'bi-download', badge: '⇧Ctrl D' }
                         ],
                         onSelect: async (it) => {
-                            if (it.id === 'json') downloadBlob('buca-advisors.json', JSON.stringify(list, null, 2), 'application/json');
-                            else if (it.id === 'csv') {
-                                const csv = ['title,category,severity,entity,status,description', ...list.map(x => [x.title, x.category, x.severity, x.entity, x.status, x.desc].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','))].join('\n');
-                                downloadBlob('buca-advisors.csv', csv, 'text/csv;charset=utf-8;');
-                            } else if (navigator.clipboard?.writeText) {
-                                const md = list.map(x => `- **[${x.severityLabel}]** ${x.title} (${x.entity}): ${x.desc}`).join('\n');
-                                await navigator.clipboard.writeText(md);
+                            if (it.id === 'csv-dl') downloadBlob('buca-advisors.csv', toCsv(), 'text/csv;charset=utf-8;');
+                            else if (navigator.clipboard?.writeText) {
+                                const text = it.id === 'json'
+                                    ? JSON.stringify(list, null, 2)
+                                    : (it.id === 'csv-copy' ? toCsv() : list.map(x => `- **[${x.severityLabel}]** ${x.title} (${x.entity}): ${x.desc}`).join('\n'));
+                                await navigator.clipboard.writeText(text);
                             }
                             modalCtx?.notifyHeader('success', 'Exportación completada.', 2500);
                         }

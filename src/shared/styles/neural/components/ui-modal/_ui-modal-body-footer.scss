@@ -32,12 +32,18 @@
         .ui-modal__nav-label,
         .ui-modal__nav-title,
         .ui-modal__nav-header,
-        .ui-modal__nav-section {
+        .ui-modal__nav-section,
+        .ui-modal__nav-item .badge {
             display: none;
         }
 
-        .ui-modal__nav-top {
+        .ui-modal__nav-top,
+        .ui-modal__nav-item {
             justify-content: center;
+        }
+
+        .ui-modal__nav-collapsed-promo {
+            display: inline-flex;
         }
     }
 
@@ -48,6 +54,18 @@
         flex-direction: row;
         overflow-x: auto;
     }
+}
+
+.ui-modal__nav-collapsed-promo {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px dashed var(--border-subtle, rgba(148, 163, 184, 0.35));
+    border-radius: 8px;
+    background: rgba(37, 99, 235, 0.06);
+    cursor: pointer;
 }
 
 .ui-modal__nav-top {

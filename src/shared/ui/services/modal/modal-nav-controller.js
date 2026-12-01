@@ -58,7 +58,9 @@ export class ModalNavController {
             </div>
         ` : '';
 
-        const navHeaderHtml = body.navHeaderHtml ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>` : '';
+        const navHeaderHtml = body.navHeaderHtml
+            ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div><button type="button" class="ui-modal__nav-collapsed-promo" data-modal-nav-promo="true" data-tooltip="Ver novedades" aria-label="Ver novedades"><i class="bi bi-megaphone-fill text-primary" aria-hidden="true"></i></button>`
+            : '';
         const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
         const itemsHtml = navItems.map((item) => `
@@ -83,6 +85,10 @@ export class ModalNavController {
             if (toggle) {
                 const collapsed = navEl.dataset.navCollapsed === 'true';
                 navEl.dataset.navCollapsed = collapsed ? 'false' : 'true';
+                return;
+            }
+            if (e.target.closest('[data-modal-nav-promo]')) {
+                navEl.dataset.navCollapsed = 'false';
                 return;
             }
             const btn = e.target.closest('[data-modal-view-id]');

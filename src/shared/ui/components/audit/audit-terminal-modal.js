@@ -1,128 +1,196 @@
 /**
- * @fileoverview AuditTerminalModal - Consola de Auditoría y Trazabilidad en Tiempo Real
+ * @fileoverview AuditTerminalModal - Consola de Auditoría y Trazabilidad sobre ModalServiceV2 (nav-top)
  * @module shared/ui/components/audit/audit-terminal-modal
- * =========================================================================
- * Clean Core Vanilla JS - 0 Frameworks, memoria gestionada con ModalService.
- * =========================================================================
  */
-import { ModalService } from '@/shared/ui/services/ModalService.js';
+import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { terminalTemplate } from './terminal-template.js';
 import { ActivityLogService } from '@/core/services/ActivityLogService.js';
 import { sessionState } from '@/core/state/session.js';
-import { $id, $on } from '@/shared/utils/dom.js';
+import { escapeHTML } from '@/shared/utils/security.js';
+import { $id, $mount, $on } from '@/shared/utils/dom.js';
+
+function renderLogRows(logs) {
+    if (!logs || logs.length === 0) {
+        return `
+            <div class="ui-modal__state py-4">
+                <i class="bi bi-shield-check ui-modal__state-icon text-success" aria-hidden="true"></i>
+                <h3 class="ui-modal__state-title">Sin registros en esta categoría</h3>
+                <p class="ui-modal__state-sub">No hay eventos recientes en public.activity_log para los filtros aplicados.</p>
+            </div>
+        `;
+    }
+
+    return logs.map((log) => {
+        const dt = log.created_at ? new Date(log.created_at).toLocaleString() : 'Ahora';
+        const isSec = log.category === 'seguridad';
+        const badgeCls = isSec ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-primary-subtle text-primary border-primary-subtle';
+        return `
+            <div class="p-2.5 rounded-3 border bg-surface d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                <div class="d-flex align-items-start gap-2.5 min-w-0">
+                    <span class="badge ${badgeCls} border rounded-pill px-2 py-0.5 x-small font-monospace flex-shrink-0">${escapeHTML(log.action || 'EVENTO')}</span>
+                    <div class="min-w-0">
+                        <strong class="d-block small text-main text-truncate">${escapeHTML(log.title || 'Acción de Usuario')}</strong>
+                        <span class="d-block x-small text-muted line-clamp-2">${escapeHTML(log.description || 'Sin descripción adicional')}</span>
+                    </div>
+                </div>
+                <span class="x-small text-muted font-monospace text-nowrap flex-shrink-0">${escapeHTML(dt)}</span>
+            </div>
+        `;
+    }).join('');
+}
 
 export const AuditTerminalModal = {
-    async show() {
-        const tenant = sessionState.get()?.tenantId || 'global';
-        const recentLogs = await ActivityLogService.getRecentActivities(10);
+    async show(initialView = 'logs') {
+        const tenant = sessionState.get()?.tenantId || 'personal';
+        const bnePerf = typeof document !== 'undefined'
+            ? (document.documentElement.getAttribute('bne-perf') || 'L2')
+            : 'L2';
+        let logs = [];
+        let category = 'all';
+        let search = '';
+        let modalCtx = null;
 
-        ModalService.showModal({
+        const fetchLogs = async () => {
+            logs = await ActivityLogService.getRecentActivities(25, category);
+        };
+
+        const renderLogsView = (panel) => {
+            const q = search.trim().toLowerCase();
+            const filtered = logs.filter(l => !q || `${l.action} ${l.title} ${l.description}`.toLowerCase().includes(q));
+            const catSelect = renderField({
+                id: 'audit-cat-filter',
+                type: 'select',
+                value: category,
+                options: [
+                    { value: 'all', label: 'Todas las categorías' },
+                    { value: 'operaciones', label: 'Operaciones' },
+                    { value: 'seguridad', label: 'Seguridad' }
+                ],
+                className: 'mb-0'
+            });
+            const refreshBtn = renderButton({
+                id: 'btn-audit-refresh',
+                variant: 'outline',
+                size: 'sm',
+                iconLeft: 'bi-arrow-clockwise',
+                label: 'Actualizar',
+                attrs: { 'data-tooltip': 'Recargar bitácora (R)' }
+            });
+
+            $mount(panel, `
+                <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 mb-3 pb-2.5 border-bottom">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div>${catSelect}</div>
+                        <span class="badge bg-body-tertiary text-muted border rounded-pill px-2.5 py-1 x-small font-monospace">Tenant: ${escapeHTML(tenant)}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="x-small text-muted">${filtered.length} registro(s)</span>
+                        ${refreshBtn}
+                    </div>
+                </div>
+                <div class="d-flex flex-column gap-2">${renderLogRows(filtered)}</div>
+            `);
+        };
+
+        const searchCenter = renderField({
+            id: 'audit-header-search',
+            type: 'search',
+            placeholder: 'Buscar evento, acción o detalle...',
+            icon: 'bi-search',
+            kbd: '/',
+            className: 'mb-0'
+        });
+
+        modalServiceV2.showModal({
             id: 'audit-terminal-modal',
             scope: 'global',
             size: 'lg',
+            layout: 'nav-top',
+            mobileMode: 'sheet',
+            loading: true,
             header: {
                 left: {
                     icon: 'bi-terminal',
                     title: 'Consola de Auditoría & Trazabilidad',
-                    subtitle: 'Registro inmutable de eventos y telemetría de Kernel',
+                    subtitle: 'Registro inmutable de eventos y telemetría BENE',
                     badge: { text: 'ONLINE', tone: 'success' }
-                }
+                },
+                center: { html: searchCenter },
+                right: { showGlobalControls: { ai: true, help: true, resize: true, more: false } }
             },
-            body: `
-                <div class="audit-modal-content p-1" id="audit-modal-view">
-                    <!-- Nav Tabs Segmentados -->
-                    <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn" id="btn-tab-terminal" data-tab="terminal">
-                                <i class="bi bi-cpu me-1"></i> Shell BENE
-                            </button>
-                            <button type="button" class="btn btn-sm btn-subtle text-muted rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn" id="btn-tab-logs" data-tab="logs">
-                                <i class="bi bi-clock-history me-1"></i> Bitácora Supabase (${recentLogs.length})
-                            </button>
-                        </div>
-                        <div class="x-small text-muted d-none d-sm-block">
-                            Tenant: <code>${tenant}</code>
-                        </div>
-                    </div>
-
-                    <!-- Panel 1: Shell BENE -->
-                    <div class="audit-tab-panel" id="panel-audit-terminal">
-                        ${terminalTemplate({
-                            profile: 'BENE v5.4.0 (Balanced)',
+            body: {
+                activeView: ['logs', 'terminal'].includes(initialView) ? initialView : 'logs',
+                preserveState: false,
+                views: [
+                    {
+                        id: 'logs',
+                        label: 'Bitácora Supabase',
+                        icon: 'bi-clock-history',
+                        render: () => '<div class="audit-logs-mount"></div>',
+                        onEnter: ({ panel }) => {
+                            renderLogsView(panel);
+                        }
+                    },
+                    {
+                        id: 'terminal',
+                        label: 'Shell BENE',
+                        icon: 'bi-cpu',
+                        render: () => terminalTemplate({
+                            profile: `BENE (${bnePerf})`,
                             fps: 60,
                             memory: '0.45',
                             latency: '18',
                             uptime: Math.floor(performance.now() / 1000)
-                        })}
-                    </div>
-
-                    <!-- Panel 2: Bitácora de Eventos -->
-                    <div class="audit-tab-panel d-none" id="panel-audit-logs">
-                        <div class="audit-logs-list d-flex flex-column gap-2">
-                            ${this._renderLogRows(recentLogs)}
-                        </div>
-                    </div>
-                </div>
-            `,
+                        })
+                    }
+                ]
+            },
             footer: {
-                left: '<span class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i> Tabla inmutable: <code>public.activity_log</code></span>',
-                right: '<button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-action="ui:close_modal">Cerrar</button>'
+                scope: 'view',
+                left: '<span class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i>Tabla inmutable: <code>public.activity_log</code></span>',
+                right: `${renderButton({ variant: 'ghost', size: 'sm', pill: true, iconLeft: 'bi-lightbulb', label: 'Asesores', action: 'ui:open_advisors_modal' })}${renderButton({ variant: 'primary', size: 'sm', pill: true, label: 'Cerrar', action: 'ui:close_modal' })}`
+            },
+            onHelp: () => modalCtx?.notifyHeader('info', 'Atajos: / Buscar · R Actualizar bitácora · Esc Cerrar', 4000),
+            onOpen: async (ctx) => {
+                modalCtx = ctx;
+                await fetchLogs();
+                if (!modalServiceV2.isOpen('audit-terminal-modal')) return;
+                ctx.setLoading(false);
+                if (ctx.contentEl) renderLogsView(ctx.contentEl);
+
+                const searchInput = $id('audit-header-search');
+                if (searchInput) {
+                    $on(searchInput, 'input', () => {
+                        search = searchInput.value;
+                        if ($id('audit-cat-filter')) renderLogsView(ctx.contentEl);
+                    }, { signal: ctx.signal });
+                }
+                $on(ctx.contentEl, 'change', async (e) => {
+                    if (e.target.id === 'audit-cat-filter') {
+                        category = e.target.value;
+                        await fetchLogs();
+                        renderLogsView(ctx.contentEl);
+                    }
+                }, { signal: ctx.signal });
+                $on(ctx.contentEl, 'click', async (e) => {
+                    if (e.target.closest('#btn-audit-refresh')) {
+                        ctx.setLoading(true);
+                        await fetchLogs();
+                        ctx.setLoading(false);
+                        renderLogsView(ctx.contentEl);
+                        ctx.notifyHeader('success', 'Bitácora actualizada.', 2000);
+                    }
+                }, { signal: ctx.signal });
+                $on(ctx.modalEl, 'keydown', (e) => {
+                    const tag = document.activeElement?.tagName;
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                    if (e.key === '/') { e.preventDefault(); searchInput?.focus(); }
+                    else if (e.key.toLowerCase() === 'r') { $id('btn-audit-refresh')?.click(); }
+                }, { signal: ctx.signal });
             }
         });
-
-        this._bindEvents();
-    },
-
-    _renderLogRows(logs) {
-        if (!logs || logs.length === 0) {
-            return `
-                <div class="text-center py-4 text-muted">
-                    <i class="bi bi-shield-check fs-2 opacity-50 d-block mb-1"></i>
-                    <p class="small mb-0">No hay registros recientes en la bitácora.</p>
-                </div>
-            `;
-        }
-
-        return logs.map(log => {
-            const time = log.created_at ? new Date(log.created_at).toLocaleTimeString() : 'Ahora';
-            const catBadge = log.category === 'seguridad' ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary';
-            return `
-                <div class="p-2 rounded-2 border bg-card d-flex align-items-center justify-content-between gap-2 shadow-xs">
-                    <div class="d-flex align-items-center gap-2 min-w-0">
-                        <span class="badge ${catBadge} rounded-pill px-2 py-0.5 x-small">${log.action || 'EVENTO'}</span>
-                        <div class="min-w-0">
-                            <strong class="d-block small text-main text-truncate">${log.title || 'Acción de Usuario'}</strong>
-                            <span class="d-block x-small text-muted text-truncate">${log.description || 'Sin descripción adicional'}</span>
-                        </div>
-                    </div>
-                    <span class="x-small text-muted text-nowrap">${time}</span>
-                </div>
-            `;
-        }).join('');
-    },
-
-    _bindEvents() {
-        const btnTerminal = $id('btn-tab-terminal');
-        const btnLogs = $id('btn-tab-logs');
-        const panelTerminal = $id('panel-audit-terminal');
-        const panelLogs = $id('panel-audit-logs');
-
-        const switchTab = (tab) => {
-            if (tab === 'terminal') {
-                btnTerminal.className = 'btn btn-sm btn-primary rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn';
-                btnLogs.className = 'btn btn-sm btn-subtle text-muted rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn';
-                panelTerminal.classList.remove('d-none');
-                panelLogs.classList.add('d-none');
-            } else {
-                btnLogs.className = 'btn btn-sm btn-primary rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn';
-                btnTerminal.className = 'btn btn-sm btn-subtle text-muted rounded-pill px-3 py-1 x-small fw-semibold audit-tab-btn';
-                panelLogs.classList.remove('d-none');
-                panelTerminal.classList.add('d-none');
-            }
-        };
-
-        if (btnTerminal) $on(btnTerminal, 'click', () => switchTab('terminal'));
-        if (btnLogs) $on(btnLogs, 'click', () => switchTab('logs'));
     }
 };
 
