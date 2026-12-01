@@ -200,7 +200,7 @@ export const AuditTerminalModal = {
                 await fetchLogs();
                 if (!modalServiceV2.isOpen('audit-terminal-modal')) return;
                 ctx.setLoading(false);
-                if (ctx.contentEl?.querySelector('.audit-logs-mount')) {
+                if (ctx.contentEl?.querySelector('.audit-logs-mount, .audit-toolbar, .ui-modal__state')) {
                     renderLogsView(ctx.contentEl);
                 }
 

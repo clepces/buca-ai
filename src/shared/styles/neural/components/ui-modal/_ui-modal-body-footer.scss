@@ -47,6 +47,7 @@
         .ui-modal__nav-collapsed-quick {
             display: flex;
             flex-direction: column;
+            align-items: center;
             gap: 0.35rem;
         }
     }
@@ -82,6 +83,14 @@
     background: var(--border-subtle, rgba(148, 163, 184, 0.28));
     flex-shrink: 0;
 }
+
+.ui-modal__nav-collapsed-quick {
+    display: none;
+}
+
+.ui-modal__nav[data-nav-collapsed="false"] .ui-modal__nav-collapsed-quick + .ui-modal__nav-hdivider { display: none; }
+
+.ui-modal__nav-hdivider { height: 1px; width: 100%; margin: 0.25rem 0; background: var(--border-subtle, rgba(148, 163, 184, 0.24)); flex-shrink: 0; }
 
 .ui-modal__nav-collapsed-promo {
     display: none;

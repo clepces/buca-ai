@@ -18,7 +18,7 @@ const NAV_VIEWS = [
     { id: 'health', label: 'Asesor de Salud', icon: 'bi-heart-pulse', filterFn: (a) => a.categoryKey === 'Health' },
     { id: 'security', label: 'Asesor de Seguridad', icon: 'bi-shield-lock', filterFn: (a) => a.categoryKey === 'Security' },
     { id: 'performance', label: 'Asesor de Rendimiento', icon: 'bi-speedometer2', filterFn: (a) => a.categoryKey === 'Performance' },
-    { id: 'ai_predict', label: 'Diagnóstico IA', icon: 'bi-stars', badge: 'IA', disabled: true, filterFn: () => false }
+    { id: 'ai_predict', label: 'Diagnóstico IA', icon: 'bi-stars', badge: 'IA', disabled: true, dividerBefore: true, filterFn: () => false }
 ];
 
 function downloadBlob(filename, content, mime) {
@@ -198,20 +198,12 @@ export const AdvisorsModal = {
             className: 'mb-0'
         });
 
-        const docsBtn = renderButton({
-            variant: 'outline',
-            size: 'sm',
-            iconLeft: 'bi-book',
-            label: 'Docs',
-            id: 'btn-advisors-docs'
-        });
-
         modalServiceV2.showModal({
             id: 'advisors-modal', scope: 'global', size: 'full', layout: 'nav-left', mobileMode: 'fullscreen',
             header: {
                 left: { icon: 'bi-lightbulb-fill', title: 'Centro de Asesores', subtitle: 'Salud, Seguridad, Rendimiento y Notificaciones en vivo' },
                 center: { html: searchHtml },
-                right: { html: docsBtn, showGlobalControls: { ai: true, help: true, resize: true, more: false } }
+                right: { showGlobalControls: { ai: true, help: true, resize: true, more: false } }
             },
             body: {
                 activeView: state.viewId,
@@ -238,6 +230,7 @@ export const AdvisorsModal = {
                     icon: v.icon,
                     badge: v.badge,
                     disabled: v.disabled,
+                    dividerBefore: v.dividerBefore,
                     render: () => '<div class="advisors-view-mount"></div>',
                     onEnter: ({ panel }) => {
                         state.viewId = v.id;
