@@ -11,13 +11,14 @@ import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
 import { buildLiveAdvisors } from '@/shared/ui/components/header/advisor-data.js';
-import { renderAdvisorsView, mapSeverityBucket } from './advisors-table-view.js';
+import { renderAdvisorsView, renderAdvisorsInfoView, mapSeverityBucket } from './advisors-table-view.js';
 
 const NAV_VIEWS = [
     { id: 'all', label: 'Todos los Asesores', icon: 'bi-grid-1x2', filterFn: () => true },
     { id: 'health', label: 'Asesor de Salud', icon: 'bi-heart-pulse', filterFn: (a) => a.categoryKey === 'Health' },
     { id: 'security', label: 'Asesor de Seguridad', icon: 'bi-shield-lock', filterFn: (a) => a.categoryKey === 'Security' },
-    { id: 'performance', label: 'Asesor de Rendimiento', icon: 'bi-speedometer2', filterFn: (a) => a.categoryKey === 'Performance' }
+    { id: 'performance', label: 'Asesor de Rendimiento', icon: 'bi-speedometer2', filterFn: (a) => a.categoryKey === 'Performance' },
+    { id: 'ai_predict', label: 'Diagnóstico IA', icon: 'bi-stars', badge: 'IA', disabled: true, filterFn: () => false }
 ];
 
 function downloadBlob(filename, content, mime) {
@@ -217,6 +218,7 @@ export const AdvisorsModal = {
             body: {
                 activeView: state.viewId,
                 preserveState: false,
+                navTitle: 'Asesores',
                 navHeaderHtml: `
                     <div class="advisors-nav-promo">
                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill mb-1.5">NUEVO</span>
@@ -230,47 +232,37 @@ export const AdvisorsModal = {
                     id: v.id,
                     label: v.label,
                     icon: v.icon,
+                    badge: v.badge,
+                    disabled: v.disabled,
                     render: () => '<div class="advisors-view-mount"></div>',
-                    onEnter: ({ panel, signal }) => {
+                    onEnter: ({ panel }) => {
                         state.viewId = v.id;
                         renderPanel(panel, v.id);
-                        bindPanelEvents(panel, signal);
-                        const unsub = eventBus.on('notifications:updated', () => renderPanel(panel, state.viewId));
-                        signal.addEventListener('abort', () => unsub?.(), { once: true });
                     }
                 }))
             },
             onHelp: () => modalCtx?.notifyHeader('info', 'Atajos: 1 Errores · 2 Advertencias · 3 Info · / Buscar · R Actualizar', 4500),
             onOpen: (ctx) => {
                 modalCtx = ctx;
+                bindPanelEvents(ctx.contentEl, ctx.signal);
+                const unsub = eventBus.on('advisors:updated', () => renderPanel(ctx.contentEl, state.viewId));
+                ctx.signal.addEventListener('abort', () => unsub?.(), { once: true });
+
                 const searchInput = $id('advisors-header-search');
                 if (searchInput) {
                     $on(searchInput, 'input', () => {
                         state.search = searchInput.value;
-                        const activePanel = ctx.contentEl;
-                        if (activePanel) renderPanel(activePanel, state.viewId);
+                        if (ctx.contentEl) renderPanel(ctx.contentEl, state.viewId);
                     }, { signal: ctx.signal });
                 }
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#btn-advisors-mark-all')) {
                         await AdvisorService.clearNotifications();
-                        ctx.notifyHeader('success', 'Notificaciones archivadas.', 2500);
+                        ctx.notifyHeader('success', 'Avisos archivados.', 2500);
                     }
-                    if (e.target.closest('#btn-advisors-docs, #btn-advisors-nav-promo')) {
+                    if (e.target.closest('#btn-advisors-docs, #btn-advisors-nav-promo, .btn-advisors-docs-link')) {
                         const isPromo = Boolean(e.target.closest('#btn-advisors-nav-promo'));
-                        $mount(ctx.contentEl, `
-                            <div class="p-3 rounded-3 border bg-surface">
-                                <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
-                                    <h6 class="fw-bold mb-0 text-main"><i class="bi bi-book text-primary me-2"></i>${isPromo ? 'Novedades del Centro de Asesores' : 'Documentación & Arquitectura BENE'}</h6>
-                                    ${renderButton({ id: 'btn-advisors-back-from-docs', variant: 'outline', size: 'sm', iconLeft: 'bi-arrow-left', label: 'Volver a la tabla' })}
-                                </div>
-                                <div class="small text-muted lh-base">
-                                    <p class="mb-2"><strong>Aislamiento Multi-Tenant (RLS):</strong> Políticas evaluadas en O(1) mediante <code>(SELECT auth.uid())</code> en todas las tablas operativas.</p>
-                                    <p class="mb-2"><strong>Seguridad AAL2 &amp; PIN:</strong> Autenticación TOTP RFC 6238 en Supabase Auth y PIN operativo derivado con PBKDF2-SHA256.</p>
-                                    <p class="mb-0"><strong>Motor Gráfico BENE (Balanced Effect Neural Engine):</strong> Calibración dinámica L0–L3 con respaldo sólido automático.</p>
-                                </div>
-                            </div>
-                        `);
+                        $mount(ctx.contentEl, renderAdvisorsInfoView(isPromo));
                     }
                     if (e.target.closest('#btn-advisors-back-from-docs')) {
                         renderPanel(ctx.contentEl, state.viewId);

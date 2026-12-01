@@ -48,10 +48,14 @@ export class ModalNavController {
         navEl.dataset.navCollapsed = 'false';
         navEl.hidden = false;
 
+        const navTitle = body.navTitle ? `<span class="ui-modal__nav-title">${escapeHTML(body.navTitle)}</span>` : '';
         const toggleBtn = !isTop ? `
-            <button type="button" class="ui-modal__nav-toggle" data-modal-nav-toggle="true" aria-label="Colapsar navegación" title="Colapsar menú">
-                <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
-            </button>
+            <div class="ui-modal__nav-top">
+                ${navTitle}
+                <button type="button" class="ui-modal__nav-toggle" data-modal-nav-toggle="true" data-tooltip="Colapsar menú" aria-label="Colapsar navegación">
+                    <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
+                </button>
+            </div>
         ` : '';
 
         const navHeaderHtml = body.navHeaderHtml ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>` : '';

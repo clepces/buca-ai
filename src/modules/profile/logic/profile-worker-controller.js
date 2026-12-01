@@ -278,7 +278,7 @@ export const ProfileWorkerController = {
                 } else {
                     clearDirty?.('worker');
                     notify?.('success', 'Talento y Fichas laborales actualizados en Supabase.', 3500);
-                    eventBus.emit('notifications:push', {
+                    eventBus.emit('advisors:push', {
                         title: 'Talento Actualizado',
                         message: 'Su perfil y fichas de experiencia fueron sincronizados.',
                         type: 'success'

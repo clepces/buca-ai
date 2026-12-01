@@ -113,7 +113,7 @@ export class BaseClient {
             if (error.name === 'AbortError') {
                 Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'BaseClient', message: `Timeout (${timeoutMs}ms) alcanzado en petición HTTP.`, data: { url } });
                 if (!options.silent && options.notifyOnError !== false) {
-                    eventBus.emit('notifications:push', {
+                    eventBus.emit('advisors:push', {
                         title: 'Error de Red',
                         message: 'La petición ha tardado demasiado tiempo.',
                         type: 'error'
@@ -123,7 +123,7 @@ export class BaseClient {
             }
 
             if (!options.silent && options.notifyOnError !== false) {
-                eventBus.emit('notifications:push', {
+                eventBus.emit('advisors:push', {
                     title: 'Error de Comunicación',
                     message: error.message || 'No se pudo contactar con el servidor.',
                     type: 'error'

@@ -1,7 +1,6 @@
 import { uiState } from '@/core/state/ui.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
-import { NotificationTray } from '@/shared/ui/components/notifications/NotificationTray.js';
 import { FloatingPanelManager } from '@/shared/ui/services/FloatingPanelManager.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { initTouchGestures } from '@/shared/utils/touchGestures.js';
@@ -38,7 +37,7 @@ export const Header = {
         }
 
         this._initialized = true;
-        this.syncNotifications();
+        this.syncAdvisorIndicator();
         this._initBrandContraction();
     },
 
@@ -76,12 +75,12 @@ export const Header = {
         eventBus.on('header:close_all_panels', () => this.closeAllPanels());
         eventBus.on('header:toggle_fullscreen', () => this.toggleFullscreen());
 
-        // Escuchar actualización de notificaciones
-        eventBus.on('notifications:updated', (notifications) => {
-            this.syncNotifications(notifications);
+        // Escuchar actualización del Servicio de Asesores
+        eventBus.on('advisors:updated', (items) => {
+            this.syncAdvisorIndicator(items);
         });
 
-        eventBus.on('notifications:clear', () => {
+        eventBus.on('advisors:clear', () => {
             AdvisorService.clearNotifications();
         });
 
@@ -119,21 +118,10 @@ export const Header = {
         }
     },
 
-    async syncNotifications(notifications) {
-        if (!notifications) {
-            notifications = AdvisorService.getNotifications();
-        }
-        
-        const panel = $id('panel-notifications');
-        const user = sessionState.get().user;
-        const currentUid = user?.uid;
-
-        if (panel) {
-            $mount(panel, NotificationTray.render(notifications));
-        }
-
-        // Actualizar punto de alerta (Solo si hay no leídas)
-        const unreadCount = notifications.filter(n => !n.read_by?.includes(currentUid)).length;
+    syncAdvisorIndicator(items) {
+        const list = items || AdvisorService.getNotifications();
+        const currentUid = sessionState.get().user?.uid;
+        const unreadCount = list.filter(n => !n.read_by?.includes(currentUid)).length;
         const dot = $('.notif-glow-dot');
         if (dot) {
             $toggle(dot, unreadCount > 0);

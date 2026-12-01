@@ -37,7 +37,7 @@ export const AdvisorPanel = {
             eventBus.on('advisor:dismiss_popover', () => {
                 if (this._openFilter) { this._openFilter = null; this.refresh(); }
             }),
-            eventBus.on('notifications:updated', () => {
+            eventBus.on('advisors:updated', () => {
                 if (this._selectedAdvisor?.isRemote) {
                     this._selectedAdvisor = this.getAdvisors().find(a => a.id === this._selectedAdvisor.id) || this._selectedAdvisor;
                 }

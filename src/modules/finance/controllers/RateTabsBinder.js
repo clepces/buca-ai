@@ -96,7 +96,7 @@ export const RateTabsBinder = {
                     autoSyncMinutes: controller.apiConfig.autoSyncMinutes
                 });
 
-                eventBus.emit('notifications:push', {
+                eventBus.emit('advisors:push', {
                     title: 'Finanzas',
                     message: 'Parámetros de API de Tasas actualizados.',
                     type: 'success'
@@ -110,14 +110,14 @@ export const RateTabsBinder = {
                 try {
                     const testData = await ForexManager.getBCVCurrent();
                     if (testData?.current?.usd) {
-                        eventBus.emit('notifications:push', {
+                        eventBus.emit('advisors:push', {
                             title: 'Conexión Exitosa',
                             message: `Tasa BCV USD: Bs. ${testData.current.usd}`,
                             type: 'info'
                         });
                     }
                 } catch (e) {
-                    eventBus.emit('notifications:push', {
+                    eventBus.emit('advisors:push', {
                         title: 'Error de Conexión',
                         message: e.message,
                         type: 'error'

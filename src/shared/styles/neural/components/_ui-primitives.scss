@@ -19,6 +19,36 @@
     &:active:not(:disabled) {
         transform: scale(0.98);
     }
+
+    &.btn-outline {
+        background: var(--surface-solid);
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.35));
+        color: var(--text-main);
+
+        &:hover:not(:disabled) {
+            background: var(--hover-glass);
+            border-color: var(--buca-blue);
+            color: var(--buca-blue);
+        }
+    }
+
+    &.btn-ghost {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-muted);
+
+        &:hover:not(:disabled) {
+            background: var(--hover-glass);
+            color: var(--text-main);
+        }
+    }
+
+    &:disabled,
+    &.is-disabled-dev {
+        opacity: 0.55;
+        filter: grayscale(1);
+        cursor: not-allowed;
+    }
 }
 
 .ui-btn--xs {

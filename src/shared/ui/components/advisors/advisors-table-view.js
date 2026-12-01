@@ -147,7 +147,6 @@ export function renderAdvisorsView({
 }
 
 function renderAdvisorDetailPane(adv) {
-    const resolveTabAttr = adv.resolveTab ? `data-tab="${escapeHTML(adv.resolveTab)}"` : '';
     const canArchive = adv.isRemote && adv.status === 'unread';
 
     return `
@@ -159,7 +158,7 @@ function renderAdvisorDetailPane(adv) {
                 </div>
                 <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
                     <span class="badge advisor-severity-badge severity-${escapeHTML(adv.severity)} rounded-pill font-monospace">${escapeHTML(adv.severityLabel)}</span>
-                    <button type="button" class="ui-modal__icon-btn" id="btn-advisors-close-detail" aria-label="Cerrar detalle"><i class="bi bi-x-lg"></i></button>
+                    ${renderButton({ id: 'btn-advisors-close-detail', variant: 'ghost', size: 'xs', iconLeft: 'bi-x-lg', ariaLabel: 'Cerrar detalle', title: 'Cerrar detalle' })}
                 </div>
             </div>
 
@@ -193,19 +192,70 @@ function renderAdvisorDetailPane(adv) {
                             <i class="bi bi-chevron-down"></i>
                         </button>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" data-action="${escapeHTML(adv.resolveAction || 'ui:open_activity_log')}" ${resolveTabAttr}>
-                        ${escapeHTML(adv.resolveLabel || 'Configuración')}
-                    </button>
-                    ${canArchive ? `
-                        <button type="button" class="btn btn-sm btn-outline-success fw-semibold" id="btn-advisors-archive-one" data-id="${escapeHTML(adv.id)}">
-                            <i class="bi bi-check2 me-1"></i>Archivar
-                        </button>
-                    ` : ''}
+                    ${renderButton({
+                        variant: 'outline',
+                        size: 'sm',
+                        label: adv.resolveLabel || 'Configuración',
+                        action: adv.resolveAction || 'ui:open_activity_log',
+                        attrs: adv.resolveTab ? { 'data-tab': adv.resolveTab } : {}
+                    })}
+                    ${canArchive ? renderButton({
+                        id: 'btn-advisors-archive-one',
+                        variant: 'outline',
+                        size: 'sm',
+                        iconLeft: 'bi-check2',
+                        label: 'Archivar',
+                        attrs: { 'data-id': adv.id }
+                    }) : ''}
+                    ${renderButton({
+                        variant: 'outline',
+                        size: 'sm',
+                        iconLeft: 'bi-magic',
+                        label: 'Auto-reparar IA',
+                        disabled: true,
+                        attrs: { 'data-tooltip': 'En desarrollo: remediación automática con IA' }
+                    })}
                 </div>
-                <button type="button" class="btn btn-link btn-sm p-0 x-small text-primary text-decoration-none d-inline-flex align-items-center gap-1 btn-advisors-docs-link">
-                    Más información <i class="bi bi-box-arrow-up-right"></i>
-                </button>
+                ${renderButton({ variant: 'ghost', size: 'xs', iconRight: 'bi-box-arrow-up-right', label: 'Más información', className: 'text-primary px-0 btn-advisors-docs-link' })}
             </div>
         </aside>
+    `;
+}
+
+export function renderAdvisorsInfoView(isPromo = false) {
+    const cards = isPromo ? [
+        { icon: 'bi-shield-check text-success', title: 'Asesores en Tiempo Real', badge: 'ACTIVO', desc: 'Salud, Seguridad RLS y Rendimiento BENE unificados con notificaciones reales de Supabase.' },
+        { icon: 'bi-clipboard-check text-primary', title: 'Copiar Prompt para IA', badge: 'NUEVO', desc: 'Cada hallazgo genera un prompt técnico estructurado desde el menú Consultar Asistente.' },
+        { icon: 'bi-stars text-secondary', title: 'Diagnóstico Predictivo IA', badge: 'EN DESARROLLO', muted: true, desc: 'Análisis automático de anomalías y auto-reparación asistida cuando el núcleo esté estabilizado.' }
+    ] : [
+        { icon: 'bi-diagram-3 text-primary', title: 'Aislamiento Multi-Tenant (RLS)', badge: 'POSTGRESQL', desc: 'Políticas Row Level Security evaluadas en O(1) mediante (SELECT auth.uid()) en tablas operativas.' },
+        { icon: 'bi-shield-lock text-success', title: 'Seguridad AAL2 & PIN PBKDF2', badge: 'AUTH', desc: 'Autenticación TOTP RFC 6238 en Supabase Auth y PIN operativo derivado con 100,000 iteraciones.' },
+        { icon: 'bi-speedometer2 text-info', title: 'BENE (Balanced Effect Neural Engine)', badge: 'MOTOR L0–L3', desc: 'Calibración automática de efectos y fallback sólido [bne-perf="L0"] para GPUs integradas.' }
+    ];
+
+    return `
+        <div class="p-3 rounded-3 border bg-surface">
+            <div class="d-flex align-items-center justify-content-between pb-2.5 mb-3 border-bottom flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi ${isPromo ? 'bi-megaphone-fill text-primary' : 'bi-book text-primary'} fs-5"></i>
+                    <div>
+                        <h6 class="fw-bold mb-0 text-main">${isPromo ? 'Novedades del Centro de Asesores' : 'Documentación & Arquitectura BENE'}</h6>
+                        <span class="x-small text-muted">Referencia técnica y estado del sistema</span>
+                    </div>
+                </div>
+                ${renderButton({ id: 'btn-advisors-back-from-docs', variant: 'outline', size: 'sm', iconLeft: 'bi-arrow-left', label: 'Volver a la tabla' })}
+            </div>
+            <div class="advisors-info-grid">
+                ${cards.map(c => `
+                    <div class="advisors-info-card ${c.muted ? 'opacity-75' : ''}">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1.5">
+                            <span class="fw-bold small text-main d-flex align-items-center gap-1.5"><i class="bi ${c.icon}"></i>${escapeHTML(c.title)}</span>
+                            <span class="badge bg-body-tertiary text-muted border rounded-pill x-small">${escapeHTML(c.badge)}</span>
+                        </div>
+                        <p class="x-small text-muted mb-0 lh-base">${escapeHTML(c.desc)}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
     `;
 }

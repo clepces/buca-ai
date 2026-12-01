@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "pid": 2664,
+  "pid": 4840,
   "transport": "streamable-http",
-  "url": "http://127.0.0.1:50548/mcp",
-  "sessionToken": "d5c9cff4e5b9d0579dccbbf444a96f13ef91bd2f6528adafa83b7b6d2c7aa3da",
+  "url": "http://127.0.0.1:51877/mcp",
+  "sessionToken": "0d672167a537cb0ca26bcb14946dd629f6893a409d7a9ab0fde0cc70dd36f5da",
   "workspaceFolders": [
     "c:\\wamp64\\www\\Clepces\\projects\\buca-ai",
     "c:\\wamp64\\www\\Clepces\\projects\\buca-style"
   ],
-  "createdAt": "2026-12-01T18:28:17.973Z"
+  "createdAt": "2026-12-01T19:09:38.221Z"
 }

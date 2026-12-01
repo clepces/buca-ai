@@ -82,7 +82,8 @@ describe('ActionDispatcher & Clean Core Delegation Suite', () => {
 
     it('Debe registrar todas las acciones transversales en SharedActions y sanitizar ui:open_modal', () => {
         const expectedShared = [
-            'notifications:filter_tab',
+            'ui:open_advisors_modal',
+            'ui:open_docs',
             'settings:toggle_glass',
             'ui:open_activity_log',
             'ui:open_search_palette',

@@ -65,7 +65,7 @@ export const ActionDispatcher = {
             const status = actionEl.getAttribute('data-status');
             if (status === 'in-development' || actionEl.hasAttribute('disabled') || actionEl.classList.contains('disabled-dev-item')) {
                 e.preventDefault();
-                eventBus.emit('notifications:push', {
+                eventBus.emit('advisors:push', {
                     title: 'Función en Desarrollo',
                     message: `La opción "${action}" está planificada en el roadmap del sistema.`,
                     type: 'info',
@@ -85,7 +85,7 @@ export const ActionDispatcher = {
 
             if (!eventBus.hasListeners(action)) {
                 Logger.warn({ layer: 'UI', role: 'EVENT', target: 'ActionDispatcher', message: `Acción sin suscriptor activo: "${action}".`, data: actionEl });
-                eventBus.emit('notifications:push', {
+                eventBus.emit('advisors:push', {
                     title: 'Función en Desarrollo',
                     message: `La función "${action}" aún no tiene un módulo conectado.`,
                     type: 'warning',

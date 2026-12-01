@@ -65,7 +65,7 @@ export const WorkspaceNavRibbon = {
                 $addClass(icon, 'spin-anim');
                 setTimeout(() => $removeClass(icon, 'spin-anim'), 1000);
             }
-            eventBus.emit('notifications:push', {
+            eventBus.emit('advisors:push', {
                 title: 'Datos Sincronizados',
                 message: 'Información operativa actualizada con el servidor.',
                 type: 'success'

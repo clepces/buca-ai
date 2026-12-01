@@ -202,14 +202,14 @@ export const RateController = {
 
                     this.currentRate = newRate;
                     this._updatePageRates(newRate);
-                    eventBus.emit('notifications:push', {
+                    eventBus.emit('advisors:push', {
                         title: 'Tasa ERP Actualizada',
                         message: `Se ha anclado la tasa a Bs. ${newRate.toFixed(2)} exitosamente en Supabase.`,
                         type: 'success'
                     });
                     this.hide();
                 } catch {
-                    eventBus.emit('notifications:push', {
+                    eventBus.emit('advisors:push', {
                         title: 'Error de Persistencia',
                         message: 'No se pudo guardar la tasa en la base de datos.',
                         type: 'error'

@@ -4,8 +4,6 @@
  */
 import { eventBus } from '@/core/eventBus/index.js';
 import { ModalService } from '@/shared/ui/services/ModalService.js';
-import { NotificationTray } from '@/shared/ui/components/notifications/NotificationTray.js';
-import { Header } from '@/shared/ui/layouts/components/TopBar.js';
 import { $addClass, $removeClass } from '@/shared/utils/dom.js';
 import { ENV } from '@/core/config/environment.js';
 
@@ -18,10 +16,6 @@ export const SharedActions = {
         this._initialized = true;
 
         this._cleanups.push(
-            eventBus.on('notifications:filter_tab', (payload = {}) => {
-                NotificationTray.setActiveTab(payload.tab || 'all');
-                Header.syncNotifications();
-            }),
             eventBus.on('settings:toggle_glass', ({ trigger } = {}) => {
                 if (!trigger) return;
                 if (trigger.checked) $removeClass(document.body, 'disable-glass');
@@ -64,7 +58,7 @@ export const SharedActions = {
             }),
             eventBus.on('feedback:select_type', (payload = {}) => {
                 eventBus.emit('header:close_all_panels');
-                eventBus.emit('notifications:push', {
+                eventBus.emit('advisors:push', {
                     title: 'Feedback Registrado',
                     message: `Gracias por tu ${payload?.type === 'idea' ? 'sugerencia' : 'reporte'}. Se ha canalizado al backlog.`,
                     type: 'success'

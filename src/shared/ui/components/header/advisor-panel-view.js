@@ -186,7 +186,7 @@ export function renderAdvisorDetailView(adv) {
                         ${escapeHTML(adv.resolveLabel || 'Configuración')}
                     </button>
                     ${canMarkRead ? `
-                        <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 x-small fw-semibold px-2" data-action="notifications:mark_as_read" data-id="${escapeHTML(adv.id)}" title="Archivar aviso">
+                        <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 x-small fw-semibold px-2" data-action="advisors:mark_as_read" data-id="${escapeHTML(adv.id)}" title="Archivar aviso">
                             <i class="bi bi-check2"></i> Archivar
                         </button>
                     ` : ''}
