@@ -8,6 +8,7 @@ import { $mount, $on } from '@/shared/utils/dom.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { Logger } from '@/shared/utils/logger.js';
 import { DrilldownMenu } from '@/shared/ui/components/drilldown-menu/drilldown-menu.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { ModalFocusTrap } from './modal-focus-trap.js';
 import { ModalRenderer } from './modal-renderer.js';
 import { ModalNavController } from './modal-nav-controller.js';
@@ -50,7 +51,7 @@ export class ModalServiceV2 {
                         size: p.size || 'md',
                         header: { left: { icon: 'bi-info-circle', title: String(p.title || 'Información') } },
                         body: { html: `<p class="mb-0">${escapeHTML(String(p.description || p.body || 'Contenido no disponible.'))}</p>` },
-                        footer: { right: '<button type="button" class="btn btn-primary rounded-pill px-4" data-action="ui:close_modal">Entendido</button>' }
+                        footer: { right: renderButton({ variant: 'primary', pill: true, label: 'Entendido', action: 'ui:close_modal' }) }
                     });
                 })
             );
@@ -77,7 +78,7 @@ export class ModalServiceV2 {
             }),
             $on(document, 'keydown', (e) => {
                 if (e.key === 'Escape' && !e.defaultPrevented && this.isOpen()) {
-                    if (document.querySelector('.ui-drilldown-menu:not([hidden])')) {
+                    if (DrilldownMenu.isOpen()) {
                         DrilldownMenu.close(true);
                         e.preventDefault();
                         return;

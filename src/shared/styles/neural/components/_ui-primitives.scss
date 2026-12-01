@@ -160,6 +160,11 @@
             background: transparent;
             color: var(--text-main);
         }
+
+        &::-ms-reveal,
+        &::-ms-clear {
+            display: none;
+        }
     }
 }
 

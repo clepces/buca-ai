@@ -24,7 +24,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    overflow-y: auto;
+    overflow: hidden auto;
 
     &[data-nav-collapsed="true"] {
         width: 58px;
@@ -32,26 +32,13 @@
         .ui-modal__nav-label,
         .ui-modal__nav-title,
         .ui-modal__nav-header,
+        .ui-modal__nav-section {
+            display: none;
+        }
+
         .ui-modal__nav-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.15rem 0.25rem 0.35rem;
-}
-
-.ui-modal__nav-title {
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--text-main);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ui-modal__nav-section { display: none; }
-
-        .ui-modal__nav-top { justify-content: center; }
+            justify-content: center;
+        }
     }
 
     &[data-nav-position="top"] {

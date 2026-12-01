@@ -92,11 +92,11 @@ export function renderAdvisorsView({
                     </div>
                 </td>
                 <td>
-                    <span class="badge bg-body-tertiary text-main border font-monospace">
+                    <span class="badge bg-body-tertiary text-main border font-monospace text-truncate mw-100 d-inline-block">
                         <i class="bi ${escapeHTML(adv.entityIcon || 'bi-shield')} me-1"></i>${escapeHTML(adv.entity)}
                     </span>
                 </td>
-                <td class="text-muted small">${escapeHTML(adv.desc)}</td>
+                <td class="text-muted small"><span class="line-clamp-2">${escapeHTML(adv.desc)}</span></td>
                 <td class="text-end">${statusBadge}</td>
             </tr>
         `;
@@ -183,7 +183,7 @@ function renderAdvisorDetailPane(adv) {
 
             <div class="pt-3 border-top">
                 <span class="d-block text-muted x-small fw-bold text-uppercase mb-2">Resolución</span>
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-2.5">
+                <div class="advisors-detail-actions mb-2.5">
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1.5 fw-semibold" data-action="ui:open_ai_assistant">
                             <i class="bi bi-stars"></i> Consultar Asistente
