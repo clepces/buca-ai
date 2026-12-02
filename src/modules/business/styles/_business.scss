@@ -104,12 +104,17 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+
+    &.is-session-active {
+      border-color: var(--buca-blue, #2563eb);
+    }
   }
 
-  #cc-sort-select {
-    background-color: var(--surface-glass);
-    color: var(--text-main);
-    border-color: var(--border-glass);
+  .cc-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    width: 100%;
   }
 
   .cc-kpi-card,

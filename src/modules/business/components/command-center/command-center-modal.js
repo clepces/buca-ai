@@ -5,17 +5,19 @@
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
+import { DrilldownMenu } from '@/shared/ui/components/drilldown-menu/drilldown-menu.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { sessionState } from '@/core/state/session.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $mount, $on, downloadBlob } from '@/shared/utils/dom.js';
 import { BusinessRepository } from '../../services/BusinessRepository.js';
-import { renderUnitsView, renderDetailView, renderFiscalView, renderCommandCenterInfoView } from './command-center-views.js';
+import { renderUnitsView, renderDetailView, renderFiscalView } from './command-center-views.js';
+import { renderTeamView, renderSyncView, renderCommandCenterInfoView } from './command-center-extra-views.js';
 
 export const BusinessCommandCenterModal = {
     async show(initialView = 'units') {
         const state = {
-            view: ['units', 'detail', 'fiscal'].includes(initialView) ? initialView : 'units',
+            view: ['units', 'detail', 'fiscal', 'team', 'sync'].includes(initialView) ? initialView : 'units',
             items: [],
             query: '',
             filter: 'all',
@@ -30,23 +32,14 @@ export const BusinessCommandCenterModal = {
         const renderPanel = (panel, viewId) => {
             if (!panel) return;
             state.view = viewId;
-            const activeTenantId = sessionState.get()?.tenantId || 'default';
-            if (viewId === 'detail') {
-                $mount(panel, renderDetailView({ items: state.items, selectedId: state.selectedId, activeTenantId }));
-                return;
-            }
-            if (viewId === 'fiscal') {
-                $mount(panel, renderFiscalView({ items: state.items }));
-                return;
-            }
-            if (viewId === 'whats-new') {
-                $mount(panel, renderCommandCenterInfoView(true));
-                return;
-            }
-            if (viewId === 'docs') {
-                $mount(panel, renderCommandCenterInfoView(false));
-                return;
-            }
+            const session = sessionState.get();
+            const activeTenantId = session?.tenantId || 'default';
+            if (viewId === 'detail') { $mount(panel, renderDetailView({ items: state.items, selectedId: state.selectedId, activeTenantId })); return; }
+            if (viewId === 'fiscal') { $mount(panel, renderFiscalView({ items: state.items })); return; }
+            if (viewId === 'team') { $mount(panel, renderTeamView({ items: state.items, role: session?.currentRole || 'user' })); return; }
+            if (viewId === 'sync') { $mount(panel, renderSyncView({ items: state.items, activeTenantId })); return; }
+            if (viewId === 'whats-new') { $mount(panel, renderCommandCenterInfoView(true)); return; }
+            if (viewId === 'docs') { $mount(panel, renderCommandCenterInfoView(false)); return; }
             $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, sortBy: state.sortBy, activeTenantId }));
         };
 
@@ -89,13 +82,15 @@ export const BusinessCommandCenterModal = {
                 whatsNew: { label: 'Novedades', tooltip: 'Novedades del Centro de Comando', render: () => renderCommandCenterInfoView(true) },
                 docs: { label: 'Documentación', tooltip: 'Guía Multi-Tenant y atajos', render: () => renderCommandCenterInfoView(false) },
                 navCards: [
-                    { id: 'cc-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Control Multi-Tenant', desc: 'Activa unidades, exporta CSV y audita parámetros fiscales.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
+                    { id: 'cc-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Control Multi-Tenant', desc: 'Telemetría, exportación CSV y matriz fiscal en vivo.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
                     { id: 'cc-docs', badge: 'GUÍA', badgeTone: 'primary', title: 'Atajos & RLS', desc: 'Aislamiento por owner_id y teclado rápido.', actionLabel: 'Ver guía', targetView: 'docs' }
                 ],
                 views: [
                     { id: 'units', label: 'Unidades Comerciales', icon: 'bi-grid-1x2-fill', badge: '1', render: () => '<div class="cc-view-mount"></div>' },
                     { id: 'detail', label: 'Ficha & Fiscal', icon: 'bi-building-gear', badge: '2', render: () => '<div class="cc-view-mount"></div>' },
-                    { id: 'fiscal', label: 'Matriz Fiscal', icon: 'bi-table', badge: '3', render: () => '<div class="cc-view-mount"></div>' }
+                    { id: 'fiscal', label: 'Matriz Fiscal', icon: 'bi-table', badge: '3', render: () => '<div class="cc-view-mount"></div>' },
+                    { id: 'team', label: 'Equipo & Staff', icon: 'bi-people-fill', badge: '4', dividerBefore: true, render: () => '<div class="cc-view-mount"></div>' },
+                    { id: 'sync', label: 'Salud & Sync', icon: 'bi-hdd-network', badge: '5', render: () => '<div class="cc-view-mount"></div>' }
                 ],
                 navFooterHtml: '<div class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i>RLS Multi-Tenant activo</div>'
             },
@@ -103,7 +98,7 @@ export const BusinessCommandCenterModal = {
                 left: '<span class="x-small text-muted font-monospace">public.businesses · Supabase</span>',
                 right: `${closeBtn}${newBtn}`
             },
-            onViewChange: (viewId, panel) => renderPanel(panel, viewId),
+            onViewChange: ({ viewId }) => renderPanel(modalCtx?.contentEl, viewId),
             onHelp: () => modalCtx?.setView('docs'),
             onOpen: async (ctx) => {
                 modalCtx = ctx;
@@ -121,19 +116,34 @@ export const BusinessCommandCenterModal = {
                     }
                 }, { signal: ctx.signal });
 
-                $on(ctx.modalEl, 'change', (e) => {
-                    if (e.target.id === 'cc-sort-select') {
-                        state.sortBy = e.target.value || 'recent';
-                        renderPanel(ctx.contentEl, 'units');
-                    }
-                }, { signal: ctx.signal });
-
                 $on(ctx.modalEl, 'click', async (e) => {
-                    if (e.target.closest('#cc-btn-refresh')) {
+                    if (e.target.closest('#cc-btn-refresh') || e.target.closest('[data-cc-action="refresh"]')) {
                         ctx.setLoading(true);
                         await loadItems();
                         ctx.setLoading(false);
                         ctx.notifyHeader('info', 'Unidades actualizadas.', 1500);
+                        return;
+                    }
+                    if (e.target.closest('#cc-btn-sort')) {
+                        DrilldownMenu.open({
+                            triggerEl: e.target.closest('#cc-btn-sort'),
+                            title: 'Ordenar Unidades',
+                            items: [
+                                { id: 'recent', label: 'Más recientes', icon: 'bi-clock-history' },
+                                { id: 'name', label: 'Nombre A–Z', icon: 'bi-sort-alpha-down' },
+                                { id: 'status', label: 'Estado (Activa/Pausada)', icon: 'bi-toggle-on' }
+                            ],
+                            onSelect: (it) => { state.sortBy = it.id; renderPanel(ctx.contentEl, 'units'); }
+                        });
+                        return;
+                    }
+                    if (e.target.closest('#cc-btn-switch-detail') && state.items.length) {
+                        DrilldownMenu.open({
+                            triggerEl: e.target.closest('#cc-btn-switch-detail'),
+                            title: 'Inspeccionar Unidad',
+                            items: state.items.map((b) => ({ id: b.id, label: b.commercial_name || b.name, icon: 'bi-building' })),
+                            onSelect: (it) => { state.selectedId = it.id; renderPanel(ctx.contentEl, 'detail'); }
+                        });
                         return;
                     }
                     if (e.target.closest('#cc-btn-export')) {
@@ -176,6 +186,8 @@ export const BusinessCommandCenterModal = {
                     1: () => ctx.setView('units'),
                     2: () => ctx.setView('detail'),
                     3: () => ctx.setView('fiscal'),
+                    4: () => ctx.setView('team'),
+                    5: () => ctx.setView('sync'),
                     '/': () => { $id('cc-search-input')?.focus(); },
                     n: () => eventBus.emit('business:open_create'),
                     r: () => $id('cc-btn-refresh')?.click(),
