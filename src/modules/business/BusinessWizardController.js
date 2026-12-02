@@ -209,7 +209,7 @@ export const BusinessWizardController = {
             const created = await BusinessRepository.registerBusiness(uid, data);
             this.showFeedback('¡Negocio registrado y sincronizado exitosamente con Supabase!', 'success');
 
-            eventBus.emit('notifications:push', {
+            eventBus.emit('advisors:push', {
                 title: 'Comercio Registrado',
                 message: `La unidad "${created.name}" fue creada correctamente.`,
                 type: 'success'

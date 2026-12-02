@@ -61,6 +61,12 @@
     gap: 0.75rem;
 }
 
+.rate-calc-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.65rem;
+}
+
 .rate-card-surface {
     background: var(--surface-solid, #fff);
     border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
