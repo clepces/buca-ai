@@ -142,6 +142,48 @@ export const BusinessRepository = {
             throw error;
         }
         return data;
+    },
+
+    async updateIgtfAbsorption(uid, businessId, absorb) {
+        if (!uid || !businessId) throw new Error('UID and Business ID required');
+        const client = this._getClient();
+        const { data, error } = await client
+            .from('businesses')
+            .update({ igtf_manual_override: Boolean(absorb), updated_at: new Date().toISOString() })
+            .eq('id', businessId)
+            .eq('owner_id', uid)
+            .select()
+            .single();
+        if (error) throw error;
+        return data;
+    },
+
+    async getStaffForBusinesses(businessIds = []) {
+        if (!Array.isArray(businessIds) || businessIds.length === 0) return [];
+        try {
+            const client = this._getClient();
+            const { data, error } = await client
+                .from('staff')
+                .select('id, business_id, user_id, role, status, created_at')
+                .in('business_id', businessIds)
+                .limit(50);
+            if (error) return [];
+            return data || [];
+        } catch {
+            return [];
+        }
+    },
+
+    async measureLatencyMs() {
+        const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        try {
+            const client = this._getClient();
+            await client.from('businesses').select('id').limit(1);
+            const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            return Math.max(1, Math.round(t1 - t0));
+        } catch {
+            return null;
+        }
     }
 };
 

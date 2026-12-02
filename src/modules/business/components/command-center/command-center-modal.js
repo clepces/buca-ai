@@ -12,21 +12,16 @@ import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $mount, $on, $val, $checked, downloadBlob, setButtonLoading } from '@/shared/utils/dom.js';
 import { BusinessRepository } from '../../services/BusinessRepository.js';
 import { renderUnitsView } from './command-center-views.js';
-import { renderDetailView, renderFiscalView } from './command-center-detail-view.js';
+import { renderDetailView, renderFiscalView, renderFiscalPreviewCard, validateRifFormat } from './command-center-detail-view.js';
 import { renderTeamView, renderSyncView, renderCommandCenterInfoView } from './command-center-extra-views.js';
 
 export const BusinessCommandCenterModal = {
     async show(initialView = 'units') {
         const state = {
             view: ['units', 'detail', 'fiscal', 'team', 'sync'].includes(initialView) ? initialView : 'units',
-            items: [],
-            query: '',
-            filter: 'all',
-            sortBy: 'recent',
-            viewMode: 'grid',
-            page: 1,
-            flippedIds: new Set(),
-            selectedId: sessionState.get()?.tenantId || null
+            items: [], staffRows: [], latencyMs: null,
+            query: '', filter: 'all', sortBy: 'recent', viewMode: 'grid', page: 1,
+            flippedIds: new Set(), selectedId: sessionState.get()?.tenantId || null
         };
 
         let modalCtx = null;
@@ -40,16 +35,22 @@ export const BusinessCommandCenterModal = {
             const activeTenantId = session?.tenantId || 'default';
             if (viewId === 'detail') { $mount(panel, renderDetailView({ items: state.items, selectedId: state.selectedId, activeTenantId })); return; }
             if (viewId === 'fiscal') { $mount(panel, renderFiscalView({ items: state.items })); return; }
-            if (viewId === 'team') { $mount(panel, renderTeamView({ items: state.items, role: session?.currentRole || 'user' })); return; }
-            if (viewId === 'sync') { $mount(panel, renderSyncView({ items: state.items, activeTenantId })); return; }
+            if (viewId === 'team') { $mount(panel, renderTeamView({ items: state.items, staffRows: state.staffRows, currentUser: session?.user, role: session?.currentRole || 'user' })); return; }
+            if (viewId === 'sync') { $mount(panel, renderSyncView({ items: state.items, activeTenantId, latencyMs: state.latencyMs })); return; }
             if (viewId === 'whats-new') { $mount(panel, renderCommandCenterInfoView(true)); return; }
             if (viewId === 'docs') { $mount(panel, renderCommandCenterInfoView(false)); return; }
-            $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, sortBy: state.sortBy, viewMode: state.viewMode, page: state.page, activeTenantId, flippedIds: state.flippedIds }));
+            $mount(panel, renderUnitsView({ items: state.items, staffRows: state.staffRows, query: state.query, filter: state.filter, sortBy: state.sortBy, viewMode: state.viewMode, page: state.page, activeTenantId, flippedIds: state.flippedIds }));
         };
 
         const loadItems = async () => {
             const uid = sessionState.get()?.user?.uid;
-            state.items = uid ? await BusinessRepository.getBusinessesForUser(uid) : [];
+            const [items, latency] = await Promise.all([
+                uid ? BusinessRepository.getBusinessesForUser(uid) : Promise.resolve([]),
+                BusinessRepository.measureLatencyMs()
+            ]);
+            state.items = items;
+            state.latencyMs = latency;
+            state.staffRows = await BusinessRepository.getStaffForBusinesses(items.map((b) => b.id));
             if (!state.selectedId && state.items[0]) state.selectedId = state.items[0].id;
             if (modalCtx?.contentEl) renderPanel(modalCtx.contentEl, state.view);
         };
@@ -61,6 +62,21 @@ export const BusinessCommandCenterModal = {
             downloadBlob(`buca-unidades-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
         };
         const exportJson = () => downloadBlob(`buca-unidades-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state.items, null, 2), 'application/json;charset=utf-8;');
+
+        const refreshFiscalSimulator = () => {
+            const box = $id('cc-fiscal-preview');
+            if (!box) return;
+            const html = renderFiscalPreviewCard({
+                ivaApply: $checked('cc-d-iva-apply', true),
+                ivaPct: Number($val('cc-d-iva-pct', '16')),
+                igtfApply: $checked('cc-d-igtf-apply', true),
+                igtfPct: Number($val('cc-d-igtf-pct', '3')),
+                absorbIgtf: $checked('cc-d-igtf-absorb', false)
+            });
+            const tmp = document.createElement('div');
+            $mount(tmp, html);
+            if (tmp.firstElementChild) box.replaceWith(tmp.firstElementChild);
+        };
 
         const searchHtml = renderField({ id: 'cc-search-input', type: 'search', placeholder: 'Buscar por nombre, RIF, rubro o ciudad...', icon: 'bi-search', kbd: '/', className: 'mb-0' });
         const refreshBtn = renderButton({ id: 'cc-btn-refresh', variant: 'ghost', size: 'xs', iconLeft: 'bi-arrow-repeat', ariaLabel: 'Actualizar unidades', attrs: { 'data-tooltip': 'Actualizar listado (R)' } });
@@ -84,8 +100,8 @@ export const BusinessCommandCenterModal = {
                 whatsNew: { label: 'Novedades', tooltip: 'Novedades del Centro de Comando', render: () => renderCommandCenterInfoView(true) },
                 docs: { label: 'Documentación', tooltip: 'Guía Multi-Tenant y atajos', render: () => renderCommandCenterInfoView(false) },
                 navCards: [
-                    { id: 'cc-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Control Multi-Tenant', desc: 'Telemetría, paginación y edición fiscal en vivo.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
-                    { id: 'cc-docs', badge: 'GUÍA', badgeTone: 'primary', title: 'Atajos & RLS', desc: 'Aislamiento por owner_id y teclado rápido.', actionLabel: 'Ver guía', targetView: 'docs' }
+                    { id: 'cc-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Control Multi-Tenant', desc: 'Simulador fiscal, matriz en línea y telemetría en vivo.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
+                    { id: 'cc-docs', badge: 'GUÍA', badgeTone: 'primary', title: 'Atajos & Seguridad', desc: 'Bóveda aislada por empresa y teclado rápido.', actionLabel: 'Ver guía', targetView: 'docs' }
                 ],
                 views: [
                     { id: 'units', label: 'Unidades', icon: 'bi-grid-1x2-fill', badge: '1', render: () => '<div class="cc-view-mount"></div>' },
@@ -94,7 +110,7 @@ export const BusinessCommandCenterModal = {
                     { id: 'team', label: 'Equipo & Staff', icon: 'bi-people-fill', badge: '4', dividerBefore: true, render: () => '<div class="cc-view-mount"></div>' },
                     { id: 'sync', label: 'Salud & Sync', icon: 'bi-hdd-network', badge: '5', render: () => '<div class="cc-view-mount"></div>' }
                 ],
-                navFooterHtml: '<div class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i>RLS Multi-Tenant activo</div>'
+                navFooterHtml: '<div class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i>Bóveda Multi-Tenant</div>'
             },
             footer: { left: `<div class="d-flex flex-wrap align-items-center gap-2">${footerLeft}</div>`, right: `${closeBtn}${newBtn}` },
             onViewChange: ({ viewId }) => renderPanel(modalCtx?.contentEl, viewId),
@@ -113,6 +129,31 @@ export const BusinessCommandCenterModal = {
                         state.page = 1;
                         if (state.view !== 'units') ctx.setView('units');
                         else renderPanel(ctx.contentEl, 'units');
+                        return;
+                    }
+                    if (e.target.id === 'cc-d-rif') {
+                        const chk = validateRifFormat(e.target.value);
+                        const el = $id('cc-d-rif-status');
+                        if (el) { el.textContent = chk.message; el.className = `x-small fw-semibold ${chk.valid ? 'text-success' : 'text-warning'}`; }
+                    }
+                    if (['cc-d-iva-pct', 'cc-d-igtf-pct'].includes(e.target.id)) refreshFiscalSimulator();
+                }, { signal: ctx.signal });
+
+                $on(ctx.modalEl, 'change', async (e) => {
+                    if (['cc-d-iva-apply', 'cc-d-igtf-apply', 'cc-d-igtf-absorb'].includes(e.target.id)) {
+                        refreshFiscalSimulator();
+                        return;
+                    }
+                    const igtfToggle = e.target.closest('[data-cc-toggle-igtf]');
+                    if (igtfToggle) {
+                        const uid = sessionState.get()?.user?.uid;
+                        const bizId = igtfToggle.dataset.ccToggleIgtf;
+                        if (!uid || !bizId) return;
+                        try {
+                            await BusinessRepository.updateIgtfAbsorption(uid, bizId, igtfToggle.checked);
+                            await loadItems();
+                            ctx.notifyHeader('success', `Absorción IGTF actualizada (${igtfToggle.checked ? 'Comercio' : 'Cliente'}).`, 1800);
+                        } catch { ctx.notifyHeader('danger', 'No se pudo actualizar absorción IGTF.', 2200); }
                     }
                 }, { signal: ctx.signal });
 
@@ -121,7 +162,7 @@ export const BusinessCommandCenterModal = {
                         ctx.setLoading(true);
                         await loadItems();
                         ctx.setLoading(false);
-                        ctx.notifyHeader('info', 'Unidades actualizadas.', 1500);
+                        ctx.notifyHeader('info', 'Telemetría y unidades actualizadas.', 1500);
                         return;
                     }
                     if (e.target.closest('#cc-btn-sort')) {
@@ -174,11 +215,13 @@ export const BusinessCommandCenterModal = {
                             });
                             await loadItems();
                             eventBus.emit('workspace:refresh_data');
-                            ctx.notifyHeader('success', 'Ficha comercial actualizada en Supabase.', 2200);
+                            ctx.notifyHeader('success', 'Ficha comercial actualizada.', 2200);
                         } catch { ctx.notifyHeader('danger', 'No se pudo guardar los cambios.', 2400); }
                         finally { setButtonLoading(btn, false); }
                         return;
                     }
+                    const assignRole = e.target.closest('[data-cc-assign-role]');
+                    if (assignRole) { ctx.notifyHeader('info', `Invitación rápida para rol ${assignRole.dataset.ccAssignRole.toUpperCase()} próximamente disponible.`, 2400); return; }
                     const vmBtn = e.target.closest('[data-cc-viewmode]');
                     if (vmBtn) { state.viewMode = vmBtn.dataset.ccViewmode; state.page = 1; renderPanel(ctx.contentEl, 'units'); return; }
                     const pageBtn = e.target.closest('[data-cc-page]');
