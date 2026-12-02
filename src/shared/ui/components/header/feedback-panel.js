@@ -28,7 +28,15 @@ export const FeedbackPanel = {
             eventBus.on('feedback:submit_idea', () => {
                 const input = $id('feedback-idea-input');
                 const text = (input?.value || '').trim();
-                if (!text) return;
+                if (!text) {
+                    input?.focus();
+                    eventBus.emit('ui:notification_hud', {
+                        title: 'Campo requerido',
+                        message: 'Escribe tu idea antes de enviarla.',
+                        type: 'warning'
+                    });
+                    return;
+                }
                 eventBus.emit('header:close_all_panels');
                 eventBus.emit('advisors:push', {
                     title: 'Idea Registrada',
@@ -54,6 +62,7 @@ export const FeedbackPanel = {
     setMode(type) {
         this._mode = type === 'issue' ? 'issue' : (type === 'idea' ? 'idea' : 'choose');
         this.refresh();
+        if (this._mode === 'idea') $id('feedback-idea-input')?.focus();
     },
 
     refresh() {

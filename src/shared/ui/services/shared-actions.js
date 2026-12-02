@@ -36,6 +36,7 @@ export const SharedActions = {
                 palette.show();
             }),
             eventBus.on('ui:open_ai_assistant', async () => {
+                eventBus.emit('header:close_all_panels');
                 const { AICopilotModal } = await import('@/shared/ui/components/ai-copilot/ai-copilot-modal.js');
                 AICopilotModal.show();
             }),

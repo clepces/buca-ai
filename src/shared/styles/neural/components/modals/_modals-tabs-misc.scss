@@ -211,6 +211,13 @@
     border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
 }
 
+.ai-copilot-composer {
+    background: var(--surface-solid, #fff);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
+    border-radius: 12px;
+    padding: 0.5rem 0.65rem;
+}
+
 .ai-copilot-input {
     resize: none;
 }

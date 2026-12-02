@@ -71,7 +71,7 @@ function renderChatView(userEmail, tenant) {
                 </div>
             </div>
 
-            <form id="ai-copilot-form" class="border rounded-3 p-2 bg-surface">
+            <form id="ai-copilot-form" class="ai-copilot-composer">
                 <textarea id="ai-copilot-input" class="form-control border-0 p-1 shadow-none bg-transparent small text-main ai-copilot-input" rows="2" placeholder="Escribe una consulta (Enter para enviar, Shift+Enter salto)..."></textarea>
                 <div class="d-flex align-items-center justify-content-between pt-2 mt-1 border-top">
                     <span class="x-small text-muted d-inline-flex align-items-center gap-1">
@@ -145,6 +145,7 @@ export const AICopilotModal = {
             userEl.className = 'ai-msg-user small';
             userEl.textContent = text;
             stream.appendChild(userEl);
+            stream.scrollTop = stream.scrollHeight;
 
             const input = $id('ai-copilot-input');
             if (input) input.value = '';
