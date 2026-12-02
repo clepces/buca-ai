@@ -206,3 +206,36 @@ input[type="password"]::-ms-clear,
 input[type="password"]::-webkit-credentials-auto-fill-button {
     display: none;
 }
+
+.ui-btn--has-badge {
+    position: relative;
+    overflow: visible;
+
+    .ui-btn__corner-badge {
+        position: absolute;
+        top: -7px;
+        right: -6px;
+        font-size: 0.56rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        padding: 2px 5px;
+        border-radius: 999px;
+        background: #f59e0b;
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        pointer-events: none;
+
+        &.ui-btn__corner-badge--info {
+            background: #0ea5e9;
+        }
+
+        &.ui-btn__corner-badge--primary {
+            background: #2563eb;
+        }
+
+        &.ui-btn__corner-badge--success {
+            background: #10b981;
+        }
+    }
+}

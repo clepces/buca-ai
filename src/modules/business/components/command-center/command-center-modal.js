@@ -152,6 +152,10 @@ export const BusinessCommandCenterModal = {
                         return;
                     }
                     if (e.target.closest('#cc-btn-export')) {
+                        if (!state.items.length) {
+                            ctx.notifyHeader('warning', 'No hay unidades comerciales para exportar.', 2000);
+                            return;
+                        }
                         DrilldownMenu.open({
                             triggerEl: e.target.closest('#cc-btn-export'),
                             title: 'Exportar Unidades',
@@ -224,6 +228,7 @@ export const BusinessCommandCenterModal = {
                 }, { signal: ctx.signal });
             },
             onClose: () => {
+                DrilldownMenu.close(false);
                 if (typeof unsubCreated === 'function') unsubCreated();
                 if (typeof unsubRegistered === 'function') unsubRegistered();
                 modalCtx = null;
