@@ -1,5 +1,5 @@
 /**
- * @fileoverview RateController - Gestión de Tasas sobre ModalServiceV2 (nav-left, RBAC, Anti-Depreciación).
+ * @fileoverview RateController - Gestión de Tasas sobre ModalServiceV2 (6 vistas, RBAC, Anti-Depreciación).
  * @module modules/finance/controllers/RateController
  */
 import { eventBus } from '@/core/eventBus/index.js';
@@ -14,13 +14,14 @@ import { RateCalculatorHelper } from './RateCalculatorHelper.js';
 import { renderRateOverviewTab } from '../components/rate-modal/rate-overview-tab.js';
 import { renderRateCalculatorTab } from '../components/rate-modal/rate-calculator-tab.js';
 import { renderRateInterventionsTab, renderRateHistoryTab } from '../components/rate-modal/rate-tables-tab.js';
-import { renderRateConfigTab } from '../components/rate-modal/rate-config-tab.js';
+import { renderRateProvidersTab, renderRateSettingsTab, renderRateWhatsNew, renderRateDocs } from '../components/rate-modal/rate-config-tab.js';
 import { FloatingCalculator } from '../components/rate-modal/floating-calculator.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $$, $on, $mount, $text, $val, downloadBlob } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 const WS_TELEMETRY_KEY = 'buca_workspace_rate_telemetry_v1';
+const BCV_WATCHER_KEY = 'buca_bcv_watcher_v1';
 const fmtMoney = (n) => Number(n || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const RateController = {
@@ -31,17 +32,11 @@ export const RateController = {
     interventionFilterDate: '',
     apiConfig: { apiKey: DOLAR_VZLA_KEY, cdnBase: CDN_BASE, apiBase: API_BASE, provider: 'dolarvzla' },
 
-    _isAdmin() {
-        const role = sessionState.get()?.role || 'user';
-        return role === 'super_admin' || role === 'admin';
-    },
-
-    _isWorkspaceAnchored() {
-        try { return localStorage.getItem(WS_TELEMETRY_KEY) !== 'false'; } catch { return true; }
-    },
+    _isAdmin() { return ['super_admin', 'admin'].includes(sessionState.get()?.role || 'user'); },
+    _readFlag(key) { try { return localStorage.getItem(key) !== 'false'; } catch { return true; } },
 
     async show(initialTab = 'overview') {
-        this.activeTab = ['overview', 'calculator', 'interventions', 'history', 'config'].includes(initialTab) ? initialTab : 'overview';
+        this.activeTab = ['overview', 'calculator', 'interventions', 'history', 'providers', 'config'].includes(initialTab) ? initialTab : 'overview';
         let modalCtx = null;
 
         const renderActiveView = (panel, viewId) => {
@@ -69,7 +64,12 @@ export const RateController = {
                     formatMoney: fmtMoney
                 });
             } else if (viewId === 'calculator') {
-                html = renderRateCalculatorTab({ usdVal, eurVal, usdtAvg, formatMoney: fmtMoney });
+                html = renderRateCalculatorTab({
+                    usdVal, eurVal, usdtAvg,
+                    floatingOpen: FloatingCalculator.isOpen(),
+                    floatingSize: FloatingCalculator.getSize(),
+                    formatMoney: fmtMoney
+                });
             } else if (viewId === 'interventions') {
                 const list = this.financialData?.interventions?.list || [];
                 html = renderRateInterventionsTab({
@@ -81,31 +81,28 @@ export const RateController = {
                 });
             } else if (viewId === 'history') {
                 html = renderRateHistoryTab({ history: this.financialData?.history || [], formatMoney: fmtMoney });
+            } else if (viewId === 'providers') {
+                html = renderRateProvidersTab({ isAdmin: this._isAdmin(), apiConfig: this.apiConfig });
             } else if (viewId === 'config') {
-                html = renderRateConfigTab({ isAdmin: this._isAdmin(), apiConfig: this.apiConfig, workspaceAnchored: this._isWorkspaceAnchored() });
+                html = renderRateSettingsTab({ workspaceAnchored: this._readFlag(WS_TELEMETRY_KEY), bcvWatcher: this._readFlag(BCV_WATCHER_KEY) });
             }
 
             $mount(panel, html);
-            if (viewId === 'calculator') RateCalculatorHelper.bind(this.financialData, this.currentRate);
         };
 
-        const refreshBtn = renderButton({
-            id: 'btn-refresh-rate-header',
-            variant: 'ghost',
-            size: 'xs',
-            iconLeft: 'bi-arrow-repeat',
-            ariaLabel: 'Sincronizar en vivo',
-            attrs: { 'data-tooltip': 'Sincronizar en vivo (R)' }
-        });
+        const renderHeaderPill = () => {
+            const slot = $id('rate-header-status');
+            if (!slot) return;
+            const isFallback = this.financialData?.bcv?._provider === 'offline-fallback';
+            const bcvUsd = Number(this.financialData?.bcv?.current?.usd || this.currentRate || 0);
+            const floatClose = FloatingCalculator.isOpen()
+                ? renderButton({ id: 'btn-header-close-fcalc', variant: 'ghost', size: 'xs', pill: true, iconLeft: 'bi-x-circle', label: 'Flotante', attrs: { 'data-tooltip': 'Cerrar calculadora flotante' } })
+                : '';
+            $mount(slot, `<div class="d-flex align-items-center justify-content-center gap-2 flex-wrap"><span class="badge ${isFallback ? 'bg-warning-subtle text-warning border-warning-subtle' : 'bg-success-subtle text-success border-success-subtle'} border rounded-pill px-2 py-1 x-small font-monospace">${isFallback ? 'CONTINGENCIA' : 'EN VIVO'} · Bs. ${fmtMoney(bcvUsd)}</span>${floatClose}</div>`);
+        };
 
-        const applyBtn = renderButton({
-            id: 'btn-apply-rate',
-            variant: 'primary',
-            size: 'sm',
-            pill: true,
-            iconLeft: 'bi-check2-circle',
-            label: 'Aplicar Tasa a ERP'
-        });
+        const refreshBtn = renderButton({ id: 'btn-refresh-rate-header', variant: 'ghost', size: 'xs', iconLeft: 'bi-arrow-repeat', ariaLabel: 'Sincronizar en vivo', attrs: { 'data-tooltip': 'Sincronizar en vivo (R)' } });
+        const applyBtn = renderButton({ id: 'btn-apply-rate', variant: 'primary', size: 'sm', pill: true, iconLeft: 'bi-check2-circle', label: 'Aplicar Tasa a ERP' });
 
         modalServiceV2.showModal({
             id: 'finance-rate-modal',
@@ -116,6 +113,7 @@ export const RateController = {
             loading: true,
             header: {
                 left: { icon: 'bi-currency-exchange', title: 'Gestión de Tasas', subtitle: 'Mercado de Cambio & Telemetría', badge: { text: 'FINANZAS', tone: 'primary' } },
+                center: { html: '<div id="rate-header-status"></div>' },
                 right: { html: refreshBtn, showGlobalControls: { ai: true, help: true, resize: true, more: false } }
             },
             body: {
@@ -124,33 +122,35 @@ export const RateController = {
                 navTitle: 'Finanzas',
                 navSectionLabel: 'Mercado',
                 navCards: [
-                    { id: 'rate-docs', badge: 'GUÍA', badgeTone: 'info', title: 'Protección Cambiaria', desc: 'Cómo funciona el margen anti-depreciación y el modo contingencia.', actionLabel: 'Ver guía', targetView: 'docs' }
+                    { id: 'rate-docs', badge: 'GUÍA', badgeTone: 'info', title: 'Protección Cambiaria', desc: 'Fórmula anti-depreciación, ventana BCV 5–8 PM y modo contingencia.', actionLabel: 'Ver guía', targetView: 'docs' }
                 ],
-                whatsNew: {
-                    label: 'Novedades',
-                    tooltip: 'Novedades de Gestión de Tasas',
-                    render: () => '<div class="audit-log-card"><div><strong class="d-block small text-main">Calculadora Flotante + Anti-Depreciación</strong><span class="x-small text-muted">Calculadora en 3 tamaños (S/M/L), historial de 7 días con Var % real y control RBAC de proveedores.</span></div></div>'
-                },
-                docs: {
-                    label: 'Documentación',
-                    tooltip: 'Seguridad y Fórmula Cambiaria',
-                    render: () => '<div class="audit-log-card"><div><strong class="d-block small text-main">Fórmula Anti-Depreciación</strong><span class="x-small text-muted">Tasa Protegida = USD BCV × (1 + Margen % / 100). En modo offline se bloquea el uso silencioso de tasas falsas.</span></div></div>'
-                },
+                whatsNew: { label: 'Novedades', tooltip: 'Novedades de Gestión de Tasas', render: renderRateWhatsNew },
+                docs: { label: 'Documentación', tooltip: 'Seguridad y Fórmula Cambiaria', render: renderRateDocs },
                 views: [
                     { id: 'overview', label: 'Telemetría & Mercado', icon: 'bi-graph-up-arrow', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'overview'; renderActiveView(panel, 'overview'); } },
-                    { id: 'calculator', label: 'Conversor & Flotante', icon: 'bi-calculator', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'calculator'; renderActiveView(panel, 'calculator'); } },
+                    { id: 'calculator', label: 'Conversor & Flotante', icon: 'bi-calculator', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel, signal }) => { this.activeTab = 'calculator'; renderActiveView(panel, 'calculator'); RateCalculatorHelper.bind(this.financialData, this.currentRate, { signal }); } },
                     { id: 'interventions', label: 'Intervenciones BCV', icon: 'bi-bank2', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'interventions'; renderActiveView(panel, 'interventions'); } },
                     { id: 'history', label: 'Historial 7 Días', icon: 'bi-clock-history', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'history'; renderActiveView(panel, 'history'); } },
-                    { id: 'config', label: 'Proveedores & Config', icon: 'bi-sliders', dividerBefore: true, render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'config'; renderActiveView(panel, 'config'); } }
+                    { id: 'providers', label: 'Proveedores API', icon: 'bi-hdd-network', dividerBefore: true, render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'providers'; renderActiveView(panel, 'providers'); } },
+                    { id: 'config', label: 'Configuración', icon: 'bi-sliders', render: () => '<div class="rate-mount"></div>', onEnter: ({ panel }) => { this.activeTab = 'config'; renderActiveView(panel, 'config'); } }
                 ]
             },
             footer: {
                 left: '<span class="x-small text-muted"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Persistencia validada en <code>public.finance_rates</code></span>',
                 right: `${renderButton({ variant: 'ghost', size: 'sm', pill: true, label: 'Cerrar', action: 'ui:close_modal' })}${applyBtn}`
             },
-            onHelp: () => modalCtx?.notifyHeader('info', 'Atajos: R Sincronizar · Esc Cerrar', 3000),
+            onHelp: () => modalCtx?.notifyHeader('info', 'Atajos: 1–6 Vistas · R Sincronizar · F Calc. Flotante · Esc Cerrar', 3500),
             onOpen: async (ctx) => {
                 modalCtx = ctx;
+                const unsubFloat = eventBus.on('finance:floating_calc_changed', () => {
+                    renderHeaderPill();
+                    if (this.activeTab === 'calculator' && ctx.contentEl) {
+                        renderActiveView(ctx.contentEl, 'calculator');
+                        RateCalculatorHelper.bind(this.financialData, this.currentRate, { signal: ctx.signal });
+                    }
+                });
+                ctx.signal.addEventListener('abort', () => unsubFloat?.(), { once: true });
+
                 const syncAll = async () => {
                     ctx.setLoading(true);
                     try {
@@ -164,7 +164,9 @@ export const RateController = {
                     } finally {
                         if (modalServiceV2.isOpen('finance-rate-modal')) {
                             ctx.setLoading(false);
+                            renderHeaderPill();
                             renderActiveView(ctx.contentEl, this.activeTab);
+                            if (this.activeTab === 'calculator') RateCalculatorHelper.bind(this.financialData, this.currentRate, { signal: ctx.signal });
                         }
                     }
                 };
@@ -173,6 +175,7 @@ export const RateController = {
 
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#btn-refresh-rate-header')) { ForexManager.clearCache(); await syncAll(); return; }
+                    if (e.target.closest('#btn-header-close-fcalc')) { FloatingCalculator.close(); return; }
                     if (e.target.closest('#btn-anchor-usd')) { $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0)); return; }
                     if (e.target.closest('#btn-anchor-eur')) { $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0)); return; }
                     if (e.target.closest('#btn-anchor-protected')) {
@@ -180,22 +183,31 @@ export const RateController = {
                         $val('#manual-rate-input', (bcv * (1 + (Number(this.protectionPct) || 0) / 100)).toFixed(2));
                         return;
                     }
-                    const floatBtn = e.target.closest('[data-open-floating-calc]');
-                    if (floatBtn) {
-                        const bcv = this.financialData?.bcv?.current || {};
-                        const usdt = this.financialData?.usdt?.current || {};
-                        FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size: floatBtn.dataset.openFloatingCalc });
+                    if (e.target.closest('#btn-toggle-floating-calc')) {
+                        if (FloatingCalculator.isOpen()) FloatingCalculator.close();
+                        else {
+                            const bcv = this.financialData?.bcv?.current || {};
+                            const usdt = this.financialData?.usdt?.current || {};
+                            const size = $val('#floating-calc-size-select') || 'medium';
+                            FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size });
+                        }
                         return;
                     }
                     if (e.target.closest('#btn-toggle-ws-telemetry')) {
-                        const next = !this._isWorkspaceAnchored();
+                        const next = !this._readFlag(WS_TELEMETRY_KEY);
                         try { localStorage.setItem(WS_TELEMETRY_KEY, String(next)); } catch { /* absorb */ }
                         renderActiveView(ctx.contentEl, 'config');
                         ctx.notifyHeader('info', next ? 'Telemetría anclada en Workspace.' : 'Telemetría oculta en Workspace.', 2200);
                         return;
                     }
+                    if (e.target.closest('#btn-toggle-bcv-watcher')) {
+                        const next = !this._readFlag(BCV_WATCHER_KEY);
+                        try { localStorage.setItem(BCV_WATCHER_KEY, String(next)); } catch { /* absorb */ }
+                        renderActiveView(ctx.contentEl, 'config');
+                        return;
+                    }
                     if (e.target.closest('#btn-save-api-config') && this._isAdmin()) {
-                        const key = ($id('api-key-input')?.value || '').trim();
+                        const key = ($val('#api-key-input') || '').trim();
                         this.apiConfig.apiKey = key;
                         ForexManager.updateConfig({ apiKey: key });
                         ctx.notifyHeader('success', 'Configuración de proveedores guardada.', 2200);
@@ -205,7 +217,7 @@ export const RateController = {
                     if (e.target.closest('#btn-reset-api-config') && this._isAdmin()) {
                         this.apiConfig.apiKey = DOLAR_VZLA_KEY;
                         ForexManager.updateConfig({ apiKey: DOLAR_VZLA_KEY });
-                        renderActiveView(ctx.contentEl, 'config');
+                        renderActiveView(ctx.contentEl, 'providers');
                         return;
                     }
                     if (e.target.closest('#btn-export-rate-history')) {
@@ -233,6 +245,11 @@ export const RateController = {
                 $on(ctx.contentEl, 'input', (e) => {
                     if (e.target.id === 'rate-protection-pct') {
                         this.protectionPct = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0));
+                        const usdVal = Number(this.financialData?.bcv?.current?.usd || this.currentRate || 0);
+                        const usdtAvg = Number(this.financialData?.usdt?.current?.average || usdVal || 0);
+                        const prot = usdVal * (1 + this.protectionPct / 100);
+                        $text('rate-formula-preview', `Fórmula: ${fmtMoney(usdVal)} × (1 + ${this.protectionPct.toFixed(2)}%) = Bs. ${fmtMoney(prot)}`);
+                        $mount('rate-impact-preview', `BCV: <strong class="text-main">Bs. ${fmtMoney(100 * usdVal)}</strong> · Protegida: <strong class="text-primary">Bs. ${fmtMoney(100 * prot)}</strong> · P2P: <strong class="text-warning">Bs. ${fmtMoney(100 * usdtAvg)}</strong>`);
                     }
                 }, { signal: ctx.signal });
 
@@ -240,6 +257,10 @@ export const RateController = {
                     if (e.target.id === 'rate-intervention-date') {
                         this.interventionFilterDate = e.target.value || '';
                         renderActiveView(ctx.contentEl, 'interventions');
+                    } else if (e.target.id === 'floating-calc-size-select' && FloatingCalculator.isOpen()) {
+                        const bcv = this.financialData?.bcv?.current || {};
+                        const usdt = this.financialData?.usdt?.current || {};
+                        FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size: e.target.value });
                     }
                 }, { signal: ctx.signal });
 
@@ -248,13 +269,10 @@ export const RateController = {
                     2: () => ctx.setView('calculator'),
                     3: () => ctx.setView('interventions'),
                     4: () => ctx.setView('history'),
-                    5: () => ctx.setView('config'),
+                    5: () => ctx.setView('providers'),
+                    6: () => ctx.setView('config'),
                     r: () => $id('btn-refresh-rate-header')?.click(),
-                    f: () => {
-                        const bcv = this.financialData?.bcv?.current || {};
-                        const usdt = this.financialData?.usdt?.current || {};
-                        FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size: 'medium' });
-                    }
+                    f: () => $id('btn-toggle-floating-calc')?.click()
                 }, { signal: ctx.signal });
             }
         });

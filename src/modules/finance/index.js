@@ -32,20 +32,26 @@ export const FinanceModule = {
     _syncPromise: null,
     _bcvWindowTimer: null,
     _lastBcvAlertRate: null,
+    _cleanups: [],
 
     async init() {
         if (this.isInitialized) return;
         this.isInitialized = true;
         Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: 'Módulo de finanzas inicializado.' });
 
-        eventBus.on('finance:open_rate', () => RateController.show());
-        eventBus.on('finance:sync-rates', () => this.syncRates());
+        this._cleanups.push(
+            eventBus.on('finance:open_rate', () => RateController.show()),
+            eventBus.on('finance:sync-rates', () => this.syncRates())
+        );
 
         this._startBcvWindowWatcher();
         this.syncRates();
     },
 
     destroy() {
+        while (this._cleanups.length > 0) {
+            try { this._cleanups.pop()(); } catch { /* absorb */ }
+        }
         if (this._bcvWindowTimer) {
             clearInterval(this._bcvWindowTimer);
             this._bcvWindowTimer = null;

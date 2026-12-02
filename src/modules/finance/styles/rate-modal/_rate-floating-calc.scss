@@ -3,7 +3,8 @@
     right: 20px;
     bottom: 84px;
     z-index: 3200;
-    background: var(--surface-glass, rgba(255, 255, 255, 0.92));
+    transform: translate3d(var(--calc-dx, 0), var(--calc-dy, 0), 0);
+    background: var(--surface-glass, rgba(255, 255, 255, 0.94));
     backdrop-filter: blur(var(--blur-intensity, 12px));
     border: 1px solid var(--border-glass, rgba(148, 163, 184, 0.35));
     border-radius: 16px;
@@ -11,12 +12,12 @@
     color: var(--text-main);
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    padding: 0.85rem;
+    gap: 0.65rem;
+    padding: 0.9rem;
 
-    &[data-calc-size="compact"] { width: 250px; }
-    &[data-calc-size="medium"] { width: 320px; }
-    &[data-calc-size="large"] { width: min(92vw, 410px); }
+    &[data-calc-size="compact"] { width: 256px; }
+    &[data-calc-size="medium"] { width: 340px; }
+    &[data-calc-size="large"] { width: min(92vw, 430px); }
 
     &__header {
         display: flex;
@@ -24,15 +25,24 @@
         justify-content: space-between;
         gap: 0.5rem;
         cursor: grab;
+        user-select: none;
         padding-bottom: 0.45rem;
         border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+
+        &:active { cursor: grabbing; }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 0.45rem;
     }
 
     &__row {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.4rem 0.6rem;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.45rem 0.6rem;
         border-radius: 8px;
         background: var(--surface-solid, #fff);
         border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
@@ -43,6 +53,12 @@
 [data-buca-perf="L0"] .buca-floating-calc {
     backdrop-filter: none;
     background: var(--surface-solid, #fff);
+}
+
+.rate-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 0.75rem;
 }
 
 .rate-card-surface {

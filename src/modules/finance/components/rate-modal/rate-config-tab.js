@@ -1,5 +1,5 @@
 /**
- * @fileoverview rate-config-tab - Proveedores API (solo super_admin/admin) y anclaje de Telemetría en Workspace.
+ * @fileoverview rate-config-tab - Vistas separadas: Proveedores API (RBAC Admin) y Configuración de Finanzas.
  * @module modules/finance/components/rate-modal/rate-config-tab
  */
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
@@ -12,36 +12,14 @@ const PROVIDERS = [
     { id: 'dolarvzla', name: 'DolarVzla CDN/API', priority: 3, desc: 'Respaldo histórico e intervenciones BCV.' }
 ];
 
-export function renderRateConfigTab({ isAdmin, apiConfig = {}, workspaceAnchored = true }) {
-    const wsBtn = renderButton({
-        id: 'btn-toggle-ws-telemetry',
-        variant: workspaceAnchored ? 'primary' : 'outline',
-        size: 'xs',
-        pill: true,
-        iconLeft: workspaceAnchored ? 'bi-check-circle-fill' : 'bi-pin',
-        label: workspaceAnchored ? 'Visible en Workspace' : 'Anclar a Workspace'
-    });
-
-    const workspaceCard = `
-        <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <div>
-                <strong class="d-block small text-main">Telemetría en Workspace</strong>
-                <span class="x-small text-muted">Muestra la tarjeta real de tasa cambiaria y variación en el tablero principal.</span>
-            </div>
-            ${wsBtn}
-        </div>
-    `;
-
+export function renderRateProvidersTab({ isAdmin, apiConfig = {} }) {
     if (!isAdmin) {
         return `
-            <div class="d-flex flex-column gap-3">
-                ${workspaceCard}
-                <div class="rate-card-surface d-flex align-items-start gap-2">
-                    <i class="bi bi-shield-lock-fill text-warning fs-5 mt-1" aria-hidden="true"></i>
-                    <div>
-                        <strong class="d-block small text-main">Control de Proveedores API Restringido</strong>
-                        <span class="x-small text-muted">Por seguridad financiera, solo los roles <code>super_admin</code> y <code>admin</code> pueden gestionar claves, prioridades o activar proveedores externos.</span>
-                    </div>
+            <div class="rate-card-surface d-flex align-items-start gap-2">
+                <i class="bi bi-shield-lock-fill text-warning fs-5 mt-1" aria-hidden="true"></i>
+                <div>
+                    <strong class="d-block small text-main">Control de Proveedores API Restringido</strong>
+                    <span class="x-small text-muted">Solo <code>super_admin</code> y <code>admin</code> pueden gestionar proveedores externos, prioridades de failover o claves API.</span>
                 </div>
             </div>
         `;
@@ -55,14 +33,11 @@ export function renderRateConfigTab({ isAdmin, apiConfig = {}, workspaceAnchored
         placeholder: 'Bearer / X-API-Key...',
         className: 'mb-0'
     });
-
     const saveBtn = renderButton({ id: 'btn-save-api-config', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-check2', label: 'Guardar Config.' });
     const resetBtn = renderButton({ id: 'btn-reset-api-config', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-arrow-counterclockwise', label: 'Restablecer' });
 
     return `
         <div class="d-flex flex-column gap-3">
-            ${workspaceCard}
-
             <div class="rate-card-surface d-flex flex-column gap-2">
                 <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
                     <div>
@@ -90,4 +65,57 @@ export function renderRateConfigTab({ isAdmin, apiConfig = {}, workspaceAnchored
     `;
 }
 
-export default renderRateConfigTab;
+export function renderRateSettingsTab({ workspaceAnchored = true, bcvWatcher = true }) {
+    const wsBtn = renderButton({
+        id: 'btn-toggle-ws-telemetry',
+        variant: workspaceAnchored ? 'primary' : 'outline',
+        size: 'xs',
+        pill: true,
+        iconLeft: workspaceAnchored ? 'bi-check-circle-fill' : 'bi-pin',
+        label: workspaceAnchored ? 'Visible en Workspace' : 'Anclar a Workspace'
+    });
+
+    const watcherBtn = renderButton({
+        id: 'btn-toggle-bcv-watcher',
+        variant: bcvWatcher ? 'primary' : 'outline',
+        size: 'xs',
+        pill: true,
+        iconLeft: bcvWatcher ? 'bi-bell-fill' : 'bi-bell-slash',
+        label: bcvWatcher ? 'Activo (17:00–20:30)' : 'Desactivado'
+    });
+
+    return `
+        <div class="d-flex flex-column gap-3">
+            <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <strong class="d-block small text-main">Telemetría en Workspace</strong>
+                    <span class="x-small text-muted">Muestra la tarjeta real de tasa cambiaria y variación en el tablero principal.</span>
+                </div>
+                ${wsBtn}
+            </div>
+            <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <strong class="d-block small text-main">Notificación Automática Ventana BCV</strong>
+                    <span class="x-small text-muted">Verifica cambios entre 5:00 PM y 8:30 PM VET y notifica en Asesores.</span>
+                </div>
+                ${watcherBtn}
+            </div>
+        </div>
+    `;
+}
+
+export const renderRateWhatsNew = () => `
+    <div class="d-flex flex-column gap-2">
+        <div class="audit-log-card"><div><strong class="d-block small text-main">Calculadora Flotante Arrastrable (S/M/L)</strong><span class="x-small text-muted">Úsala sobre POS, Inventario o Finanzas con cierre automático al cerrar sesión.</span></div></div>
+        <div class="audit-log-card"><div><strong class="d-block small text-main">Historial Inteligente &amp; RBAC</strong><span class="x-small text-muted">Detecta fines de semana sin publicación BCV y restringe claves API a Admin/SuperAdmin.</span></div></div>
+    </div>
+`;
+
+export const renderRateDocs = () => `
+    <div class="d-flex flex-column gap-2">
+        <div class="audit-log-card"><div><strong class="d-block small text-main">Fórmula Anti-Depreciación</strong><span class="x-small text-muted">Tasa Protegida = USD BCV × (1 + Margen % / 100). Simula en vivo el impacto en productos de $100 USD.</span></div></div>
+        <div class="audit-log-card"><div><strong class="d-block small text-main">Modo Contingencia Seguro</strong><span class="x-small text-muted">Si fallan las APIs BCV, el sistema advierte al operador para usar tasa anterior o ingreso manual, evitando cobros erróneos.</span></div></div>
+    </div>
+`;
+
+export default { renderRateProvidersTab, renderRateSettingsTab, renderRateWhatsNew, renderRateDocs };
