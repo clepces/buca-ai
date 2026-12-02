@@ -40,6 +40,7 @@ const SIZE_CLASS = {
  * @param {string} [options.className='']
  * @param {boolean} [options.disabled=false]
  * @param {boolean} [options.pill=false]
+ * @param {{ text: string, tone?: 'primary'|'secondary'|'success'|'warning'|'danger'|'info' }|null} [options.cornerBadge=null]
  * @param {Object<string, string>} [options.attrs={}]
  * @returns {string}
  */
@@ -58,12 +59,14 @@ export function renderButton({
     className = '',
     disabled = false,
     pill = false,
+    cornerBadge = null,
     attrs = {}
 } = {}) {
     const safeType = ['button', 'submit', 'reset'].includes(type) ? type : 'button';
     const variantCls = VARIANT_CLASS[variant] || VARIANT_CLASS.primary;
     const sizeCls = SIZE_CLASS[size] || SIZE_CLASS.md;
     const iconOnly = !label && (iconLeft || iconRight);
+    const hasCornerBadge = Boolean(cornerBadge && cornerBadge.text);
 
     const classes = [
         'btn',
@@ -72,6 +75,7 @@ export function renderButton({
         sizeCls,
         pill ? 'rounded-pill' : '',
         iconOnly ? 'ui-btn--icon-only' : '',
+        hasCornerBadge ? 'ui-btn--has-badge' : '',
         className
     ].filter(Boolean).join(' ');
 
@@ -98,8 +102,10 @@ export function renderButton({
     const leftHtml = iconLeft ? `<i class="bi ${escapeHTML(iconLeft)} ui-btn__icon" aria-hidden="true"></i>` : '';
     const labelHtml = label ? `<span class="ui-btn__label">${escapeHTML(label)}</span>` : '';
     const rightHtml = iconRight ? `<i class="bi ${escapeHTML(iconRight)} ui-btn__icon ui-btn__icon--end" aria-hidden="true"></i>` : '';
+    const safeTone = ['primary', 'secondary', 'success', 'warning', 'danger', 'info'].includes(cornerBadge?.tone) ? cornerBadge.tone : 'warning';
+    const cornerHtml = hasCornerBadge ? `<span class="ui-btn__corner-badge ui-btn__corner-badge--${safeTone}">${escapeHTML(String(cornerBadge.text))}</span>` : '';
 
-    return `<button ${attrParts.join(' ')}>${leftHtml}${labelHtml}${rightHtml}</button>`;
+    return `<button ${attrParts.join(' ')}>${leftHtml}${labelHtml}${rightHtml}${cornerHtml}</button>`;
 }
 
 export default { renderButton };

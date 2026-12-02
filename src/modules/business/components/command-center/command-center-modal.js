@@ -22,6 +22,7 @@ export const BusinessCommandCenterModal = {
             query: '',
             filter: 'all',
             sortBy: 'recent',
+            flippedIds: new Set(),
             selectedId: sessionState.get()?.tenantId || null
         };
 
@@ -40,7 +41,7 @@ export const BusinessCommandCenterModal = {
             if (viewId === 'sync') { $mount(panel, renderSyncView({ items: state.items, activeTenantId })); return; }
             if (viewId === 'whats-new') { $mount(panel, renderCommandCenterInfoView(true)); return; }
             if (viewId === 'docs') { $mount(panel, renderCommandCenterInfoView(false)); return; }
-            $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, sortBy: state.sortBy, activeTenantId }));
+            $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, sortBy: state.sortBy, activeTenantId, flippedIds: state.flippedIds }));
         };
 
         const loadItems = async () => {
@@ -55,6 +56,10 @@ export const BusinessCommandCenterModal = {
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
             const csv = [cols.join(','), ...state.items.map((b) => cols.map((c) => esc(b[c])).join(','))].join('\n');
             downloadBlob(`buca-unidades-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+        };
+
+        const exportJson = () => {
+            downloadBlob(`buca-unidades-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state.items, null, 2), 'application/json;charset=utf-8;');
         };
 
         const searchHtml = renderField({ id: 'cc-search-input', type: 'search', placeholder: 'Buscar por nombre, RIF, rubro o ciudad...', icon: 'bi-search', kbd: '/', className: 'mb-0' });
@@ -147,8 +152,32 @@ export const BusinessCommandCenterModal = {
                         return;
                     }
                     if (e.target.closest('#cc-btn-export')) {
-                        exportCsv();
-                        ctx.notifyHeader('success', 'CSV de unidades exportado.', 1800);
+                        DrilldownMenu.open({
+                            triggerEl: e.target.closest('#cc-btn-export'),
+                            title: 'Exportar Unidades',
+                            items: [
+                                { id: 'csv', label: 'Exportar CSV (.csv)', icon: 'bi-filetype-csv' },
+                                { id: 'json', label: 'Exportar JSON (.json)', icon: 'bi-filetype-json' },
+                                { id: 'copy', label: 'Copiar Resumen', icon: 'bi-clipboard-check' }
+                            ],
+                            onSelect: async (it) => {
+                                if (it.id === 'csv') { exportCsv(); ctx.notifyHeader('success', 'CSV de unidades exportado.', 1800); }
+                                else if (it.id === 'json') { exportJson(); ctx.notifyHeader('success', 'JSON de unidades exportado.', 1800); }
+                                else if (it.id === 'copy' && navigator.clipboard?.writeText) {
+                                    const txt = state.items.map((b) => `${b.commercial_name || b.name} (${b.rif || 'Sin RIF'}) [${b.status || 'active'}]`).join('\n');
+                                    await navigator.clipboard.writeText(txt || 'Sin unidades');
+                                    ctx.notifyHeader('success', 'Resumen copiado al portapapeles.', 1800);
+                                }
+                            }
+                        });
+                        return;
+                    }
+                    const flipEl = e.target.closest('[data-cc-flip]');
+                    if (flipEl) {
+                        const fid = flipEl.dataset.ccFlip;
+                        if (state.flippedIds.has(fid)) state.flippedIds.delete(fid);
+                        else state.flippedIds.add(fid);
+                        renderPanel(ctx.contentEl, 'units');
                         return;
                     }
                     const copyEl = e.target.closest('[data-cc-copy]');

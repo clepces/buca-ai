@@ -6,8 +6,8 @@ import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 
 export function renderTeamView({ items, role = 'user' }) {
-    const inviteBtn = renderButton({ variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-person-plus', label: 'Invitar Colaborador (Pronto)', disabled: true, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Gestión de invitaciones a public.staff en desarrollo' } });
-    const aiRolesBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Sugerir Permisos IA', disabled: true, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Asistente IA de roles y sucursales en desarrollo' } });
+    const inviteBtn = renderButton({ variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-person-plus', label: 'Invitar Colaborador', disabled: true, cornerBadge: { text: 'PRONTO', tone: 'warning' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Gestión de invitaciones a public.staff en desarrollo' } });
+    const aiRolesBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Sugerir Permisos IA', disabled: true, cornerBadge: { text: 'IA', tone: 'info' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Asistente IA de roles y sucursales en desarrollo' } });
 
     return `
         <div class="command-center-container">
@@ -45,8 +45,8 @@ export function renderTeamView({ items, role = 'user' }) {
 
 export function renderSyncView({ items, activeTenantId }) {
     const syncBtn = renderButton({ id: 'cc-btn-refresh-sync', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-arrow-repeat', label: 'Sincronizar Ahora', attrs: { 'data-cc-action': 'refresh', 'data-tooltip': 'Recargar unidades desde Supabase (R)' } });
-    const backupBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-cloud-arrow-down', label: 'Respaldo Snapshot (Pronto)', disabled: true, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Exportación cifrada de configuración multi-tenant en desarrollo' } });
-    const aiDiagBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Diagnóstico IA', disabled: true, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Análisis automático de latencia y anomalías en desarrollo' } });
+    const backupBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-cloud-arrow-down', label: 'Respaldo Snapshot', disabled: true, cornerBadge: { text: 'PRONTO', tone: 'warning' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Exportación cifrada de configuración multi-tenant en desarrollo' } });
+    const aiDiagBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Diagnóstico IA', disabled: true, cornerBadge: { text: 'IA', tone: 'info' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Análisis automático de latencia y anomalías en desarrollo' } });
 
     return `
         <div class="command-center-container">
