@@ -1,148 +1,121 @@
 /**
- * @fileoverview rate-overview-tab - Pestaña 1: Resumen de Divisas (USD, EUR, USDT) y Tasa Operativa
+ * @fileoverview rate-overview-tab - Telemetría cambiaria en vivo, protección anti-depreciación y anclaje ERP.
  * @module modules/finance/components/rate-modal/rate-overview-tab
  */
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
+import { escapeHTML } from '@/shared/utils/security.js';
 
 export function renderRateOverviewTab({
     usdVal,
     eurVal,
-    usdVar,
-    eurVar,
-    usdVarNum,
-    eurVarNum,
-    bcvDate,
-    bcvData,
+    usdtAvg,
     usdtBuy,
     usdtSell,
-    usdtAvg,
-    formatMoney,
-    lastUpdate
+    gapPct,
+    protectionPct,
+    protectedRate,
+    currentRate,
+    isFallback,
+    providerName,
+    formatMoney
 }) {
+    const staleBanner = isFallback ? `
+        <div class="alert alert-warning d-flex align-items-start gap-2 mb-3 py-2 px-3 rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+            <div class="x-small">
+                <strong>Modo Contingencia (Tasa Anterior):</strong> Sin conexión con proveedores BCV en vivo. Verifica o ingresa manualmente la tasa oficial antes de valorar inventario o cobrar en caja.
+            </div>
+        </div>
+    ` : '';
+
+    const anchorUsdBtn = renderButton({ id: 'btn-anchor-usd', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-pin-angle', label: 'Usar USD BCV' });
+    const anchorEurBtn = renderButton({ id: 'btn-anchor-eur', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-pin-angle', label: 'Usar EUR BCV' });
+    const anchorProtBtn = renderButton({ id: 'btn-anchor-protected', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-shield-check', label: 'Aplicar Protegida' });
+
+    const manualField = renderField({
+        id: 'manual-rate-input',
+        type: 'number',
+        label: 'Tasa Operativa ERP (Bs. / USD)',
+        value: String(currentRate || usdVal || ''),
+        placeholder: 'Ej. 930.00',
+        hint: 'Valor global aplicado a cálculos de tu unidad comercial.',
+        className: 'mb-0'
+    });
+
+    const bufferField = renderField({
+        id: 'rate-protection-pct',
+        type: 'number',
+        label: 'Margen Anti-Depreciación (%)',
+        value: String(protectionPct),
+        placeholder: '0.00',
+        hint: `Fórmula: ${formatMoney(usdVal)} × (1 + ${Number(protectionPct).toFixed(2)}%) = Bs. ${formatMoney(protectedRate)}`,
+        className: 'mb-0'
+    });
+
     return `
-        <div class="rate-tab-content active" id="tab-rate-overview">
-            <div class="currency-cards-grid mb-3">
-                <div class="currency-card-hero card--usd">
-                    <div class="card-currency-header">
-                        <div class="currency-title">
-                            <span class="flag-icon"><i class="bi bi-currency-dollar text-success"></i></span>
-                            <span>USD BCV (Dólar)</span>
+        <div class="d-flex flex-column gap-3">
+            ${staleBanner}
+
+            <div class="row g-2">
+                <div class="col-12 col-md-4">
+                    <div class="rate-card-surface h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="x-small fw-bold text-muted text-uppercase">USD BCV Oficial</span>
+                            <span class="badge bg-success-subtle text-success rounded-pill x-small">${escapeHTML(providerName || 'BCV')}</span>
                         </div>
-                        <div class="info-popover-trigger">
-                            ?
-                            <div class="info-popover-tooltip">
-                                <strong>Dólar BCV Oficial</strong><br>
-                                Cotización oficial publicada por el Banco Central de Venezuela.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="rate-value-large">
-                        Bs. ${formatMoney(usdVal)}
-                    </div>
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="badge ${usdVarNum >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} rounded-pill x-small fw-bold">
-                            <i class="bi bi-caret-${usdVarNum >= 0 ? 'up' : 'down'}-fill"></i> ${usdVarNum >= 0 ? '+' : ''}${usdVar}%
-                        </span>
-                        <span class="text-muted rate-micro-date"><i class="bi bi-calendar3 me-1"></i>${bcvDate}</span>
-                    </div>
-                    <div class="card-meta-row">
-                        <span>Anterior: Bs. ${formatMoney(bcvData?.previous?.usd || (usdVal * 0.994))}</span>
-                        <button class="btn btn-link btn-sm p-0 x-small text-primary text-decoration-none fw-bold" id="btn-anchor-usd">
-                            <i class="bi bi-pin-angle-fill me-1"></i>Anclar ERP
-                        </button>
+                        <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(usdVal)}</div>
+                        <div class="mt-2">${anchorUsdBtn}</div>
                     </div>
                 </div>
-
-                <div class="currency-card-hero card--eur">
-                    <div class="card-currency-header">
-                        <div class="currency-title">
-                            <span class="flag-icon"><i class="bi bi-currency-euro text-purple"></i></span>
-                            <span>EUR BCV (Euro)</span>
+                <div class="col-12 col-md-4">
+                    <div class="rate-card-surface h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="x-small fw-bold text-muted text-uppercase">EUR BCV Oficial</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill x-small">EUR</span>
                         </div>
-                        <div class="info-popover-trigger">
-                            ?
-                            <div class="info-popover-tooltip">
-                                <strong>Euro BCV Oficial</strong><br>
-                                Cotización del Euro para transacciones comerciales e importaciones.
-                            </div>
+                        <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(eurVal)}</div>
+                        <div class="mt-2">${anchorEurBtn}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="rate-card-surface h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="x-small fw-bold text-muted text-uppercase">USDT Binance P2P</span>
+                            <span class="badge bg-warning-subtle text-warning rounded-pill x-small">Brecha ${gapPct > 0 ? '+' : ''}${gapPct}%</span>
                         </div>
-                    </div>
-                    <div class="rate-value-large">
-                        Bs. ${formatMoney(eurVal)}
-                    </div>
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="badge ${eurVarNum >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} rounded-pill x-small fw-bold">
-                            <i class="bi bi-caret-${eurVarNum >= 0 ? 'up' : 'down'}-fill"></i> ${eurVarNum >= 0 ? '+' : ''}${eurVar}%
-                        </span>
-                        <span class="text-muted rate-micro-date"><i class="bi bi-calendar3 me-1"></i>${bcvDate}</span>
-                    </div>
-                    <div class="card-meta-row">
-                        <span>Anterior: Bs. ${formatMoney(bcvData?.previous?.eur || (eurVal * 0.998))}</span>
-                        <button class="btn btn-link btn-sm p-0 x-small text-primary text-decoration-none fw-bold" id="btn-anchor-eur">
-                            <i class="bi bi-pin-angle-fill me-1"></i>Anclar ERP
-                        </button>
+                        <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(usdtAvg)}</div>
+                        <div class="x-small text-muted mt-1">Compra: ${formatMoney(usdtBuy)} · Venta: ${formatMoney(usdtSell)}</div>
                     </div>
                 </div>
             </div>
 
-            <div class="modal-setting-card mb-3 p-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="card-title-group mb-0">
-                        <i class="bi bi-currency-bitcoin text-warning fs-5"></i>
-                        <div>
-                            <h5 class="mb-0">USDT Binance P2P</h5>
-                            <span class="text-muted rate-micro-date">Mercado Digital & Criptoactivo Anclado</span>
-                        </div>
+            <div class="rate-card-surface">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
+                    <div>
+                        <h3 class="h6 mb-0 fw-bold text-main">Protección Anti-Depreciación &amp; Tasa ERP</h3>
+                        <span class="x-small text-muted">Cálculo transparente verificable manualmente para resguardar márgenes ante brecha cambiaria</span>
                     </div>
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill x-small">
-                        <i class="bi bi-key-fill me-1"></i>API Autenticada
-                    </span>
+                    ${anchorProtBtn}
                 </div>
-
-                <div class="row g-2 text-center my-2">
-                    <div class="col-4">
-                        <div class="p-2 rounded-3 bg-light border">
-                            <span class="text-muted d-block rate-p2p-label">COMPRA P2P</span>
-                            <strong class="text-success rate-p2p-value">Bs. ${formatMoney(usdtBuy)}</strong>
-                        </div>
-                    </div>
-                    <div class="col-4">
-                        <div class="p-2 rounded-3 bg-light border">
-                            <span class="text-muted d-block rate-p2p-label">VENTA P2P</span>
-                            <strong class="text-danger rate-p2p-value">Bs. ${formatMoney(usdtSell)}</strong>
-                        </div>
-                    </div>
-                    <div class="col-4">
-                        <div class="p-2 rounded-3 bg-primary-subtle border border-primary-subtle">
-                            <span class="text-primary d-block fw-bold rate-p2p-label">PROMEDIO</span>
-                            <strong class="text-primary rate-p2p-value">Bs. ${formatMoney(usdtAvg)}</strong>
-                        </div>
-                    </div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">${bufferField}</div>
+                    <div class="col-12 col-md-6">${manualField}</div>
                 </div>
             </div>
 
-            <div class="modal-setting-card p-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="card-title-group mb-0">
-                        <i class="bi bi-sliders text-primary"></i>
-                        <h5>Tasa de Referencia Operativa (ERP)</h5>
+            <div class="rate-card-surface rate-dev-card d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-stars text-primary fs-5" aria-hidden="true"></i>
+                    <div>
+                        <strong class="d-block small text-main">Proyección IA de Brecha Cambiaria</strong>
+                        <span class="x-small text-muted">Sugerencia automática de cobertura basada en volatilidad de los últimos 30 días.</span>
                     </div>
                 </div>
-                <div class="glass-input-premium mb-2">
-                    <div class="input-icon-group">
-                        <i class="bi bi-currency-dollar symbol-usd"></i>
-                        <i class="bi bi-arrow-left-right divider"></i>
-                        <i class="bi bi-currency-exchange symbol-bs"></i>
-                    </div>
-                    <input type="number" step="any" id="manual-rate-input" class="premium-input-field" value="${usdVal}" placeholder="0.00">
-                    <button type="button" class="btn-sync-api" id="btn-sync-api" title="Consultar API">
-                        <i class="bi bi-cloud-arrow-down-fill"></i>
-                    </button>
-                </div>
-                <div class="d-flex align-items-center justify-content-between text-muted rate-micro-date">
-                    <span><i class="bi bi-clock-history me-1"></i>Sincronizado: ${lastUpdate}</span>
-                    <div id="sync-spinner" class="spinner-border spinner-border-sm text-primary d-none" role="status"></div>
-                </div>
+                <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2 py-1 x-small flex-shrink-0">EN DESARROLLO</span>
             </div>
         </div>
     `;
 }
+
+export default renderRateOverviewTab;

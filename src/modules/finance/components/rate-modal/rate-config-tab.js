@@ -1,31 +1,93 @@
 /**
- * @fileoverview rate-config-tab - Pestaña 5: Configuración de Clave API y Parámetros
+ * @fileoverview rate-config-tab - Proveedores API (solo super_admin/admin) y anclaje de Telemetría en Workspace.
  * @module modules/finance/components/rate-modal/rate-config-tab
  */
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
+import { escapeHTML } from '@/shared/utils/security.js';
 
-export function renderRateConfigTab(apiConfig) {
+const PROVIDERS = [
+    { id: 'dolarapi', name: 'DolarApi VE', priority: 1, desc: 'Proveedor primario público BCV / Paralelo.' },
+    { id: 'montosve', name: 'MontosVE API', priority: 2, desc: 'Proveedor secundario autenticado.' },
+    { id: 'dolarvzla', name: 'DolarVzla CDN/API', priority: 3, desc: 'Respaldo histórico e intervenciones BCV.' }
+];
+
+export function renderRateConfigTab({ isAdmin, apiConfig = {}, workspaceAnchored = true }) {
+    const wsBtn = renderButton({
+        id: 'btn-toggle-ws-telemetry',
+        variant: workspaceAnchored ? 'primary' : 'outline',
+        size: 'xs',
+        pill: true,
+        iconLeft: workspaceAnchored ? 'bi-check-circle-fill' : 'bi-pin',
+        label: workspaceAnchored ? 'Visible en Workspace' : 'Anclar a Workspace'
+    });
+
+    const workspaceCard = `
+        <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <strong class="d-block small text-main">Telemetría en Workspace</strong>
+                <span class="x-small text-muted">Muestra la tarjeta real de tasa cambiaria y variación en el tablero principal.</span>
+            </div>
+            ${wsBtn}
+        </div>
+    `;
+
+    if (!isAdmin) {
+        return `
+            <div class="d-flex flex-column gap-3">
+                ${workspaceCard}
+                <div class="rate-card-surface d-flex align-items-start gap-2">
+                    <i class="bi bi-shield-lock-fill text-warning fs-5 mt-1" aria-hidden="true"></i>
+                    <div>
+                        <strong class="d-block small text-main">Control de Proveedores API Restringido</strong>
+                        <span class="x-small text-muted">Por seguridad financiera, solo los roles <code>super_admin</code> y <code>admin</code> pueden gestionar claves, prioridades o activar proveedores externos.</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    const keyField = renderField({
+        id: 'api-key-input',
+        type: 'password',
+        label: 'API Key Proveedor Secundario',
+        value: apiConfig.apiKey || '',
+        placeholder: 'Bearer / X-API-Key...',
+        className: 'mb-0'
+    });
+
+    const saveBtn = renderButton({ id: 'btn-save-api-config', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-check2', label: 'Guardar Config.' });
+    const resetBtn = renderButton({ id: 'btn-reset-api-config', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-arrow-counterclockwise', label: 'Restablecer' });
+
     return `
-        <div class="rate-tab-content" id="tab-rate-api-config">
-            <div class="modal-setting-card mb-3 p-3">
-                <form id="api-config-form" onsubmit="return false;">
-                    <div class="mb-3">
-                        <label for="cfg-api-key" class="form-label x-small fw-bold text-muted text-uppercase">Clave API</label>
-                        <div class="input-group">
-                            <input type="${apiConfig?.showKey ? 'text' : 'password'}" id="cfg-api-key" class="form-control glass-input font-monospace small" value="${apiConfig?.apiKey || ''}">
-                            <button type="button" class="btn btn-outline-secondary" id="btn-toggle-api-key-vis">
-                                <i class="bi ${apiConfig?.showKey ? 'bi-eye-slash-fill' : 'bi-eye-fill'}"></i>
-                            </button>
-                        </div>
+        <div class="d-flex flex-column gap-3">
+            ${workspaceCard}
+
+            <div class="rate-card-surface d-flex flex-column gap-2">
+                <div class="d-flex align-items-center justify-content-between pb-2 border-bottom">
+                    <div>
+                        <h3 class="h6 mb-0 fw-bold text-main">Orquestación de Proveedores &amp; Failover</h3>
+                        <span class="x-small text-muted">Rotación automática por prioridad ante caída o latencia alta</span>
                     </div>
-                    <div class="d-flex align-items-center justify-content-between pt-2 border-top flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="btn-reset-api-cfg">Restablecer</button>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="btn-test-api-conn">Probar</button>
-                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" id="btn-save-api-cfg">Guardar</button>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill x-small">ADMIN ONLY</span>
+                </div>
+                ${PROVIDERS.map((p) => `
+                    <div class="audit-log-card">
+                        <div>
+                            <strong class="d-block small text-main">${escapeHTML(p.name)} <span class="badge bg-primary-subtle text-primary rounded-pill x-small">P${p.priority}</span></strong>
+                            <span class="x-small text-muted">${escapeHTML(p.desc)}</span>
                         </div>
+                        <span class="badge bg-success-subtle text-success rounded-pill x-small">ACTIVO</span>
                     </div>
-                </form>
+                `).join('')}
+            </div>
+
+            <div class="rate-card-surface d-flex flex-column gap-3">
+                ${keyField}
+                <div class="d-flex justify-content-end gap-2">${resetBtn}${saveBtn}</div>
             </div>
         </div>
     `;
 }
+
+export default renderRateConfigTab;

@@ -1,112 +1,118 @@
 /**
- * @fileoverview rate-tables-tab - Pestañas 3 y 4: Tablas de Intervenciones Cambiarias e Historial de Tasas
+ * @fileoverview rate-tables-tab - Intervenciones Cambiarias (7 días + filtro) e Historial 7 días con Var % real.
  * @module modules/finance/components/rate-modal/rate-tables-tab
  */
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
+import { escapeHTML } from '@/shared/utils/security.js';
 
 export function renderRateInterventionsTab({
-    lastIntervention,
-    paginatedInterventions,
-    interventionsSafePage,
-    interventionsTotalPages,
+    lastIntervention = {},
+    interventionsList = [],
+    filterDate = '',
     usdVal,
     formatMoney
 }) {
+    const filtered = filterDate
+        ? interventionsList.filter((i) => String(i.date || '').includes(filterDate))
+        : interventionsList.slice(0, 7);
+
+    const dateField = renderField({
+        id: 'rate-intervention-date',
+        type: 'date',
+        value: filterDate,
+        placeholder: 'Filtrar fecha',
+        className: 'mb-0'
+    });
+
     return `
-        <div class="rate-tab-content" id="tab-rate-interventions">
-            <div class="modal-setting-card mb-3 p-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <div class="card-title-group mb-0">
-                        <i class="bi bi-bank2 text-primary fs-5"></i>
-                        <div>
-                            <h5 class="mb-0">Última Intervención Cambiaria BCV</h5>
-                        </div>
-                    </div>
-                </div>
-                <div class="p-3 rounded-3 bg-primary-subtle border border-primary-subtle d-flex align-items-center justify-content-between">
+        <div class="d-flex flex-column gap-3">
+            <div class="rate-card-surface">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
                     <div>
-                        <span class="badge bg-primary rounded-pill mb-1">${lastIntervention.id || 'BCV INT'}</span>
-                        <div class="fw-bold text-main intervention-val-hero">${lastIntervention.usdAmount || 'Divisas Inyectadas'}</div>
-                        <span class="text-muted rate-micro-date"><i class="bi bi-calendar-event me-1"></i>Fecha: ${lastIntervention.date}</span>
+                        <h3 class="h6 mb-0 fw-bold text-main">Última Intervención Cambiaria BCV</h3>
+                        <span class="x-small text-muted">Inyección oficial reportada por mesa de cambio</span>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 x-small">${escapeHTML(lastIntervention.id || 'BCV INT')}</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <div class="fw-bold text-main">${escapeHTML(lastIntervention.usdAmount || 'Divisas Inyectadas')}</div>
+                        <span class="x-small text-muted"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>${escapeHTML(lastIntervention.date || 'Reciente')}</span>
                     </div>
                     <div class="text-end">
-                        <span class="text-muted d-block rate-p2p-label">TASA DE COLOCACIÓN</span>
-                        <strong class="text-primary fs-5">Bs. ${formatMoney(lastIntervention.rate || usdVal)}</strong>
+                        <span class="x-small text-muted d-block">TASA DE COLOCACIÓN</span>
+                        <strong class="fs-5 text-primary font-monospace">Bs. ${formatMoney(lastIntervention.rate || usdVal)}</strong>
                     </div>
                 </div>
             </div>
 
-            <div class="modal-setting-card p-3">
-                <div class="glass-history-table">
-                    <div class="history-table-row header">
-                        <div class="h-col">ID / Código</div>
-                        <div class="h-col">Fecha</div>
-                        <div class="h-col">Monto Inyectado</div>
-                        <div class="h-col text-end">Tasa BCV</div>
+            <div class="rate-card-surface">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                    <div>
+                        <strong class="small text-main d-block">Últimos 7 días${filterDate ? ` (Filtro: ${escapeHTML(filterDate)})` : ''}</strong>
+                        <span class="x-small text-muted">Usa el selector de fecha para consultar jornadas anteriores</span>
                     </div>
-                    ${paginatedInterventions.map(item => `
-                        <div class="history-table-row">
-                            <div class="h-col fw-bold text-primary">${item.id || 'BCV'}</div>
-                            <div class="h-col text-muted">${item.date}</div>
-                            <div class="h-col font-monospace fw-semibold">${item.usdAmount || 'Inyección'}</div>
-                            <div class="h-col text-end fw-bold">Bs. ${formatMoney(item.rate)}</div>
-                        </div>
-                    `).join('')}
+                    <div>${dateField}</div>
                 </div>
-
-                <div class="d-flex align-items-center justify-content-between mt-3 px-1">
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 btn-interventions-prev" ${interventionsSafePage <= 1 ? 'disabled' : ''}>
-                        <i class="bi bi-chevron-left me-1"></i> Anterior
-                    </button>
-                    <span class="small text-muted fw-bold">Página <span class="text-primary">${interventionsSafePage}</span> de ${interventionsTotalPages}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 btn-interventions-next" ${interventionsSafePage >= interventionsTotalPages ? 'disabled' : ''}>
-                        Siguiente <i class="bi bi-chevron-right ms-1"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-export function renderRateHistoryTab({
-    paginatedHistory,
-    historySafePage,
-    historyTotalPages,
-    usdVal,
-    formatMoney
-}) {
-    return `
-        <div class="rate-tab-content" id="tab-rate-history">
-            <div class="modal-setting-card p-3">
-                <div class="glass-history-table">
-                    <div class="history-table-row header">
-                        <div class="h-col">Fecha</div>
-                        <div class="h-col">Dólar (USD)</div>
-                        <div class="h-col">Euro (EUR)</div>
-                        <div class="h-col text-end">Var. %</div>
-                    </div>
-                    ${paginatedHistory.map(item => `
-                        <div class="history-table-row">
-                            <div class="h-col fw-semibold">${item.date}</div>
-                            <div class="h-col font-monospace fw-bold text-success">Bs. ${item.usd ? formatMoney(item.usd) : formatMoney(item.rate)}</div>
-                            <div class="h-col font-monospace fw-bold text-purple">Bs. ${item.eur ? formatMoney(item.eur) : formatMoney((Number(item.rate) || usdVal) * 1.114)}</div>
-                            <div class="h-col text-end ${item.calculatedVariation >= 0 ? 'text-success' : 'text-danger'} fw-bold">
-                                ${item.calculatedVariation >= 0 ? '+' : ''}${item.calculatedVariation}% 
-                                <i class="bi bi-caret-${item.calculatedVariation >= 0 ? 'up' : 'down'}-fill"></i>
+                <div class="d-flex flex-column gap-2">
+                    ${filtered.length === 0 ? '<div class="x-small text-muted text-center py-3">Sin intervenciones registradas para esa fecha.</div>' : filtered.map((item) => `
+                        <div class="audit-log-card">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill x-small font-monospace">${escapeHTML(item.id || 'BCV')}</span>
+                                <span class="x-small text-muted">${escapeHTML(item.date || '')}</span>
                             </div>
+                            <span class="x-small text-main fw-semibold">${escapeHTML(item.usdAmount || 'Inyección')}</span>
+                            <strong class="small text-main font-monospace">Bs. ${formatMoney(item.rate)}</strong>
                         </div>
                     `).join('')}
-                </div>
-
-                <div class="d-flex align-items-center justify-content-between mt-3 px-1">
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 btn-history-prev" ${historySafePage <= 1 ? 'disabled' : ''}>
-                        <i class="bi bi-chevron-left me-1"></i> Anterior
-                    </button>
-                    <span class="small text-muted fw-bold">Página <span class="text-primary">${historySafePage}</span> de ${historyTotalPages}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 btn-history-next" ${historySafePage >= historyTotalPages ? 'disabled' : ''}>
-                        Siguiente <i class="bi bi-chevron-right ms-1"></i>
-                    </button>
                 </div>
             </div>
         </div>
     `;
 }
+
+export function renderRateHistoryTab({ history = [], formatMoney }) {
+    const recent = history.slice(0, 7);
+    const rates = recent.map((r) => Number(r.usd) || 0).filter((n) => n > 0);
+    const minRate = rates.length ? Math.min(...rates) : 0;
+    const maxRate = rates.length ? Math.max(...rates) : 0;
+    const weekVar = rates.length >= 2 && rates[rates.length - 1] > 0
+        ? (((rates[0] - rates[rates.length - 1]) / rates[rates.length - 1]) * 100)
+        : 0;
+
+    return `
+        <div class="d-flex flex-column gap-3">
+            <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                    <h3 class="h6 mb-0 fw-bold text-main">Historial BCV (Últimos 7 días)</h3>
+                    <span class="x-small text-muted">Mín: Bs. ${formatMoney(minRate)} · Máx: Bs. ${formatMoney(maxRate)}</span>
+                </div>
+                <span class="badge ${weekVar >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} border rounded-pill px-2 py-1 x-small font-monospace">
+                    7d: ${weekVar >= 0 ? '+' : ''}${weekVar.toFixed(2)}%
+                </span>
+            </div>
+
+            <div class="rate-card-surface">
+                <div class="d-flex flex-column gap-2">
+                    ${recent.length === 0 ? '<div class="x-small text-muted text-center py-3">Sin historial disponible.</div>' : recent.map((item, idx) => {
+                        const prev = recent[idx + 1];
+                        const computedVar = (item.variation && Number(item.variation) !== 0)
+                            ? Number(item.variation)
+                            : (prev && Number(prev.usd) > 0 ? (((Number(item.usd) - Number(prev.usd)) / Number(prev.usd)) * 100) : 0);
+                        const varStr = `${computedVar >= 0 ? '+' : ''}${computedVar.toFixed(2)}%`;
+                        return `
+                            <div class="audit-log-card">
+                                <span class="x-small text-muted font-monospace">${escapeHTML(item.date || '')}</span>
+                                <span class="small fw-bold text-main font-monospace">USD: Bs. ${formatMoney(item.usd)}</span>
+                                <span class="x-small text-muted font-monospace">EUR: Bs. ${formatMoney(item.eur)}</span>
+                                <span class="badge ${computedVar >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} rounded-pill x-small font-monospace">${varStr}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+export default { renderRateInterventionsTab, renderRateHistoryTab };

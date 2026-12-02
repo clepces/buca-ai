@@ -11,21 +11,57 @@ import { ForexManager } from '@/core/services/forex/forex-manager.js';
 import { sessionState } from '@/core/state/session.js';
 import { Logger } from '@/shared/utils/logger.js';
 
+const LAST_LIVE_RATE_KEY = 'buca_last_live_rate_v1';
+
+function readCachedLiveRate() {
+    try {
+        if (typeof localStorage === 'undefined') return null;
+        const raw = localStorage.getItem(LAST_LIVE_RATE_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+}
+
+function saveCachedLiveRate(entry) {
+    try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(LAST_LIVE_RATE_KEY, JSON.stringify(entry));
+    } catch { /* absorb */ }
+}
+
 export const FinanceModule = {
     isInitialized: false,
     _syncPromise: null,
+    _bcvWindowTimer: null,
+    _lastBcvAlertRate: null,
 
     async init() {
         if (this.isInitialized) return;
         this.isInitialized = true;
         Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: 'Módulo de finanzas inicializado.' });
 
-        // Suscribir eventos del Bus para desacoplamiento total
         eventBus.on('finance:open_rate', () => RateController.show());
         eventBus.on('finance:sync-rates', () => this.syncRates());
 
-        // Disparar sincronización inicial de tasas de forma asíncrona no bloqueante
+        this._startBcvWindowWatcher();
         this.syncRates();
+    },
+
+    destroy() {
+        if (this._bcvWindowTimer) {
+            clearInterval(this._bcvWindowTimer);
+            this._bcvWindowTimer = null;
+        }
+        this.isInitialized = false;
+    },
+
+    _startBcvWindowWatcher() {
+        if (this._bcvWindowTimer || typeof setInterval === 'undefined') return;
+        this._bcvWindowTimer = setInterval(() => {
+            const h = new Date().getHours();
+            if (h >= 17 && h <= 20) {
+                ForexManager.clearCache();
+                this.syncRates();
+            }
+        }, 10 * 60 * 1000);
     },
 
     async syncRates() {
@@ -39,44 +75,73 @@ export const FinanceModule = {
     async _performSync() {
         try {
             const tenantId = sessionState.get().tenantId;
-            // Solo si hay una unidad comercial seleccionada con anclaje manual explícito
             if (tenantId && tenantId !== 'default') {
                 const anchoredData = await FinanceRepository.getTenantRate(tenantId);
                 if (anchoredData?.rate) {
                     Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: `Usando tasa anclada de unidad comercial: Bs. ${anchoredData.rate}` });
-                    eventBus.emit('finance:rate_updated', { 
-                        rate: anchoredData.rate, 
-                        isAnchored: true, 
-                        date: anchoredData.created_at || new Date().toISOString() 
+                    eventBus.emit('finance:rate_updated', {
+                        rate: anchoredData.rate,
+                        isAnchored: true,
+                        date: anchoredData.updated_at || anchoredData.created_at || new Date().toISOString()
                     });
                     return;
                 }
             }
 
-            // Consultar siempre la tasa oficial en vivo de los adaptadores
+            const prevCached = readCachedLiveRate();
             const data = await ForexManager.getBCVCurrent();
-            if (data?.current?.usd) {
-                Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: `Tasa oficial en vivo obtenida: Bs. ${data.current.usd} (${data.date || 'Hoy'})` });
-                eventBus.emit('finance:rate_updated', { 
-                    rate: data.current.usd, 
+            const isOfflineFallback = !data?.current?.usd || data?._provider === 'offline-fallback';
+
+            if (!isOfflineFallback) {
+                const liveRate = Number(data.current.usd);
+                const rateChanged = prevCached?.rate && Number(prevCached.rate) !== liveRate;
+                saveCachedLiveRate({ rate: liveRate, eur: data.current.eur, date: data.date || new Date().toISOString(), provider: data._provider });
+
+                Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: `Tasa oficial en vivo obtenida (${data._provider}): Bs. ${liveRate}` });
+                eventBus.emit('finance:rate_updated', {
+                    rate: liveRate,
                     eur: data.current.eur,
-                    isAnchored: false, 
-                    date: data.date || new Date().toISOString() 
+                    provider: data._provider,
+                    isAnchored: false,
+                    isStale: false,
+                    date: data.date || new Date().toISOString()
+                });
+
+                if (rateChanged && this._lastBcvAlertRate !== liveRate) {
+                    this._lastBcvAlertRate = liveRate;
+                    eventBus.emit('advisors:push', {
+                        title: 'Tasa BCV actualizada automáticamente',
+                        message: `Nuevo valor oficial detectado: Bs. ${liveRate.toFixed(2)} / USD (antes Bs. ${Number(prevCached.rate).toFixed(2)}).`,
+                        type: 'info'
+                    });
+                }
+                return;
+            }
+
+            const dbSnapshot = await FinanceRepository.getTenantRate('default');
+            const fallbackRate = dbSnapshot?.rate || prevCached?.rate || null;
+            if (fallbackRate) {
+                Logger.warn({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: `Modo contingencia: usando última tasa real registrada (Bs. ${fallbackRate}).` });
+                eventBus.emit('finance:rate_updated', {
+                    rate: fallbackRate,
+                    isAnchored: Boolean(dbSnapshot?.rate),
+                    isFallback: true,
+                    isStale: true,
+                    date: dbSnapshot?.updated_at || prevCached?.date || null
+                });
+                eventBus.emit('advisors:push', {
+                    title: 'Tasa en modo contingencia (Anterior)',
+                    message: `Sin conexión con proveedores BCV. Operando con última tasa registrada (Bs. ${fallbackRate}). Refresca o ingresa tasa manual.`,
+                    type: 'warning'
                 });
                 return;
             }
 
-            // Fallback: Si no hay internet o falló el feed, consultar último snapshot histórico
-            const fallbackSnapshot = await FinanceRepository.getTenantRate('default');
-            if (fallbackSnapshot?.rate) {
-                Logger.warn({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: `Modo contingencia: usando última tasa registrada (Bs. ${fallbackSnapshot.rate}).` });
-                eventBus.emit('finance:rate_updated', { 
-                    rate: fallbackSnapshot.rate, 
-                    isAnchored: true, 
-                    isFallback: true,
-                    date: fallbackSnapshot.created_at 
-                });
-            }
+            eventBus.emit('advisors:push', {
+                title: 'Sin tasa cambiaria vigente',
+                message: 'No hay conexión con proveedores BCV ni tasa previa. Ingresa la tasa manual en Gestión de Tasas.',
+                type: 'error'
+            });
         } catch (e) {
             Logger.warn({ layer: 'MODULE', role: 'CLASS', target: 'Finance', message: 'Fallo en sincronización de tasa cambiaria.', data: e?.message || e });
         }

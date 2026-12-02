@@ -70,8 +70,9 @@ export class ModalNavController {
 
         const isTop = layout === 'nav-top';
         const pos = isTop ? 'top' : (layout === 'nav-right' ? 'right' : 'left');
+        const autoCollapse = !isTop && typeof window !== 'undefined' && window.innerWidth <= 768;
         navEl.dataset.navPosition = pos;
-        navEl.dataset.navCollapsed = 'false';
+        navEl.dataset.navCollapsed = autoCollapse ? 'true' : 'false';
         navEl.hidden = false;
 
         const navTitle = body.navTitle ? `<span class="ui-modal__nav-title">${escapeHTML(body.navTitle)}</span>` : '';

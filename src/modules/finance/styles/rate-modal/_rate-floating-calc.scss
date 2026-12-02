@@ -1,0 +1,59 @@
+.buca-floating-calc {
+    position: fixed;
+    right: 20px;
+    bottom: 84px;
+    z-index: 3200;
+    background: var(--surface-glass, rgba(255, 255, 255, 0.92));
+    backdrop-filter: blur(var(--blur-intensity, 12px));
+    border: 1px solid var(--border-glass, rgba(148, 163, 184, 0.35));
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.85rem;
+
+    &[data-calc-size="compact"] { width: 250px; }
+    &[data-calc-size="medium"] { width: 320px; }
+    &[data-calc-size="large"] { width: min(92vw, 410px); }
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        cursor: grab;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.4rem 0.6rem;
+        border-radius: 8px;
+        background: var(--surface-solid, #fff);
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    }
+}
+
+[bne-perf="L0"] .buca-floating-calc,
+[data-buca-perf="L0"] .buca-floating-calc {
+    backdrop-filter: none;
+    background: var(--surface-solid, #fff);
+}
+
+.rate-card-surface {
+    background: var(--surface-solid, #fff);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.24));
+    border-radius: 12px;
+    padding: 0.9rem;
+}
+
+.rate-dev-card {
+    opacity: 0.62;
+    filter: grayscale(1);
+    pointer-events: none;
+}

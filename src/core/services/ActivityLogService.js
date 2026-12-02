@@ -44,8 +44,15 @@ export const ActivityLogService = {
 
         // Escuchar eventos sensibles para auto-registro (deduplicando sincronizaciones idénticas en F5)
         this._cleanups.push(
-            eventBus.on('finance:rate_updated', (data) => {
+            eventBus.on('finance:rate_updated', async (data) => {
+                if (data?.isFallback || data?.isStale) return;
                 if (!shouldLogRateUpdate(data)) return;
+                if (!data?.isManual) {
+                    const recent = await this.getRecentActivities(1, 'operaciones');
+                    const latest = recent?.[0];
+                    const desc = `Tasa modificada a Bs. ${data?.rate}`;
+                    if (latest?.action === 'UPDATE_RATE' && latest?.description === desc) return;
+                }
                 this.log({
                     action: 'UPDATE_RATE',
                     title: data?.isManual ? 'Tasa cambiaria actualizada manualmente' : 'Tasa cambiaria BCV actualizada',
