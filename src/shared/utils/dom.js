@@ -239,3 +239,13 @@ export const $appendTo = (parent, child) => {
     if (el && child) el.appendChild(child);
     return el;
 };
+
+/** Descarga contenido en memoria como archivo local usando $create. */
+export const downloadBlob = (filename, content, mime = 'text/plain;charset=utf-8;') => {
+    if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = $create('a', { href: url, download: filename });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};

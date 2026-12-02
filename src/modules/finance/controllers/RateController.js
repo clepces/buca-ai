@@ -17,7 +17,7 @@ import { renderRateInterventionsTab, renderRateHistoryTab } from '../components/
 import { renderRateConfigTab } from '../components/rate-modal/rate-config-tab.js';
 import { FloatingCalculator } from '../components/rate-modal/floating-calculator.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
-import { $id, $$, $on, $mount, $text } from '@/shared/utils/dom.js';
+import { $id, $$, $on, $mount, $text, $val, downloadBlob } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 const WS_TELEMETRY_KEY = 'buca_workspace_rate_telemetry_v1';
@@ -173,12 +173,11 @@ export const RateController = {
 
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#btn-refresh-rate-header')) { ForexManager.clearCache(); await syncAll(); return; }
-                    if (e.target.closest('#btn-anchor-usd')) { const inp = $id('manual-rate-input'); if (inp) inp.value = String(this.financialData?.bcv?.current?.usd || this.currentRate || 0); return; }
-                    if (e.target.closest('#btn-anchor-eur')) { const inp = $id('manual-rate-input'); if (inp) inp.value = String(this.financialData?.bcv?.current?.eur || 0); return; }
+                    if (e.target.closest('#btn-anchor-usd')) { $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0)); return; }
+                    if (e.target.closest('#btn-anchor-eur')) { $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0)); return; }
                     if (e.target.closest('#btn-anchor-protected')) {
                         const bcv = Number(this.financialData?.bcv?.current?.usd || this.currentRate || 0);
-                        const inp = $id('manual-rate-input');
-                        if (inp) inp.value = (bcv * (1 + (Number(this.protectionPct) || 0) / 100)).toFixed(2);
+                        $val('#manual-rate-input', (bcv * (1 + (Number(this.protectionPct) || 0) / 100)).toFixed(2));
                         return;
                     }
                     const floatBtn = e.target.closest('[data-open-floating-calc]');
@@ -212,17 +211,11 @@ export const RateController = {
                     if (e.target.closest('#btn-export-rate-history')) {
                         const rows = (this.financialData?.history || []).slice(0, 7);
                         const csv = ['fecha,usd,eur', ...rows.map((r) => `${r.date || ''},${r.usd || 0},${r.eur || 0}`)].join('\n');
-                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = `buca-historial-tasas-${new Date().toISOString().slice(0, 10)}.csv`;
-                        a.click();
-                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        downloadBlob(`buca-historial-tasas-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
                         return;
                     }
                     if (e.target.closest('#btn-apply-rate')) {
-                        const val = parseFloat($id('manual-rate-input')?.value || this.currentRate);
+                        const val = parseFloat($val('#manual-rate-input') || String(this.currentRate));
                         if (!Validator.isValidRate(val) || val <= 0 || val >= 1000000) {
                             ctx.notifyHeader('danger', 'Ingresa una tasa válida (> 0 y < 1.000.000).', 2500);
                             return;
