@@ -2,7 +2,7 @@
  * BusinessRepository - Repositorio de Comercios (Supabase Native)
  * =========================================================================
  * Persistencia en tabla 'businesses' con Row Level Security (RLS).
- * Columnas: id, owner_id, name, commercial_name, rif, category, description,
+ * Columnas: id, owner_id, name, commercial_name, rif, category,
  * phone, email, state, city, line1, reference, zip_code, currency_base, currency_tx,
  * iva_apply, iva_general, igtf_apply, igtf_general, igtf_manual_override, payment_methods, status, created_at.
  * =========================================================================
@@ -50,7 +50,6 @@ export const BusinessRepository = {
                 commercial_name: String(safeData.commercial_name || businessName).trim(),
                 rif: fiscalId,
                 category: safeData.category || safeData.sector || '',
-                description: safeData.description || '',
                 phone: safeData.phone || '',
                 email: safeData.email || '',
                 state: safeData.state || '',

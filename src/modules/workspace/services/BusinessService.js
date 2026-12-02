@@ -164,7 +164,6 @@ class BusinessService {
                 commercial_name: commercialName,
                 rif,
                 category,
-                description: data.description || '',
                 phone: data.phone || '',
                 email: data.email || '',
                 state: data.state || 'Carabobo',

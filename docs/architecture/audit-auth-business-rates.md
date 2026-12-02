@@ -55,7 +55,7 @@
 ## 5. Hallazgo en Prueba en Vivo: Error HTTP 400 `Could not find the 'config' column of 'businesses' in the schema cache` (Resuelto ✅)
 
 - **Evidencia:** Captura de DevTools (`POST .../rest/v1/businesses?select=*` -> HTTP 400) al intentar crear una unidad comercial.
-- **Causa Raíz:** El esquema documentado previamente (`docs/database/schema-and-tables.md`) asumía `fiscal_id` y `config (jsonb)`, pero la tabla real `public.businesses` en Supabase utiliza columnas planas (alineadas con `BusinessService.js`): `id (biz_<timestamp>)`, `owner_id`, `name`, `commercial_name`, `rif`, `category`, `description`, `phone`, `email`, `state`, `city`, `line1`, `reference`, `zip_code`, `currency_base`, `currency_tx`, `iva_apply`, `iva_general`, `igtf_apply`, `igtf_general`, `igtf_manual_override`, `payment_methods`, `status`, `created_at`.
-- ✅ **Corregido:** `BusinessRepository.registerBusiness()` ahora envía exclusivamente las columnas reales de `public.businesses` en Supabase, eliminando `fiscal_id` y `config`.
+- **Causa Raíz:** El esquema documentado previamente (`docs/database/schema-and-tables.md`) asumía `fiscal_id` y `config (jsonb)`, y el formulario incluía `description`, pero la tabla real `public.businesses` en Supabase (verificada contra PostgREST) utiliza columnas planas: `id (text: biz_<timestamp>)`, `owner_id`, `name`, `commercial_name`, `rif`, `category`, `type`, `phone`, `email`, `state`, `city`, `line1`, `reference`, `zip_code`, `currency_base`, `currency_tx`, `iva_apply`, `iva_general`, `igtf_apply`, `igtf_general`, `igtf_manual_override`, `payment_methods`, `status`, `created_at`, `updated_at`.
+- ✅ **Corregido:** `BusinessRepository.registerBusiness()` y `BusinessService.createBusiness()` ahora envían exclusivamente columnas existentes en `public.businesses`, eliminando `fiscal_id`, `config` y `description`.
 
 
