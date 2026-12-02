@@ -190,16 +190,16 @@ export const BusinessWizardController = {
         const prefix = $val('wizard-biz-rif-prefix', 'J-');
 
         const data = {
-            name: $val('wizard-biz-name') || 'Comercio BUCA',
+            name: $val('wizard-biz-name'),
             rif: prefix + $val('wizard-biz-rif-num'),
             commercial_name: $val('wizard-biz-commercial-name') || null,
-            category: $val('wizard-biz-category', 'Retail / Alimentos'),
+            category: $val('wizard-biz-category'),
             description: $val('wizard-biz-description') || null,
-            state: $val('wizard-biz-state', 'Carabobo'),
-            city: $val('wizard-biz-city', 'Valencia'),
+            state: $val('wizard-biz-state'),
+            city: $val('wizard-biz-city'),
             address: $val('wizard-biz-line1'),
             reference: $val('wizard-biz-reference') || null,
-            zip: $val('wizard-biz-zip', '2001') || null,
+            zip: $val('wizard-biz-zip') || null,
             phone: $val('wizard-biz-phone') || null,
             email: $val('wizard-biz-email') || null,
             iva_apply: $checked('wizard-biz-iva-apply', true),

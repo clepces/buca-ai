@@ -2,7 +2,9 @@
  * BusinessRepository - Repositorio de Comercios (Supabase Native)
  * =========================================================================
  * Persistencia en tabla 'businesses' con Row Level Security (RLS).
- * Esquema: id (uuid PK), owner_id (uuid FK), name, fiscal_id, config (jsonb), created_at.
+ * Columnas: id, owner_id, name, commercial_name, rif, category, description,
+ * phone, email, state, city, line1, reference, zip_code, currency_base, currency_tx,
+ * iva_apply, iva_general, igtf_apply, igtf_general, igtf_manual_override, payment_methods, status, created_at.
  * =========================================================================
  */
 import { getSupabase } from '@/core/config/supabase.js';
@@ -38,23 +40,24 @@ export const BusinessRepository = {
         try {
             const client = this._getClient();
             const safeData = { ...(businessData || {}) };
-            const fiscalId = String(safeData.rif || safeData.fiscal_id || 'J-00000000-0').trim().toUpperCase();
-            const businessName = String(safeData.name || 'Mi Negocio BUCA').trim();
+            const businessName = String(safeData.name || '').trim();
+            if (!businessName) throw new Error('Business name is required');
+            const fiscalId = String(safeData.rif || safeData.fiscal_id || '').trim().toUpperCase();
             const payload = {
                 id: `biz_${Date.now()}`,
                 owner_id: uid,
                 name: businessName,
                 commercial_name: String(safeData.commercial_name || businessName).trim(),
                 rif: fiscalId,
-                category: safeData.category || safeData.sector || 'Retail / Alimentos',
+                category: safeData.category || safeData.sector || '',
                 description: safeData.description || '',
                 phone: safeData.phone || '',
                 email: safeData.email || '',
-                state: safeData.state || 'Carabobo',
-                city: safeData.city || 'Valencia',
-                line1: safeData.line1 || safeData.address || 'Sede Principal',
+                state: safeData.state || '',
+                city: safeData.city || '',
+                line1: safeData.line1 || safeData.address || '',
                 reference: safeData.reference || '',
-                zip_code: safeData.zip_code || safeData.zip || '2001',
+                zip_code: safeData.zip_code || safeData.zip || '',
                 currency_base: safeData.currency_base || 'USD',
                 currency_tx: safeData.currency_tx || 'VES',
                 iva_apply: Boolean(safeData.iva_apply ?? true),
