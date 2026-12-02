@@ -5,7 +5,7 @@
  */
 
 import { escapeHTML } from '@/shared/utils/security.js';
-import ModalService from '@/shared/ui/services/ModalService.js';
+import { BusinessCommandCenterModal } from './command-center/command-center-modal.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { businessService } from '@/modules/workspace/services/BusinessService.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
@@ -117,74 +117,6 @@ export const BusinessHub = {
         `;
     },
 
-    renderFullView() {
-        const hasItems = this._items.length > 0;
-        return `
-            <div class="command-center-container p-2">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="small text-muted fw-bold text-uppercase">Unidades Comerciales (${this._items.length})</span>
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" data-action="business:open_create">
-                        <i class="bi bi-plus-lg me-1"></i> Nueva Unidad
-                    </button>
-                </div>
-                <div class="cc-main buca-scroll-area">
-                    <div class="row g-3">
-                        ${hasItems ? this._items.map(b => `
-                            <div class="col-12 col-md-6 col-xl-4">
-                                <div class="cc-business-card p-3 border-glass rounded-4 glass-surface shadow-sm h-100">
-                                    <div class="d-flex justify-content-between mb-3">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="cc-icon-box bg-white-10 rounded-3 p-2 shadow-2xs">
-                                                <i class="bi bi-building fs-5 text-primary"></i>
-                                            </div>
-                                            <div>
-                                                <h4 class="h6 mb-0 fw-bold">${escapeHTML(b.name)}</h4>
-                                                <span class="x-small text-muted">${escapeHTML(b.location || 'Sede Principal')}</span>
-                                            </div>
-                                        </div>
-                                        <span class="badge bg-success-subtle text-success rounded-pill">
-                                            ${b.membership_type ? b.membership_type.toUpperCase() : 'ACTIVO'}
-                                        </span>
-                                    </div>
-                                    
-                                    <div class="cc-metrics-grid row g-2 mb-3">
-                                        <div class="col-6">
-                                            <div class="cc-metric p-2 bg-white-5 border-glass rounded-3">
-                                                <span class="d-block x-small text-muted">FACTURAS</span>
-                                                <span class="fw-bold">${b.invoices || 0}</span>
-                                            </div>
-                                        </div>
-                                        <div class="col-6">
-                                            <div class="cc-metric p-2 bg-white-5 border-glass rounded-3">
-                                                <span class="d-block x-small text-muted">STAFF</span>
-                                                <span class="fw-bold">${b.staff || 1} Activo</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <button type="button" class="btn btn-primary w-100 rounded-pill btn-sm fw-bold shadow-sm" data-action="business:enter" data-id="${escapeHTML(String(b.id))}" data-payload="${escapeHTML(JSON.stringify({ id: b.id }))}">
-                                        Gestionar Unidad <i class="bi bi-arrow-right ms-1"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        `).join('') : `
-                            <div class="col-12 py-5 text-center">
-                                <div class="rounded-circle bg-primary-subtle text-primary p-3 mx-auto mb-3 d-inline-flex align-items-center justify-content-center u-box-56">
-                                    <i class="bi bi-buildings fs-4"></i>
-                                </div>
-                                <h5 class="fw-bold mb-1">Sin unidades comerciales registradas</h5>
-                                <p class="text-muted small mb-3">Crea tu primera empresa o comercio para activar el Punto de Venta, CRM y control fiscal.</p>
-                                <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" data-action="business:open_create">
-                                    <i class="bi bi-plus-lg me-1"></i> Dar de Alta Mi Negocio
-                                </button>
-                            </div>
-                        `}
-                    </div>
-                </div>
-            </div>
-        `;
-    },
-
     async loadBusinesses() {
         try {
             const res = await businessService.getUserBusinesses(null, this._currentFilter);
@@ -244,22 +176,7 @@ export const BusinessHub = {
 
             const btnFull = e.target.closest('#btn-open-command-center');
             if (btnFull) {
-                ModalService.showModal({
-                    id: 'business-command-center',
-                    scope: 'module',
-                    size: 'lg',
-                    header: {
-                        left: {
-                            icon: 'bi-buildings-fill',
-                            title: 'Centro de Comando',
-                            subtitle: 'Unidades comerciales activas'
-                        }
-                    },
-                    body: { html: this.renderFullView() },
-                    footer: {
-                        right: '<button type="button" class="btn btn-secondary rounded-pill px-4" data-action="ui:close_modal">Cerrar</button>'
-                    }
-                });
+                BusinessCommandCenterModal.show('units');
             }
         };
 

@@ -81,6 +81,25 @@ export const BusinessRepository = {
             Logger.error({ layer: 'SERVICE', role: 'CLASS', target: 'BusinessRepository', message: 'Error registrando unidad comercial.', data: err.message || err });
             throw err;
         }
+    },
+
+    async updateBusinessStatus(uid, businessId, status) {
+        if (!uid || !businessId) throw new Error('UID and Business ID required');
+        const nextStatus = status === 'paused' ? 'paused' : 'active';
+        const client = this._getClient();
+        const { data, error } = await client
+            .from('businesses')
+            .update({ status: nextStatus, updated_at: new Date().toISOString() })
+            .eq('id', businessId)
+            .eq('owner_id', uid)
+            .select()
+            .single();
+
+        if (error) {
+            Logger.error({ layer: 'SERVICE', role: 'CLASS', target: 'BusinessRepository', message: 'Error actualizando estado comercial.', data: error.message || error });
+            throw error;
+        }
+        return data;
     }
 };
 

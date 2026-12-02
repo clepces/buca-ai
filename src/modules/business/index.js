@@ -25,6 +25,9 @@ export const BusinessModule = {
         eventBus.on('business:open_create', () => {
             import('./components/business-wizard-modal.js').then(m => m.default.show());
         });
+        eventBus.on('business:open_command_center', (payload = {}) => {
+            import('./components/command-center/command-center-modal.js').then(m => m.default.show(payload?.view || 'units'));
+        });
         eventBus.on('business:enter', (payload = {}) => {
             const bizId = payload?.id || payload?.businessId;
             if (bizId && bizId !== 'Dashboard') {
