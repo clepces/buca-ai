@@ -9,6 +9,7 @@ import { DrilldownMenu } from '@/shared/ui/components/drilldown-menu/drilldown-m
 import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
 import { buildLiveAdvisors } from '@/shared/ui/components/header/advisor-data.js';
 import { renderAdvisorsView, renderAdvisorsInfoView, mapSeverityBucket } from './advisors-table-view.js';
@@ -264,17 +265,19 @@ export const AdvisorsModal = {
                         ctx.setView(state.viewId);
                     }
                 }, { signal: ctx.signal });
-                $on(ctx.modalEl, 'keydown', (e) => {
-                    const tag = document.activeElement?.tagName;
-                    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                    if (e.key === '/') { e.preventDefault(); searchInput?.focus(); }
-                    else if (e.key === '1') { state.sevTab = 'errors'; renderPanel(ctx.contentEl, state.viewId); }
-                    else if (e.key === '2') { state.sevTab = 'warnings'; renderPanel(ctx.contentEl, state.viewId); }
-                    else if (e.key === '3') { state.sevTab = 'info'; renderPanel(ctx.contentEl, state.viewId); }
-                    else if (e.key.toLowerCase() === 'r') { $id('btn-advisors-refresh')?.click(); }
-                    else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.closest('[data-advisor-id]')) {
-                        e.preventDefault();
-                        document.activeElement.closest('[data-advisor-id]').click();
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    '/': (e) => { e.preventDefault(); searchInput?.focus(); },
+                    1: () => { state.sevTab = 'errors'; renderPanel(ctx.contentEl, state.viewId); },
+                    2: () => { state.sevTab = 'warnings'; renderPanel(ctx.contentEl, state.viewId); },
+                    3: () => { state.sevTab = 'info'; renderPanel(ctx.contentEl, state.viewId); },
+                    r: () => $id('btn-advisors-refresh')?.click(),
+                    Enter: (e) => {
+                        const row = document.activeElement?.closest('[data-advisor-id]');
+                        if (row) { e.preventDefault(); row.click(); }
+                    },
+                    ' ': (e) => {
+                        const row = document.activeElement?.closest('[data-advisor-id]');
+                        if (row) { e.preventDefault(); row.click(); }
                     }
                 }, { signal: ctx.signal });
             }

@@ -2,7 +2,6 @@ import { uiState } from '@/core/state/ui.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { FloatingPanelManager } from '@/shared/ui/services/FloatingPanelManager.js';
-import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { initTouchGestures } from '@/shared/utils/touchGestures.js';
 import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { renderTopBar } from './topbar-template.js';
@@ -29,7 +28,6 @@ export const Header = {
         FloatingPanelManager.extractPanelsToBody('.app-header .glass-panel');
         
         this._destroyTouch = initTouchGestures(() => this.closeAllPanels());
-        KeyboardShortcuts.init();
 
         if (!this._eventsBound) {
             this._bindEvents();

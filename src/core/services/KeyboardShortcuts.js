@@ -30,20 +30,19 @@ export const KeyboardShortcuts = {
     _unlisten: null,
 
     init() {
-        this.destroy();
+        if (this._unlisten) return;
         this._unlisten = $on(document, 'keydown', (e) => {
             if (isBrowserReserved(e)) return;
 
-            if (e.key === 'Escape') {
+            if (e.key === 'Escape' && !e.defaultPrevented) {
                 if (DrilldownMenu.isOpen()) {
                     DrilldownMenu.close(true);
+                    e.preventDefault();
                     return;
                 }
-                if (modalServiceV2.isOpen()) {
-                    modalServiceV2.requestClose('esc');
-                    return;
+                if (!modalServiceV2.isOpen()) {
+                    eventBus.emit('header:close_all_panels');
                 }
-                eventBus.emit('header:close_all_panels');
                 return;
             }
 
@@ -69,22 +68,36 @@ export const KeyboardShortcuts = {
             this._unlisten();
             this._unlisten = null;
         }
+        this._shortcuts = [];
     },
 
     register(key, action, ctrl = false) {
-        this._shortcuts.push({ key, action, ctrl });
+        if (!key || typeof action !== 'function') return;
+        const idx = this._shortcuts.findIndex((s) => s.key === key && s.ctrl === Boolean(ctrl));
+        if (idx >= 0) this._shortcuts[idx] = { key, action, ctrl: Boolean(ctrl) };
+        else this._shortcuts.push({ key, action, ctrl: Boolean(ctrl) });
     },
 
     /**
-     * Registra atajos de una sola tecla dentro de un ámbito (modal/panel) con limpieza por AbortSignal.
-     * Ignora entradas editables, IME y modificadores Ctrl/Alt/Meta para no chocar con el SO/navegador.
+     * Registra atajos dentro de un ámbito (modal/panel) con limpieza por AbortSignal.
+     * Soporta teclas simples (ej. '1', 'r', '/') y combinaciones explícitas ('ctrl+s').
      */
     bindScope(targetEl, bindings = {}, { signal } = {}) {
         if (!targetEl) return () => {};
         return $on(targetEl, 'keydown', (e) => {
-            if (isBrowserReserved(e) || isEditableTarget(document.activeElement) || isEditableTarget(e.target)) return;
-            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.isComposing || e.keyCode === 229) return;
             const key = String(e.key || '').toLowerCase();
+
+            if (e.ctrlKey || e.metaKey) {
+                const comboHandler = bindings[`ctrl+${key}`];
+                if (typeof comboHandler === 'function') {
+                    e.preventDefault();
+                    comboHandler(e);
+                }
+                return;
+            }
+
+            if (e.altKey || isEditableTarget(document.activeElement) || isEditableTarget(e.target)) return;
             const handler = bindings[e.key] || bindings[key];
             if (typeof handler === 'function') handler(e);
         }, { signal });

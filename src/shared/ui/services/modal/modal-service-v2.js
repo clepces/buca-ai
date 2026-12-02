@@ -83,6 +83,7 @@ export class ModalServiceV2 {
                         e.preventDefault();
                         return;
                     }
+                    e.preventDefault();
                     this.requestClose('esc');
                 }
             })

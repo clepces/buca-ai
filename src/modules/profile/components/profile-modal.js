@@ -9,6 +9,7 @@ import { userService } from '@/modules/auth/services/UserService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
 import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
 import { $id, $mount, $on, $text } from '@/shared/utils/dom.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
 import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
 import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
@@ -247,9 +248,8 @@ export const ProfileModal = {
                         }, { signal: ctx.signal });
                     }
 
-                    $on(ctx.modalEl, 'keydown', (e) => {
-                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-                            e.preventDefault();
+                    KeyboardShortcuts.bindScope(ctx.modalEl, {
+                        'ctrl+s': () => {
                             const submitBtn = ctx.modalEl.querySelector('.ui-modal__footer button[type="submit"]');
                             submitBtn?.click();
                         }
