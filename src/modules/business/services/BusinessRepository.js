@@ -100,6 +100,48 @@ export const BusinessRepository = {
             throw error;
         }
         return data;
+    },
+
+    async updateBusiness(uid, businessId, patch = {}) {
+        if (!uid || !businessId) throw new Error('UID and Business ID required');
+        const safe = { ...(patch || {}) };
+        const updatePayload = {
+            name: String(safe.name || '').trim(),
+            commercial_name: String(safe.commercial_name || safe.name || '').trim(),
+            rif: String(safe.rif || '').trim().toUpperCase(),
+            category: String(safe.category || '').trim(),
+            phone: String(safe.phone || '').trim(),
+            email: String(safe.email || '').trim(),
+            state: String(safe.state || '').trim(),
+            city: String(safe.city || '').trim(),
+            line1: String(safe.line1 || '').trim(),
+            reference: String(safe.reference || '').trim(),
+            zip_code: String(safe.zip_code || '').trim(),
+            currency_base: String(safe.currency_base || 'USD').trim().toUpperCase(),
+            currency_tx: String(safe.currency_tx || 'VES').trim().toUpperCase(),
+            iva_apply: Boolean(safe.iva_apply),
+            iva_general: Number(safe.iva_general ?? 16),
+            igtf_apply: Boolean(safe.igtf_apply),
+            igtf_general: Number(safe.igtf_general ?? 3),
+            igtf_manual_override: Boolean(safe.igtf_manual_override),
+            updated_at: new Date().toISOString()
+        };
+        if (!updatePayload.name) throw new Error('Business name is required');
+
+        const client = this._getClient();
+        const { data, error } = await client
+            .from('businesses')
+            .update(updatePayload)
+            .eq('id', businessId)
+            .eq('owner_id', uid)
+            .select()
+            .single();
+
+        if (error) {
+            Logger.error({ layer: 'SERVICE', role: 'CLASS', target: 'BusinessRepository', message: 'Error actualizando unidad comercial.', data: error.message || error });
+            throw error;
+        }
+        return data;
     }
 };
 

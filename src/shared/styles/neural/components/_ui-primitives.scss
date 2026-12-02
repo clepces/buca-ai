@@ -239,3 +239,19 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
         }
     }
 }
+
+.ui-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+
+    .ui-pagination__controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+    }
+}
