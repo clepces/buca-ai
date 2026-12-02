@@ -6,7 +6,6 @@
 import { eventBus } from '@/core/eventBus/index.js';
 import { sessionState } from '@/core/state/session.js';
 import { router } from '@/core/router/router.js';
-import { ModalService } from '@/shared/ui/services/ModalService.js';
 import { Logger } from '@/shared/utils/logger.js';
 import BusinessWizardController from './BusinessWizardController.js';
 import { BusinessHub } from './components/BusinessHub.js';
@@ -34,13 +33,13 @@ export const BusinessModule = {
                 sessionState.set({ tenantId: bizId });
                 Logger.info({ layer: 'MODULE', role: 'CLASS', target: 'Business', message: `Unidad comercial activa establecida en sesión: ${bizId}` });
                 eventBus.emit('business:selected', { id: bizId });
-                eventBus.emit('notifications:push', {
-                    title: 'Unidad Seleccionada',
-                    message: 'Comercio activo establecido en la sesión.',
+                eventBus.emit('advisors:push', {
+                    title: 'Unidad Comercial Activa',
+                    message: 'Contexto multi-tenant establecido correctamente en la sesión.',
                     type: 'info'
                 });
             }
-            ModalService.closeModal();
+            eventBus.emit('ui:close_modal');
             router.navigate('/workspace');
         });
     },

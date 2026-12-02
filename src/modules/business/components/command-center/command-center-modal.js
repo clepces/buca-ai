@@ -4,20 +4,22 @@
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { sessionState } from '@/core/state/session.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
-import { $id, $mount, $on } from '@/shared/utils/dom.js';
+import { $id, $mount, $on, downloadBlob } from '@/shared/utils/dom.js';
 import { BusinessRepository } from '../../services/BusinessRepository.js';
-import { renderUnitsView, renderDetailView, renderFiscalView, renderHelpView } from './command-center-views.js';
+import { renderUnitsView, renderDetailView, renderFiscalView, renderCommandCenterInfoView } from './command-center-views.js';
 
 export const BusinessCommandCenterModal = {
     async show(initialView = 'units') {
         const state = {
-            view: ['units', 'detail', 'fiscal', 'help'].includes(initialView) ? initialView : 'units',
+            view: ['units', 'detail', 'fiscal'].includes(initialView) ? initialView : 'units',
             items: [],
             query: '',
             filter: 'all',
+            sortBy: 'recent',
             selectedId: sessionState.get()?.tenantId || null
         };
 
@@ -25,7 +27,8 @@ export const BusinessCommandCenterModal = {
         let unsubCreated = null;
         let unsubRegistered = null;
 
-        const renderView = (panel, viewId) => {
+        const renderPanel = (panel, viewId) => {
+            if (!panel) return;
             state.view = viewId;
             const activeTenantId = sessionState.get()?.tenantId || 'default';
             if (viewId === 'detail') {
@@ -36,22 +39,34 @@ export const BusinessCommandCenterModal = {
                 $mount(panel, renderFiscalView({ items: state.items }));
                 return;
             }
-            if (viewId === 'help') {
-                $mount(panel, renderHelpView());
+            if (viewId === 'whats-new') {
+                $mount(panel, renderCommandCenterInfoView(true));
                 return;
             }
-            $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, activeTenantId }));
+            if (viewId === 'docs') {
+                $mount(panel, renderCommandCenterInfoView(false));
+                return;
+            }
+            $mount(panel, renderUnitsView({ items: state.items, query: state.query, filter: state.filter, sortBy: state.sortBy, activeTenantId }));
         };
 
         const loadItems = async () => {
             const uid = sessionState.get()?.user?.uid;
             state.items = uid ? await BusinessRepository.getBusinessesForUser(uid) : [];
             if (!state.selectedId && state.items[0]) state.selectedId = state.items[0].id;
-            if (modalCtx?.contentEl) renderView(modalCtx.contentEl, state.view);
+            if (modalCtx?.contentEl) renderPanel(modalCtx.contentEl, state.view);
         };
 
-        const refreshBtn = renderButton({ id: 'cc-btn-refresh', variant: 'ghost', size: 'xs', iconLeft: 'bi-arrow-repeat', ariaLabel: 'Actualizar unidades', attrs: { 'data-tooltip': 'Actualizar (R)' } });
-        const newBtn = renderButton({ id: 'cc-footer-new', variant: 'primary', size: 'sm', pill: true, iconLeft: 'bi-plus-lg', label: 'Nueva Unidad', attrs: { 'data-action': 'business:open_create' } });
+        const exportCsv = () => {
+            const cols = ['id', 'name', 'commercial_name', 'rif', 'category', 'city', 'state', 'currency_base', 'currency_tx', 'status'];
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const csv = [cols.join(','), ...state.items.map((b) => cols.map((c) => esc(b[c])).join(','))].join('\n');
+            downloadBlob(`buca-unidades-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+        };
+
+        const searchHtml = renderField({ id: 'cc-search-input', type: 'search', placeholder: 'Buscar por nombre, RIF, rubro o ciudad...', icon: 'bi-search', kbd: '/', className: 'mb-0' });
+        const refreshBtn = renderButton({ id: 'cc-btn-refresh', variant: 'ghost', size: 'xs', iconLeft: 'bi-arrow-repeat', ariaLabel: 'Actualizar unidades', attrs: { 'data-tooltip': 'Actualizar listado (R)' } });
+        const newBtn = renderButton({ id: 'cc-footer-new', variant: 'primary', size: 'sm', pill: true, iconLeft: 'bi-plus-lg', label: 'Nueva Unidad', attrs: { 'data-action': 'business:open_create', 'data-tooltip': 'Registrar unidad comercial (N)' } });
         const closeBtn = renderButton({ variant: 'ghost', size: 'sm', pill: true, label: 'Cerrar', attrs: { 'data-action': 'ui:close_modal' } });
 
         modalServiceV2.showModal({
@@ -63,9 +78,7 @@ export const BusinessCommandCenterModal = {
             loading: true,
             header: {
                 left: { icon: 'bi-buildings-fill', title: 'Centro de Comando', subtitle: 'Gestión Multi-Tenant de Unidades Comerciales', badge: { text: 'NEGOCIOS', tone: 'primary' } },
-                center: {
-                    search: { id: 'cc-search-input', placeholder: 'Buscar por nombre, RIF, rubro o ciudad...', shortcutHint: '/' }
-                },
+                center: { html: searchHtml },
                 right: { html: refreshBtn, showGlobalControls: { ai: true, help: true, resize: false, more: false } }
             },
             body: {
@@ -73,11 +86,16 @@ export const BusinessCommandCenterModal = {
                 preserveState: false,
                 navTitle: 'Centro de Comando',
                 navSectionLabel: 'Operación',
+                whatsNew: { label: 'Novedades', tooltip: 'Novedades del Centro de Comando', render: () => renderCommandCenterInfoView(true) },
+                docs: { label: 'Documentación', tooltip: 'Guía Multi-Tenant y atajos', render: () => renderCommandCenterInfoView(false) },
                 navCards: [
-                    { id: 'units', title: 'Unidades Comerciales', icon: 'bi-grid-1x2-fill', badge: '1' },
-                    { id: 'detail', title: 'Ficha & Fiscal', icon: 'bi-building-gear', badge: '2' },
-                    { id: 'fiscal', title: 'Matriz Fiscal', icon: 'bi-table', badge: '3' },
-                    { id: 'help', title: 'Guía & Atajos', icon: 'bi-info-circle', badge: '4' }
+                    { id: 'cc-promo', badge: 'NUEVO', badgeTone: 'success', title: 'Control Multi-Tenant', desc: 'Activa unidades, exporta CSV y audita parámetros fiscales.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
+                    { id: 'cc-docs', badge: 'GUÍA', badgeTone: 'primary', title: 'Atajos & RLS', desc: 'Aislamiento por owner_id y teclado rápido.', actionLabel: 'Ver guía', targetView: 'docs' }
+                ],
+                views: [
+                    { id: 'units', label: 'Unidades Comerciales', icon: 'bi-grid-1x2-fill', badge: '1', render: () => '<div class="cc-view-mount"></div>' },
+                    { id: 'detail', label: 'Ficha & Fiscal', icon: 'bi-building-gear', badge: '2', render: () => '<div class="cc-view-mount"></div>' },
+                    { id: 'fiscal', label: 'Matriz Fiscal', icon: 'bi-table', badge: '3', render: () => '<div class="cc-view-mount"></div>' }
                 ],
                 navFooterHtml: '<div class="x-small text-muted"><i class="bi bi-shield-lock me-1"></i>RLS Multi-Tenant activo</div>'
             },
@@ -85,13 +103,8 @@ export const BusinessCommandCenterModal = {
                 left: '<span class="x-small text-muted font-monospace">public.businesses · Supabase</span>',
                 right: `${closeBtn}${newBtn}`
             },
-            onViewChange: (viewId, panel) => renderView(panel, viewId),
-            onSearch: (q) => {
-                state.query = q || '';
-                if (state.view !== 'units' && modalCtx?.setView) modalCtx.setView('units');
-                else if (modalCtx?.contentEl) renderView(modalCtx.contentEl, 'units');
-            },
-            onHelp: () => modalCtx?.setView('help'),
+            onViewChange: (viewId, panel) => renderPanel(panel, viewId),
+            onHelp: () => modalCtx?.setView('docs'),
             onOpen: async (ctx) => {
                 modalCtx = ctx;
                 await loadItems();
@@ -99,6 +112,21 @@ export const BusinessCommandCenterModal = {
 
                 unsubCreated = eventBus.on('workspace:business_created', () => loadItems());
                 unsubRegistered = eventBus.on('business:registered', () => loadItems());
+
+                $on(ctx.modalEl, 'input', (e) => {
+                    if (e.target.id === 'cc-search-input') {
+                        state.query = e.target.value || '';
+                        if (state.view !== 'units') ctx.setView('units');
+                        else renderPanel(ctx.contentEl, 'units');
+                    }
+                }, { signal: ctx.signal });
+
+                $on(ctx.modalEl, 'change', (e) => {
+                    if (e.target.id === 'cc-sort-select') {
+                        state.sortBy = e.target.value || 'recent';
+                        renderPanel(ctx.contentEl, 'units');
+                    }
+                }, { signal: ctx.signal });
 
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#cc-btn-refresh')) {
@@ -108,30 +136,33 @@ export const BusinessCommandCenterModal = {
                         ctx.notifyHeader('info', 'Unidades actualizadas.', 1500);
                         return;
                     }
+                    if (e.target.closest('#cc-btn-export')) {
+                        exportCsv();
+                        ctx.notifyHeader('success', 'CSV de unidades exportado.', 1800);
+                        return;
+                    }
+                    const copyEl = e.target.closest('[data-cc-copy]');
+                    if (copyEl && navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(copyEl.dataset.ccCopy);
+                        ctx.notifyHeader('success', `Copiado: ${copyEl.dataset.ccCopy}`, 1600);
+                        return;
+                    }
                     const filterBtn = e.target.closest('[data-cc-filter]');
                     if (filterBtn) {
                         state.filter = filterBtn.dataset.ccFilter;
-                        renderView(ctx.contentEl, 'units');
+                        renderPanel(ctx.contentEl, 'units');
                         return;
                     }
                     const actionEl = e.target.closest('[data-cc-action]');
                     if (!actionEl) return;
-                    const act = actionEl.dataset.ccAction;
-                    const bizId = actionEl.dataset.bizId;
-                    if (act === 'enter' && bizId) {
-                        eventBus.emit('business:enter', { id: bizId });
-                        return;
-                    }
-                    if (act === 'detail' && bizId) {
-                        state.selectedId = bizId;
-                        ctx.setView('detail');
-                        return;
-                    }
+                    const { ccAction: act, bizId, nextStatus } = actionEl.dataset;
+                    if (act === 'enter' && bizId) { eventBus.emit('business:enter', { id: bizId }); return; }
+                    if (act === 'detail' && bizId) { state.selectedId = bizId; ctx.setView('detail'); return; }
                     if (act === 'toggle-status' && bizId) {
                         const uid = sessionState.get()?.user?.uid;
                         if (!uid) return;
                         try {
-                            await BusinessRepository.updateBusinessStatus(uid, bizId, actionEl.dataset.nextStatus);
+                            await BusinessRepository.updateBusinessStatus(uid, bizId, nextStatus);
                             await loadItems();
                             eventBus.emit('workspace:refresh_data');
                             ctx.notifyHeader('success', 'Estado comercial actualizado.', 1800);
@@ -145,10 +176,10 @@ export const BusinessCommandCenterModal = {
                     1: () => ctx.setView('units'),
                     2: () => ctx.setView('detail'),
                     3: () => ctx.setView('fiscal'),
-                    4: () => ctx.setView('help'),
                     '/': () => { $id('cc-search-input')?.focus(); },
                     n: () => eventBus.emit('business:open_create'),
-                    r: () => $id('cc-btn-refresh')?.click()
+                    r: () => $id('cc-btn-refresh')?.click(),
+                    e: () => $id('cc-btn-export')?.click()
                 }, { signal: ctx.signal });
             },
             onClose: () => {
