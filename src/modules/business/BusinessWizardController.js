@@ -181,7 +181,12 @@ export const BusinessWizardController = {
         }
 
         const session = sessionState.get();
-        const uid = session?.user?.uid || 'guest_user';
+        const uid = session?.user?.uid;
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uid || !uuidRegex.test(String(uid))) {
+            this.showFeedback('Debes iniciar sesión con una cuenta autenticada para registrar una unidad comercial.', 'error');
+            return;
+        }
         const prefix = $val('wizard-biz-rif-prefix', 'J-');
 
         const data = {

@@ -180,6 +180,7 @@ export const RateController = {
                     if (e.target.closest('#btn-toggle-bcv-watcher')) {
                         const next = !this._readFlag(BCV_WATCHER_KEY);
                         try { localStorage.setItem(BCV_WATCHER_KEY, String(next)); } catch { /* absorb */ }
+                        eventBus.emit('finance:settings_updated');
                         renderActiveView(ctx.contentEl, 'config');
                         return;
                     }
@@ -256,6 +257,7 @@ export const RateController = {
                         ctx.notifyHeader('info', `Divisa Workspace: ${e.target.value}`, 1800);
                     } else if (e.target.id === 'cfg-sync-interval') {
                         try { localStorage.setItem(SYNC_MIN_KEY, e.target.value); } catch { /* absorb */ }
+                        eventBus.emit('finance:settings_updated');
                         ctx.notifyHeader('info', `Intervalo BCV: cada ${e.target.value} min`, 1800);
                     }
                 }, { signal: ctx.signal });

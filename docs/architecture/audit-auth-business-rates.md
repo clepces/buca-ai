@@ -41,12 +41,21 @@
 
 ---
 
-## 4. Nuevos Hallazgos Detectados en Auditoría Post-Cambio (Pendientes)
+## 4. Nuevos Hallazgos Detectados en Auditoría Post-Cambio (Resueltos ✅)
 
-1. **🟠 Fallback `'guest_user'` en `BusinessWizardController.js` (`L184`):**
-   - Si `sessionState.get()?.user?.uid` es nulo, `BusinessWizardController.handleSubmit()` asigna `'guest_user'` como `uid` y llama `BusinessRepository.registerBusiness(uid, data)`. Como `public.businesses.owner_id` es `uuid`, esto produciría un **HTTP 400** (`invalid input syntax for type uuid`). Debe bloquearse el envío si no existe un `uid` autenticado válido.
-2. **🟡 Preferencias de `Configuración` aún no consumidas por `FinanceModule._startBcvWindowWatcher()`:**
-   - `RateController` persiste `buca_bcv_watcher_v1` y `buca_bcv_sync_min_v1` en `localStorage`, pero `FinanceModule._startBcvWindowWatcher()` (`src/modules/finance/index.js`) aún usa un intervalo fijo de `10 min` sin leer dichas preferencias al arrancar o al cambiar.
-3. **🟡 Lista estática de proveedores en `rate-config-tab.js`:**
-   - `PROVIDERS` muestra `MontosVE API` como `ACTIVO` aunque `MONTOS_VE_KEY` no esté configurada en entorno (`ForexManager.init()` solo lo registra si existe clave). Debe reflejar el estado real de `ForexManager._adapters` (`ACTIVO` vs `SIN CLAVE`).
+1. ✅ **Corregido — Fallback `'guest_user'` en `BusinessWizardController.js` (`L184`):**
+   - Si `sessionState.get()?.user?.uid` es nulo, `BusinessWizardController.handleSubmit()` asignaba `'guest_user'` como `uid` y llamaba `BusinessRepository.registerBusiness(uid, data)`. Como `public.businesses.owner_id` es `uuid`, esto produciría un **HTTP 400** (`invalid input syntax for type uuid`). Ahora valida `uid` con regex UUIDv1-5 y bloquea el envío si no existe sesión autenticada.
+2. ✅ **Corregido — Preferencias de `Configuración` consumidas por `FinanceModule._startBcvWindowWatcher()`:**
+   - `RateController` persiste `buca_bcv_watcher_v1` y `buca_bcv_sync_min_v1` en `localStorage` y emite `finance:settings_updated`. `FinanceModule._startBcvWindowWatcher()` ahora lee ambas preferencias al iniciar y re-arma el intervalo dinámicamente (5/10/15/30 min) cuando cambian.
+3. ✅ **Corregido — Estado real de proveedores en `rate-config-tab.js`:**
+   - `PROVIDERS` ahora evalúa `MONTOS_VE_KEY` (de `forex-types.js`) y `apiConfig` para mostrar `SIN CLAVE` (amarillo) cuando `MontosVE API` no tiene clave configurada en entorno, o `ACTIVO` (verde) cuando sí está disponible.
+
+---
+
+## 5. Hallazgo en Prueba en Vivo: Error HTTP 400 `Could not find the 'config' column of 'businesses' in the schema cache` (Resuelto ✅)
+
+- **Evidencia:** Captura de DevTools (`POST .../rest/v1/businesses?select=*` -> HTTP 400) al intentar crear una unidad comercial.
+- **Causa Raíz:** El esquema documentado previamente (`docs/database/schema-and-tables.md`) asumía `fiscal_id` y `config (jsonb)`, pero la tabla real `public.businesses` en Supabase utiliza columnas planas (alineadas con `BusinessService.js`): `id (biz_<timestamp>)`, `owner_id`, `name`, `commercial_name`, `rif`, `category`, `description`, `phone`, `email`, `state`, `city`, `line1`, `reference`, `zip_code`, `currency_base`, `currency_tx`, `iva_apply`, `iva_general`, `igtf_apply`, `igtf_general`, `igtf_manual_override`, `payment_methods`, `status`, `created_at`.
+- ✅ **Corregido:** `BusinessRepository.registerBusiness()` ahora envía exclusivamente las columnas reales de `public.businesses` en Supabase, eliminando `fiscal_id` y `config`.
+
 

@@ -5,6 +5,7 @@
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { escapeHTML } from '@/shared/utils/security.js';
+import { MONTOS_VE_KEY } from '@/core/services/forex/forex-types.js';
 
 const PROVIDERS = [
     { id: 'dolarapi', name: 'DolarApi VE', priority: 1, desc: 'Proveedor primario público BCV / Paralelo.' },
@@ -66,15 +67,20 @@ export function renderRateProvidersTab({ role = 'user', apiConfig = {}, activePr
                         ${testBtn}
                     </div>
                 </div>
-                ${PROVIDERS.map((p) => `
+                ${PROVIDERS.map((p) => {
+                    const isActive = p.id !== 'montosve' || Boolean(MONTOS_VE_KEY || apiConfig?.montosVeKey);
+                    const badgeCls = isActive ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning';
+                    const badgeLabel = isActive ? 'ACTIVO' : 'SIN CLAVE';
+                    return `
                     <div class="audit-log-card">
                         <div>
                             <strong class="d-block small text-main">${escapeHTML(p.name)} <span class="badge bg-primary-subtle text-primary rounded-pill x-small">P${p.priority}</span></strong>
                             <span class="x-small text-muted">${escapeHTML(p.desc)}</span>
                         </div>
-                        <span class="badge bg-success-subtle text-success rounded-pill x-small">ACTIVO</span>
+                        <span class="badge ${badgeCls} rounded-pill x-small">${badgeLabel}</span>
                     </div>
-                `).join('')}
+                `;
+                }).join('')}
             </div>
             ${keySection}
         </div>

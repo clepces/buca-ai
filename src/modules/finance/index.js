@@ -12,6 +12,8 @@ import { sessionState } from '@/core/state/session.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 const LAST_LIVE_RATE_KEY = 'buca_last_live_rate_v1';
+const BCV_WATCHER_KEY = 'buca_bcv_watcher_v1';
+const SYNC_MIN_KEY = 'buca_bcv_sync_min_v1';
 
 function readCachedLiveRate() {
     try {
@@ -41,7 +43,8 @@ export const FinanceModule = {
 
         this._cleanups.push(
             eventBus.on('finance:open_rate', () => RateController.show()),
-            eventBus.on('finance:sync-rates', () => this.syncRates())
+            eventBus.on('finance:sync-rates', () => this.syncRates()),
+            eventBus.on('finance:settings_updated', () => this._startBcvWindowWatcher(true))
         );
 
         this._startBcvWindowWatcher();
@@ -59,15 +62,35 @@ export const FinanceModule = {
         this.isInitialized = false;
     },
 
-    _startBcvWindowWatcher() {
+    _getBcvWatcherConfig() {
+        try {
+            if (typeof localStorage === 'undefined') return { enabled: true, intervalMs: 10 * 60 * 1000 };
+            const enabled = localStorage.getItem(BCV_WATCHER_KEY) !== 'false';
+            const parsed = parseInt(localStorage.getItem(SYNC_MIN_KEY) || '10', 10);
+            const mins = [5, 10, 15, 30].includes(parsed) ? parsed : 10;
+            return { enabled, intervalMs: mins * 60 * 1000 };
+        } catch {
+            return { enabled: true, intervalMs: 10 * 60 * 1000 };
+        }
+    },
+
+    _startBcvWindowWatcher(forceReset = false) {
+        if (forceReset && this._bcvWindowTimer) {
+            clearInterval(this._bcvWindowTimer);
+            this._bcvWindowTimer = null;
+        }
         if (this._bcvWindowTimer || typeof setInterval === 'undefined') return;
+        const { enabled, intervalMs } = this._getBcvWatcherConfig();
+        if (!enabled) return;
+
         this._bcvWindowTimer = setInterval(() => {
+            if (!this._getBcvWatcherConfig().enabled) return;
             const h = new Date().getHours();
             if (h >= 17 && h <= 20) {
                 ForexManager.clearCache();
                 this.syncRates();
             }
-        }, 10 * 60 * 1000);
+        }, intervalMs);
     },
 
     async syncRates() {
