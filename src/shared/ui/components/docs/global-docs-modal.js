@@ -4,7 +4,7 @@
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
-import { $on } from '@/shared/utils/dom.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { ENV } from '@/core/config/environment.js';
 
 const DOC_SECTIONS = [
@@ -144,13 +144,11 @@ export const GlobalDocsModal = {
             onHelp: () => modalCtx?.notifyHeader('info', 'Usa las teclas 1–4 para cambiar de guía o Esc para cerrar.', 3500),
             onOpen: (ctx) => {
                 modalCtx = ctx;
-                $on(ctx.modalEl, 'keydown', (e) => {
-                    const tag = document.activeElement?.tagName;
-                    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                    const idx = Number(e.key) - 1;
-                    if (idx >= 0 && idx < DOC_SECTIONS.length) {
-                        ctx.setView(DOC_SECTIONS[idx].id);
-                    }
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    1: () => ctx.setView(DOC_SECTIONS[0].id),
+                    2: () => ctx.setView(DOC_SECTIONS[1].id),
+                    3: () => ctx.setView(DOC_SECTIONS[2].id),
+                    4: () => ctx.setView(DOC_SECTIONS[3].id)
                 }, { signal: ctx.signal });
             }
         });

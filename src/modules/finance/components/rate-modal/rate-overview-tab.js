@@ -102,6 +102,10 @@ export function renderRateOverviewTab({
                     <div class="col-12 col-md-6">${bufferField}</div>
                     <div class="col-12 col-md-6">${manualField}</div>
                 </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top x-small text-muted">
+                    <span>Impacto en producto de <strong>$100 USD</strong>:</span>
+                    <span class="font-monospace">BCV: <strong class="text-main">Bs. ${formatMoney(100 * usdVal)}</strong> · Protegida: <strong class="text-primary">Bs. ${formatMoney(100 * protectedRate)}</strong> · P2P: <strong class="text-warning">Bs. ${formatMoney(100 * usdtAvg)}</strong></span>
+                </div>
             </div>
 
             <div class="rate-card-surface rate-dev-card d-flex align-items-center justify-content-between gap-2">

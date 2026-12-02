@@ -6,6 +6,7 @@ import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { escapeHTML } from '@/shared/utils/security.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
 
@@ -157,10 +158,8 @@ export const FeaturePreviewsModal = {
                     ctx.notifyHeader('success', 'Preferencia actualizada.', 1800);
                 }, { signal: ctx.signal });
 
-                $on(ctx.modalEl, 'keydown', (e) => {
-                    const tag = document.activeElement?.tagName;
-                    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                    if (e.key === '/') { e.preventDefault(); searchInput?.focus(); }
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    '/': (e) => { e.preventDefault(); searchInput?.focus(); }
                 }, { signal: ctx.signal });
             }
         });

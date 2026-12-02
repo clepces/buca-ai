@@ -7,6 +7,7 @@ import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $on } from '@/shared/utils/dom.js';
 
 const TROUBLESHOOTING_ITEMS = [
@@ -185,12 +186,10 @@ export const SupportCenterModal = {
                     e.target.reset();
                 }, { signal: ctx.signal });
 
-                $on(ctx.modalEl, 'keydown', (e) => {
-                    const tag = document.activeElement?.tagName;
-                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-                    const views = ['troubleshooting', 'status', 'support'];
-                    const idx = Number(e.key) - 1;
-                    if (idx >= 0 && idx < views.length) ctx.setView(views[idx]);
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    1: () => ctx.setView('troubleshooting'),
+                    2: () => ctx.setView('status'),
+                    3: () => ctx.setView('support')
                 }, { signal: ctx.signal });
             }
         });

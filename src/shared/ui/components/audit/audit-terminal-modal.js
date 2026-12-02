@@ -8,6 +8,7 @@ import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { terminalTemplate, auditWhatsNewTemplate, auditDocsTemplate, auditLogsRowsTemplate } from './terminal-template.js';
 import { ActivityLogService } from '@/core/services/ActivityLogService.js';
 import { sessionState } from '@/core/state/session.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
 
@@ -261,11 +262,9 @@ export const AuditTerminalModal = {
                     input.value = '';
                     await runShellCommand(cmd);
                 }, { signal: ctx.signal });
-                $on(ctx.modalEl, 'keydown', (e) => {
-                    const tag = document.activeElement?.tagName;
-                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-                    if (e.key === '/') { e.preventDefault(); searchInput?.focus(); }
-                    else if (e.key.toLowerCase() === 'r') { $id('btn-audit-refresh')?.click(); }
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    '/': (e) => { e.preventDefault(); searchInput?.focus(); },
+                    r: () => $id('btn-audit-refresh')?.click()
                 }, { signal: ctx.signal });
             }
         });

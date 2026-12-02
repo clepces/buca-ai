@@ -17,6 +17,7 @@
 }
 
 .ui-modal__nav {
+    order: -1;
     width: 210px;
     flex-shrink: 0;
     border-right: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
@@ -25,6 +26,12 @@
     flex-direction: column;
     gap: 0.35rem;
     overflow: hidden auto;
+
+    &[data-nav-position="right"] {
+        order: 2;
+        border-right: 0;
+        border-left: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    }
 
     &[data-nav-collapsed="true"] {
         width: 58px;

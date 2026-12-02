@@ -16,6 +16,7 @@ import { renderRateCalculatorTab } from '../components/rate-modal/rate-calculato
 import { renderRateInterventionsTab, renderRateHistoryTab } from '../components/rate-modal/rate-tables-tab.js';
 import { renderRateConfigTab } from '../components/rate-modal/rate-config-tab.js';
 import { FloatingCalculator } from '../components/rate-modal/floating-calculator.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $$, $on, $mount, $text } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
 
@@ -208,6 +209,18 @@ export const RateController = {
                         renderActiveView(ctx.contentEl, 'config');
                         return;
                     }
+                    if (e.target.closest('#btn-export-rate-history')) {
+                        const rows = (this.financialData?.history || []).slice(0, 7);
+                        const csv = ['fecha,usd,eur', ...rows.map((r) => `${r.date || ''},${r.usd || 0},${r.eur || 0}`)].join('\n');
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `buca-historial-tasas-${new Date().toISOString().slice(0, 10)}.csv`;
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        return;
+                    }
                     if (e.target.closest('#btn-apply-rate')) {
                         const val = parseFloat($id('manual-rate-input')?.value || this.currentRate);
                         if (!Validator.isValidRate(val) || val <= 0 || val >= 1000000) {
@@ -234,6 +247,20 @@ export const RateController = {
                     if (e.target.id === 'rate-intervention-date') {
                         this.interventionFilterDate = e.target.value || '';
                         renderActiveView(ctx.contentEl, 'interventions');
+                    }
+                }, { signal: ctx.signal });
+
+                KeyboardShortcuts.bindScope(ctx.modalEl, {
+                    1: () => ctx.setView('overview'),
+                    2: () => ctx.setView('calculator'),
+                    3: () => ctx.setView('interventions'),
+                    4: () => ctx.setView('history'),
+                    5: () => ctx.setView('config'),
+                    r: () => $id('btn-refresh-rate-header')?.click(),
+                    f: () => {
+                        const bcv = this.financialData?.bcv?.current || {};
+                        const usdt = this.financialData?.usdt?.current || {};
+                        FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size: 'medium' });
                     }
                 }, { signal: ctx.signal });
             }

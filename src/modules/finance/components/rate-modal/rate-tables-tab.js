@@ -3,6 +3,7 @@
  * @module modules/finance/components/rate-modal/rate-tables-tab
  */
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
+import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 
 export function renderRateInterventionsTab({
@@ -80,6 +81,16 @@ export function renderRateHistoryTab({ history = [], formatMoney }) {
         ? (((rates[0] - rates[rates.length - 1]) / rates[rates.length - 1]) * 100)
         : 0;
 
+    const exportBtn = renderButton({
+        id: 'btn-export-rate-history',
+        variant: 'outline',
+        size: 'xs',
+        pill: true,
+        iconLeft: 'bi-download',
+        label: 'Exportar CSV',
+        attrs: { 'data-tooltip': 'Descargar historial de 7 días' }
+    });
+
     return `
         <div class="d-flex flex-column gap-3">
             <div class="rate-card-surface d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -87,9 +98,12 @@ export function renderRateHistoryTab({ history = [], formatMoney }) {
                     <h3 class="h6 mb-0 fw-bold text-main">Historial BCV (Últimos 7 días)</h3>
                     <span class="x-small text-muted">Mín: Bs. ${formatMoney(minRate)} · Máx: Bs. ${formatMoney(maxRate)}</span>
                 </div>
-                <span class="badge ${weekVar >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} border rounded-pill px-2 py-1 x-small font-monospace">
-                    7d: ${weekVar >= 0 ? '+' : ''}${weekVar.toFixed(2)}%
-                </span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge ${weekVar >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'} border rounded-pill px-2 py-1 x-small font-monospace">
+                        7d: ${weekVar >= 0 ? '+' : ''}${weekVar.toFixed(2)}%
+                    </span>
+                    ${exportBtn}
+                </div>
             </div>
 
             <div class="rate-card-surface">
