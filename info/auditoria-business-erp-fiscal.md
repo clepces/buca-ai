@@ -119,3 +119,27 @@ Para llevar el **Centro de Comando → Negocios** a nivel ERP de producción, se
    - Consultar `activity_log` filtrado por `tenant_id` (con `.range(0, 19)` bajo `$0.00 Cost Guard`) para ver cambios de tasa, ediciones fiscales y pausas de unidad directamente dentro del Centro de Comando.
 5. **Nueva Pestaña Recomendada — `Sucursales & Cajas POS` (`public.pos_terminals`):**
    - Tabla hija por `business_id` para registrar cajas, series de facturación independientes y estados de apertura/cierre Z.
+
+---
+
+## 7. Auditoría de Compatibilidad y Riesgos Detectados Pre-Inicio (Verificado contra Supabase)
+
+> **Propósito:** Garantizar cero regresiones ("cero cable picado ni interfaz rota") antes de ejecutar cambios de código o migraciones SQL.
+
+### 7.1 Bug Oculto Confirmado en Vivo (`public.staff` — HTTP 400) 🔴
+Al consultar el esquema real de PostgREST en Supabase (`rdvezglzxjjcfbodpfzo.supabase.co`):
+- **`public.staff` columnas reales:** `id`, `business_id`, `user_id`, `role`, `created_at`, `updated_at`.
+- **Columnas inexistentes:** `status`, `email`.
+- **Problema actual en código:** [BusinessRepository.js](file:///c:/wamp64/www/Clepces/projects/buca-ai/src/modules/business/services/BusinessRepository.js#L167) consulta `.select('id, business_id, user_id, role, status, created_at')`, lo cual genera **HTTP 400 (`column staff.status does not exist`)** en cada carga del Centro de Comando cuando el usuario tiene negocios (capturado silenciosamente devolviendo `[]`).
+- **Solución:**
+  1. Inmediata (código): Quitar `status` del `SELECT` actual hasta que exista en BD, o agregar `status text NOT NULL DEFAULT 'active'` en la migración SQL de `public.staff` junto con `email` / vista con `public.profiles`.
+
+### 7.2 Esquema Verificado de `public.activity_log` ✅
+- **Columnas reales:** `id`, `tenant_id`, `user_id`, `action`, `title`, `details`, `category`, `created_at` (`business_id` **no existe**).
+- **Compatibilidad:** La futura pestaña **Bitácora & Auditoría** debe filtrar estrictamente por `.eq('tenant_id', bizId)` con `.range(0, 19)` (`$0.00 Cost Guard`).
+
+### 7.3 Garantías de No-Ruptura ("Cero Cable Picado") al Iniciar
+1. **Migración Aditiva Segura (`DEFAULT`):** Todas las columnas nuevas en `public.businesses` y `public.staff` llevarán `DEFAULT` no nulo para que `BusinessHub`, `BusinessService.js` y `BusinessWizardController.js` sigan funcionando sin fallos durante y después del despliegue.
+2. **Límite de 300 líneas por archivo:** `command-center-modal.js` (264 líneas) está cerca del tope; los nuevos handlers (`payment_methods`, validación de guardado, staff, filtro en Matriz Fiscal) se extraerán a helpers dedicados (`command-center-actions.js` / `command-center-payments.js`) para mantener todos los archivos `<= 300` líneas.
+3. **Sincronización de Contratos:** Cualquier campo nuevo en `BusinessRepository.updateBusiness()` se reflejará en `CreateBusinessInputSchema` de `BusinessService.js` para mantener coherencia entre módulos.
+4. **Seguridad RLS $O(1)$:** Toda nueva tabla (`pos_terminals`) o RPC (`invite_staff_member`) aplicará `(SELECT auth.uid())`, `SECURITY DEFINER` y `SET search_path = public, pg_temp`.
