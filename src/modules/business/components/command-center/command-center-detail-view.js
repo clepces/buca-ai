@@ -5,6 +5,8 @@
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { escapeHTML } from '@/shared/utils/security.js';
+import { validatePosReadiness } from '../../services/BusinessRepository.js';
+import { renderPaymentMethodsPanel } from './command-center-payments.js';
 
 export function validateRifFormat(rif = '') {
     const clean = String(rif || '').trim().toUpperCase();
@@ -51,14 +53,17 @@ export function renderDetailView({ items, selectedId, activeTenantId }) {
     const isSession = biz.id === activeTenantId;
     const isPaused = String(biz.status || 'active').toLowerCase() === 'paused';
     const rifCheck = validateRifFormat(biz.rif);
+    const posReady = validatePosReadiness(biz);
+    const rep = biz.legal_representative && typeof biz.legal_representative === 'object' ? biz.legal_representative : {};
 
     return `
         <div class="command-center-container">
             <div class="cc-detail-panel d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
-                    <div class="d-flex align-items-center gap-2 mb-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <span class="badge bg-primary-subtle text-primary x-small">FICHA TÉCNICA &amp; FISCAL</span>
                         <span class="badge ${isPaused ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'} x-small">${isPaused ? 'PAUSADA' : 'ACTIVA'}</span>
+                        <span class="badge ${posReady.ready ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'} x-small" data-tooltip="${posReady.ready ? 'Cumple requisitos mínimos para facturar en POS' : `Falta: ${escapeHTML(posReady.missing.join(', '))}`}">${posReady.ready ? 'POS LISTO' : `POS INCOMPLETO (${posReady.missing.length})`}</span>
                         ${isSession ? '<span class="badge bg-info-subtle text-info x-small">EN SESIÓN</span>' : ''}
                     </div>
                     <h3 class="h5 mb-0 fw-bold text-main">${escapeHTML(biz.commercial_name || biz.name)}</h3>
@@ -75,33 +80,53 @@ export function renderDetailView({ items, selectedId, activeTenantId }) {
             <div class="row g-3" id="cc-detail-form" data-biz-id="${escapeHTML(biz.id)}">
                 <div class="col-12 col-lg-4">
                     <div class="cc-detail-panel h-100 d-flex flex-column gap-2">
-                        <h4 class="small fw-bold text-uppercase text-primary mb-1"><i class="bi bi-building-fill me-1"></i>Identidad Legal</h4>
+                        <h4 class="small fw-bold text-uppercase text-primary mb-1"><i class="bi bi-building-fill me-1"></i>Identidad Legal &amp; Tributaria</h4>
                         ${renderField({ id: 'cc-d-name', label: 'Razón Social *', value: biz.name || '', className: 'mb-0' })}
                         ${renderField({ id: 'cc-d-commercial', label: 'Nombre Comercial', value: biz.commercial_name || '', className: 'mb-0' })}
-                        ${renderField({ id: 'cc-d-rif', label: 'RIF / Registro Fiscal', value: biz.rif || '', className: 'mb-0' })}
+                        <div class="row g-2">
+                            <div class="col-7">${renderField({ id: 'cc-d-rif', label: 'RIF / Registro Fiscal *', value: biz.rif || '', className: 'mb-0' })}</div>
+                            <div class="col-5">${renderField({ id: 'cc-d-branch', label: 'Código Sede', value: biz.branch_code || 'SEDE-01', className: 'mb-0' })}</div>
+                        </div>
                         <span id="cc-d-rif-status" class="x-small fw-semibold ${rifCheck.valid ? 'text-success' : 'text-warning'}">${escapeHTML(rifCheck.message)}</span>
+                        <div class="row g-2">
+                            <div class="col-6">${renderField({ id: 'cc-d-entity-type', type: 'select', label: 'Tipo Entidad', value: biz.entity_type || 'juridica', options: [{ value: 'juridica', label: 'Jurídica (J)' }, { value: 'natural', label: 'Natural (V/E)' }, { value: 'firma_personal', label: 'Firma Personal' }, { value: 'gubernamental', label: 'Gubernamental (G)' }], className: 'mb-0' })}</div>
+                            <div class="col-6">${renderField({ id: 'cc-d-tax-regime', type: 'select', label: 'Régimen Fiscal', value: biz.tax_regime || 'ordinario', options: [{ value: 'ordinario', label: 'Ordinario' }, { value: 'contribuyente_especial', label: 'Contrib. Especial' }, { value: 'formal', label: 'Formal' }, { value: 'exento', label: 'Exento' }], className: 'mb-0' })}</div>
+                        </div>
                         ${renderField({ id: 'cc-d-category', label: 'Rubro / Categoría', value: biz.category || '', className: 'mb-0' })}
                     </div>
                 </div>
                 <div class="col-12 col-lg-4">
                     <div class="cc-detail-panel h-100 d-flex flex-column gap-2">
-                        <h4 class="small fw-bold text-uppercase text-success mb-1"><i class="bi bi-geo-alt-fill me-1"></i>Ubicación &amp; Contacto</h4>
-                        <div class="row g-2"><div class="col-6">${renderField({ id: 'cc-d-state', label: 'Estado', value: biz.state || '', className: 'mb-0' })}</div><div class="col-6">${renderField({ id: 'cc-d-city', label: 'Ciudad', value: biz.city || '', className: 'mb-0' })}</div></div>
-                        ${renderField({ id: 'cc-d-line1', label: 'Dirección Fiscal', value: biz.line1 || '', className: 'mb-0' })}
-                        <div class="row g-2"><div class="col-7">${renderField({ id: 'cc-d-ref', label: 'Referencia', value: biz.reference || '', className: 'mb-0' })}</div><div class="col-5">${renderField({ id: 'cc-d-zip', label: 'Código Postal', value: biz.zip_code || '', className: 'mb-0' })}</div></div>
-                        <div class="row g-2"><div class="col-6">${renderField({ id: 'cc-d-phone', label: 'Teléfono', value: biz.phone || '', className: 'mb-0' })}</div><div class="col-6">${renderField({ id: 'cc-d-email', type: 'email', label: 'Correo', value: biz.email || '', className: 'mb-0' })}</div></div>
+                        <h4 class="small fw-bold text-uppercase text-success mb-1"><i class="bi bi-geo-alt-fill me-1"></i>Domicilio Fiscal &amp; Contacto</h4>
+                        <div class="row g-2">
+                            <div class="col-4">${renderField({ id: 'cc-d-country', label: 'País', value: biz.country || 'VE', className: 'mb-0' })}</div>
+                            <div class="col-4">${renderField({ id: 'cc-d-state', label: 'Estado', value: biz.state || '', className: 'mb-0' })}</div>
+                            <div class="col-4">${renderField({ id: 'cc-d-municipality', label: 'Municipio', value: biz.municipality || '', className: 'mb-0' })}</div>
+                        </div>
+                        <div class="row g-2"><div class="col-7">${renderField({ id: 'cc-d-city', label: 'Ciudad', value: biz.city || '', className: 'mb-0' })}</div><div class="col-5">${renderField({ id: 'cc-d-zip', label: 'Cód. Postal', value: biz.zip_code || '', className: 'mb-0' })}</div></div>
+                        ${renderField({ id: 'cc-d-line1', label: 'Dirección Fiscal *', value: biz.line1 || '', className: 'mb-0' })}
+                        <div class="row g-2">
+                            <div class="col-6">${renderField({ id: 'cc-d-ref', label: 'Punto de Referencia', value: biz.reference || '', className: 'mb-0' })}</div>
+                            <div class="col-6">${renderField({ id: 'cc-d-timezone', type: 'select', label: 'Zona Horaria', value: biz.timezone || 'America/Caracas', options: [{ value: 'America/Caracas', label: 'Caracas (VET)' }, { value: 'America/Bogota', label: 'Bogotá (COT)' }, { value: 'America/New_York', label: 'New York (EST)' }, { value: 'UTC', label: 'UTC' }], className: 'mb-0' })}</div>
+                        </div>
+                        <div class="row g-2"><div class="col-6">${renderField({ id: 'cc-d-phone', label: 'Teléfono Comercial', value: biz.phone || '', className: 'mb-0' })}</div><div class="col-6">${renderField({ id: 'cc-d-email', type: 'email', label: 'Correo Comercial', value: biz.email || '', className: 'mb-0' })}</div></div>
+                        <div class="row g-2"><div class="col-6">${renderField({ id: 'cc-d-billing-email', type: 'email', label: 'Correo Facturación', value: biz.billing_email || '', className: 'mb-0' })}</div><div class="col-6">${renderField({ id: 'cc-d-rep-name', label: 'Rep. Legal', value: rep.name || '', placeholder: 'Nombre completo', className: 'mb-0' })}</div></div>
                     </div>
                 </div>
                 <div class="col-12 col-lg-4">
                     <div class="cc-detail-panel h-100 d-flex flex-column gap-2">
-                        <h4 class="small fw-bold text-uppercase text-info mb-1"><i class="bi bi-receipt-cutoff me-1"></i>Parámetros Fiscales</h4>
+                        <h4 class="small fw-bold text-uppercase text-info mb-1"><i class="bi bi-receipt-cutoff me-1"></i>Parámetros Fiscales &amp; Series</h4>
                         <div class="row g-2"><div class="col-6">${renderField({ id: 'cc-d-cbase', type: 'select', label: 'Moneda Base', value: biz.currency_base || 'USD', options: [{ value: 'USD', label: 'USD ($)' }, { value: 'EUR', label: 'EUR (€)' }], className: 'mb-0' })}</div><div class="col-6">${renderField({ id: 'cc-d-ctx', type: 'select', label: 'Moneda Tx', value: biz.currency_tx || 'VES', options: [{ value: 'VES', label: 'VES (Bs.)' }, { value: 'USD', label: 'USD ($)' }], className: 'mb-0' })}</div></div>
                         <div class="row g-2 align-items-end"><div class="col-6"><label class="form-check small"><input id="cc-d-iva-apply" type="checkbox" class="form-check-input" ${biz.iva_apply ? 'checked' : ''}> Aplicar IVA</label></div><div class="col-6">${renderField({ id: 'cc-d-iva-pct', type: 'number', label: 'IVA (%)', value: String(biz.iva_general ?? 16), className: 'mb-0' })}</div></div>
                         <div class="row g-2 align-items-end"><div class="col-6"><label class="form-check small"><input id="cc-d-igtf-apply" type="checkbox" class="form-check-input" ${biz.igtf_apply ? 'checked' : ''}> Aplicar IGTF</label></div><div class="col-6">${renderField({ id: 'cc-d-igtf-pct', type: 'number', label: 'IGTF (%)', value: String(biz.igtf_general ?? 3), className: 'mb-0' })}</div></div>
+                        <div class="row g-2 align-items-end"><div class="col-6"><label class="form-check small"><input id="cc-d-ret-agent" type="checkbox" class="form-check-input" ${biz.is_retention_agent ? 'checked' : ''}> Agente Retención</label></div><div class="col-6">${renderField({ id: 'cc-d-ret-iva', type: 'number', label: 'Ret. IVA (%)', value: String(biz.retention_iva_default ?? 75), className: 'mb-0' })}</div></div>
+                        <div class="row g-2"><div class="col-4">${renderField({ id: 'cc-d-inv-prefix', label: 'Prefijo Fac.', value: biz.invoice_prefix || 'FAC-', className: 'mb-0' })}</div><div class="col-4">${renderField({ id: 'cc-d-inv-next', type: 'number', label: 'Correlativo', value: String(biz.invoice_next_number ?? 1), className: 'mb-0' })}</div><div class="col-4">${renderField({ id: 'cc-d-ctrl-prefix', label: 'Nro. Control', value: biz.control_number_prefix || '', placeholder: '00-', className: 'mb-0' })}</div></div>
                         <label class="form-check small mt-1"><input id="cc-d-igtf-absorb" type="checkbox" class="form-check-input" ${biz.igtf_manual_override ? 'checked' : ''}> Comercio absorbe IGTF</label>
+                        ${renderField({ id: 'cc-d-footer-note', label: 'Nota Legal Pie de Ticket', value: biz.invoice_footer_note || '', placeholder: 'Ej: Gracias por su compra.', className: 'mb-0' })}
                     </div>
                 </div>
             </div>
+            ${renderPaymentMethodsPanel(biz.payment_methods)}
             ${renderFiscalPreviewCard({ ivaApply: Boolean(biz.iva_apply), ivaPct: biz.iva_general ?? 16, igtfApply: Boolean(biz.igtf_apply), igtfPct: biz.igtf_general ?? 3, absorbIgtf: Boolean(biz.igtf_manual_override) })}
         </div>
     `;

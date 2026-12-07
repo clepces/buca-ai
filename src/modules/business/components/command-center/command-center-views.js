@@ -8,7 +8,7 @@ import { escapeHTML } from '@/shared/utils/security.js';
 
 const SORT_LABELS = { recent: 'Más recientes', name: 'Nombre A–Z', status: 'Estado' };
 
-function getFilteredAndSorted(items, query, filter, sortBy) {
+export function getFilteredAndSorted(items, query, filter, sortBy) {
     const q = String(query || '').trim().toLowerCase();
     const list = items.filter((b) => {
         const status = String(b.status || 'active').toLowerCase();

@@ -46,6 +46,20 @@ export const CreateBusinessInputSchema = z.object({
     igtf_apply: z.boolean().optional().default(true),
     igtf_general: z.number().optional().default(3),
     igtf_manual_override: z.boolean().optional().default(false),
+    entity_type: z.enum(['juridica', 'natural', 'gubernamental', 'firma_personal']).optional().default('juridica'),
+    tax_regime: z.enum(['ordinario', 'contribuyente_especial', 'formal', 'exento']).optional().default('ordinario'),
+    country: z.string().optional().default('VE'),
+    municipality: z.string().optional().default(''),
+    is_retention_agent: z.boolean().optional().default(false),
+    retention_iva_default: z.number().min(0).max(100).optional().default(75),
+    invoice_prefix: z.string().optional().default('FAC-'),
+    invoice_next_number: z.number().int().min(1).optional().default(1),
+    control_number_prefix: z.string().optional().default(''),
+    billing_email: z.string().optional().default(''),
+    timezone: z.string().optional().default('America/Caracas'),
+    branch_code: z.string().optional().default('SEDE-01'),
+    invoice_footer_note: z.string().optional().default(''),
+    legal_representative: z.record(z.any()).optional().default({}),
     payment_methods: z.record(z.any()).optional()
 });
 
@@ -113,7 +127,9 @@ class BusinessService {
                 return Object.freeze(parsed.success ? parsed.data : raw);
             });
 
-            if (filterMode === 'owner') {
+            if (filterMode === 'all') {
+                sessionState.set({ businesses });
+            } else if (filterMode === 'owner') {
                 businesses = businesses.filter(b => b.membership_type === 'owner');
             } else if (filterMode === 'worker') {
                 businesses = businesses.filter(b => b.membership_type === 'worker');
@@ -178,6 +194,20 @@ class BusinessService {
                 igtf_apply: data.igtf_apply,
                 igtf_general: data.igtf_general,
                 igtf_manual_override: data.igtf_manual_override,
+                entity_type: data.entity_type,
+                tax_regime: data.tax_regime,
+                country: data.country,
+                municipality: data.municipality,
+                is_retention_agent: data.is_retention_agent,
+                retention_iva_default: data.retention_iva_default,
+                invoice_prefix: data.invoice_prefix,
+                invoice_next_number: data.invoice_next_number,
+                control_number_prefix: data.control_number_prefix,
+                billing_email: data.billing_email,
+                timezone: data.timezone,
+                branch_code: data.branch_code,
+                invoice_footer_note: data.invoice_footer_note,
+                legal_representative: data.legal_representative,
                 payment_methods: data.payment_methods || {},
                 status: 'active',
                 created_at: new Date().toISOString()
