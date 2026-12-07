@@ -9,6 +9,63 @@
  */
 import { getSupabase } from '@/core/config/supabase.js';
 import { Logger } from '@/shared/utils/logger.js';
+import { BusinessOperationsRepository } from './business-operations-repository.js';
+
+function buildErpFiscalPatch(src = {}) {
+    const patch = {};
+    if ('entity_type' in src) patch.entity_type = String(src.entity_type || 'juridica').trim().toLowerCase();
+    if ('tax_regime' in src) patch.tax_regime = String(src.tax_regime || 'ordinario').trim().toLowerCase();
+    if ('country' in src) patch.country = String(src.country || 'VE').trim().toUpperCase();
+    if ('municipality' in src) patch.municipality = String(src.municipality || '').trim();
+    if ('is_retention_agent' in src) patch.is_retention_agent = Boolean(src.is_retention_agent);
+    if ('retention_iva_default' in src) patch.retention_iva_default = Math.min(100, Math.max(0, Number(src.retention_iva_default ?? 75)));
+    if ('invoice_prefix' in src) patch.invoice_prefix = String(src.invoice_prefix || 'FAC-').trim().toUpperCase();
+    if ('invoice_next_number' in src) patch.invoice_next_number = Math.max(1, Math.floor(Number(src.invoice_next_number ?? 1) || 1));
+    if ('control_number_prefix' in src) patch.control_number_prefix = String(src.control_number_prefix || '').trim().toUpperCase();
+    if ('billing_email' in src) patch.billing_email = String(src.billing_email || '').trim();
+    if ('timezone' in src) patch.timezone = String(src.timezone || 'America/Caracas').trim();
+    if ('logo_url' in src) patch.logo_url = String(src.logo_url || '').trim();
+    if ('invoice_footer_note' in src) patch.invoice_footer_note = String(src.invoice_footer_note || '').trim();
+    if ('website' in src) patch.website = String(src.website || '').trim();
+    if ('branch_code' in src) patch.branch_code = String(src.branch_code || 'SEDE-01').trim().toUpperCase();
+    if ('legal_representative' in src && src.legal_representative && typeof src.legal_representative === 'object') patch.legal_representative = src.legal_representative;
+    if ('payment_methods' in src && src.payment_methods && typeof src.payment_methods === 'object') patch.payment_methods = src.payment_methods;
+    return patch;
+}
+
+function buildErpFiscalFields(src = {}) {
+    return {
+        entity_type: 'juridica',
+        tax_regime: 'ordinario',
+        country: 'VE',
+        municipality: '',
+        is_retention_agent: false,
+        retention_iva_default: 75,
+        invoice_prefix: 'FAC-',
+        invoice_next_number: 1,
+        control_number_prefix: '',
+        billing_email: '',
+        timezone: 'America/Caracas',
+        logo_url: '',
+        invoice_footer_note: '',
+        website: '',
+        branch_code: 'SEDE-01',
+        legal_representative: {},
+        payment_methods: {},
+        ...buildErpFiscalPatch(src)
+    };
+}
+
+export function validatePosReadiness(biz = {}) {
+    const missing = [];
+    if (!String(biz.name || '').trim()) missing.push('Razón Social');
+    if (!/^[VEJGP]-?\d{6,9}(-\d)?$/i.test(String(biz.rif || '').trim())) missing.push('RIF válido');
+    if (!String(biz.entity_type || '').trim()) missing.push('Tipo de Entidad');
+    if (!String(biz.tax_regime || '').trim()) missing.push('Régimen Tributario');
+    if (!String(biz.state || '').trim() || !String(biz.line1 || '').trim()) missing.push('Domicilio Fiscal');
+    if (!String(biz.invoice_prefix || '').trim()) missing.push('Prefijo de Factura');
+    return { ready: missing.length === 0, missing };
+}
 
 export const BusinessRepository = {
     _getClient() {
@@ -64,7 +121,7 @@ export const BusinessRepository = {
                 igtf_apply: Boolean(safeData.igtf_apply ?? true),
                 igtf_general: Number(safeData.igtf_general ?? 3),
                 igtf_manual_override: Boolean(safeData.igtf_manual_override ?? safeData.igtf_absorb ?? false),
-                payment_methods: safeData.payment_methods || {},
+                ...buildErpFiscalFields(safeData),
                 status: 'active',
                 created_at: new Date().toISOString()
             };
@@ -124,6 +181,7 @@ export const BusinessRepository = {
             igtf_apply: Boolean(safe.igtf_apply),
             igtf_general: Number(safe.igtf_general ?? 3),
             igtf_manual_override: Boolean(safe.igtf_manual_override),
+            ...buildErpFiscalPatch(safe),
             updated_at: new Date().toISOString()
         };
         if (!updatePayload.name) throw new Error('Business name is required');
@@ -159,19 +217,7 @@ export const BusinessRepository = {
     },
 
     async getStaffForBusinesses(businessIds = []) {
-        if (!Array.isArray(businessIds) || businessIds.length === 0) return [];
-        try {
-            const client = this._getClient();
-            const { data, error } = await client
-                .from('staff')
-                .select('id, business_id, user_id, role, status, created_at')
-                .in('business_id', businessIds)
-                .limit(50);
-            if (error) return [];
-            return data || [];
-        } catch {
-            return [];
-        }
+        return BusinessOperationsRepository.getStaffDirectory(businessIds);
     },
 
     async measureLatencyMs() {

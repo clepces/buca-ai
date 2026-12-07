@@ -3,9 +3,10 @@
  * @module modules/business/components/command-center/command-center-extra-views
  */
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderField } from '@/shared/ui/primitives/ui-field.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 
-export function renderTeamView({ items, staffRows = [], currentUser = null, role = 'user' }) {
+export function renderTeamView({ items, staffRows = [], currentUser = null, role = 'user', assignRole = 'worker' }) {
     const ownerCount = 1 + staffRows.filter((s) => s.role === 'owner').length;
     const managerCount = staffRows.filter((s) => s.role === 'manager').length;
     const workerCount = staffRows.filter((s) => s.role === 'worker').length;
@@ -21,11 +22,13 @@ export function renderTeamView({ items, staffRows = [], currentUser = null, role
     ];
 
     const bizNameById = new Map(items.map((b) => [b.id, b.commercial_name || b.name]));
+    const bizOptions = items.map((b) => ({ value: b.id, label: b.commercial_name || b.name }));
     const directory = [
-        { id: 'self-owner', email: currentUser?.email || 'Cuenta Propietaria', role: 'owner', scope: items.length ? `Todas (${items.length})` : 'Cuenta', active: true, locked: true },
+        { id: 'self-owner', email: currentUser?.email || 'Cuenta Propietaria', fullName: currentUser?.full_name || '', role: 'owner', scope: items.length ? `Todas (${items.length})` : 'Cuenta', active: true, locked: true },
         ...staffRows.map((s) => ({
             id: s.id,
-            email: s.user_id || 'Colaborador',
+            email: s.email || s.user_id || 'Colaborador',
+            fullName: s.full_name || '',
             role: s.role || 'worker',
             scope: bizNameById.get(s.business_id) || s.business_id || 'Unidad',
             active: String(s.status || 'active').toLowerCase() === 'active',
@@ -64,6 +67,18 @@ export function renderTeamView({ items, staffRows = [], currentUser = null, role
                 `).join('')}
             </div>
 
+            ${items.length ? `
+                <div class="cc-detail-panel" id="cc-staff-invite-panel">
+                    <h4 class="small fw-bold text-uppercase text-primary mb-2"><i class="bi bi-person-plus-fill me-1"></i>Asignar / Invitar Colaborador</h4>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">${renderField({ id: 'cc-staff-biz', type: 'select', label: 'Unidad Comercial', value: items[0]?.id || '', options: bizOptions, className: 'mb-0' })}</div>
+                        <div class="col-12 col-md-4">${renderField({ id: 'cc-staff-email', type: 'email', label: 'Correo del Usuario *', placeholder: 'colaborador@empresa.com', className: 'mb-0' })}</div>
+                        <div class="col-6 col-md-2">${renderField({ id: 'cc-staff-role', type: 'select', label: 'Rol', value: assignRole === 'manager' ? 'manager' : 'worker', options: [{ value: 'worker', label: 'Worker (Caja)' }, { value: 'manager', label: 'Manager' }], className: 'mb-0' })}</div>
+                        <div class="col-6 col-md-2">${renderButton({ id: 'cc-btn-invite-staff', variant: 'primary', size: 'sm', pill: true, iconLeft: 'bi-person-check', label: 'Asignar', className: 'w-100' })}</div>
+                    </div>
+                </div>
+            ` : ''}
+
             <div class="cc-detail-panel table-responsive">
                 <h4 class="small fw-bold text-uppercase text-muted mb-2">Directorio de Personal Activo</h4>
                 <table class="table table-sm align-middle mb-0 small">
@@ -71,7 +86,7 @@ export function renderTeamView({ items, staffRows = [], currentUser = null, role
                     <tbody>
                         ${directory.map((m) => `
                             <tr>
-                                <td class="fw-semibold text-main">${escapeHTML(m.email)}</td>
+                                <td><span class="fw-semibold text-main d-block">${escapeHTML(m.email)}</span>${m.fullName ? `<span class="x-small text-muted">${escapeHTML(m.fullName)}</span>` : ''}</td>
                                 <td><span class="badge ${m.role === 'owner' ? 'bg-primary-subtle text-primary' : m.role === 'manager' ? 'bg-info-subtle text-info' : 'bg-secondary-subtle text-main'} x-small">${escapeHTML(m.role.toUpperCase())}</span></td>
                                 <td class="x-small text-muted">${escapeHTML(m.scope)}</td>
                                 <td class="text-end"><label class="form-check form-switch mb-0 d-inline-flex align-items-center gap-1 x-small"><input type="checkbox" class="form-check-input" ${m.active ? 'checked' : ''} ${m.locked ? 'disabled' : ''} data-cc-toggle-staff="${escapeHTML(m.id)}"><span>${m.active ? 'Activo' : 'Suspendido'}</span></label></td>

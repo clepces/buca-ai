@@ -58,6 +58,21 @@ export const BusinessWizardController = {
         this._syncUI();
         this._bindFooterEvents();
         this._bindHeaderSteps();
+        this._bindProfileImport();
+    },
+
+    _bindProfileImport() {
+        $on('wizard-biz-import-profile', 'change', (e) => {
+            if (!e.target?.checked) return;
+            const user = sessionState.get()?.user || {};
+            const phone = user.phone || user.user_metadata?.phone || '';
+            const email = user.email || '';
+            const phoneEl = $id('wizard-biz-phone');
+            const emailEl = $id('wizard-biz-email');
+            if (phoneEl && !phoneEl.value && phone) phoneEl.value = phone;
+            if (emailEl && !emailEl.value && email) emailEl.value = email;
+            if (!phone && !email) this.showFeedback('Tu perfil de propietario no tiene teléfono o correo registrado aún.', 'error');
+        });
     },
 
     _bindFooterEvents() {
@@ -189,19 +204,25 @@ export const BusinessWizardController = {
         }
         const prefix = $val('wizard-biz-rif-prefix', 'J-');
 
+        const taxRegime = $val('wizard-biz-tax-regime', 'ordinario');
         const data = {
             name: $val('wizard-biz-name'),
             rif: prefix + $val('wizard-biz-rif-num'),
             commercial_name: $val('wizard-biz-commercial-name') || null,
             category: $val('wizard-biz-category'),
+            entity_type: $val('wizard-biz-entity-type', 'juridica'),
+            tax_regime: taxRegime,
+            is_retention_agent: taxRegime === 'contribuyente_especial',
             description: $val('wizard-biz-description') || null,
             state: $val('wizard-biz-state'),
+            municipality: $val('wizard-biz-municipality') || '',
             city: $val('wizard-biz-city'),
             address: $val('wizard-biz-line1'),
             reference: $val('wizard-biz-reference') || null,
             zip: $val('wizard-biz-zip') || null,
             phone: $val('wizard-biz-phone') || null,
             email: $val('wizard-biz-email') || null,
+            billing_email: $val('wizard-biz-email') || '',
             iva_apply: $checked('wizard-biz-iva-apply', true),
             igtf_apply: $checked('wizard-biz-igtf-apply', true),
             igtf_absorb: $checked('wizard-biz-igtf-absorb', false)

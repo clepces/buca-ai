@@ -60,6 +60,25 @@ export const createBusinessWizardTemplate = () => `
                     </select>
                 </div>
 
+                <div class="col-md-6">
+                    <label for="wizard-biz-entity-type" class="form-label">Tipo de Entidad</label>
+                    <select id="wizard-biz-entity-type" class="form-select">
+                        <option value="juridica" selected>Persona Jurídica (J)</option>
+                        <option value="natural">Persona Natural (V/E)</option>
+                        <option value="firma_personal">Firma Personal</option>
+                        <option value="gubernamental">Gubernamental (G)</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="wizard-biz-tax-regime" class="form-label">Régimen Tributario</label>
+                    <select id="wizard-biz-tax-regime" class="form-select">
+                        <option value="ordinario" selected>Contribuyente Ordinario</option>
+                        <option value="contribuyente_especial">Contribuyente Especial (Agente Ret.)</option>
+                        <option value="formal">Contribuyente Formal</option>
+                        <option value="exento">Exento</option>
+                    </select>
+                </div>
+
                 <div class="col-12">
                     <label for="wizard-biz-description" class="form-label">Objeto o Descripción Comercial <span class="text-muted fw-normal">(opcional)</span></label>
                     <textarea id="wizard-biz-description" class="form-control" rows="2" placeholder="Breve descripción de actividades, productos estrella o servicios ofrecidos..." maxlength="500"></textarea>
@@ -79,8 +98,15 @@ export const createBusinessWizardTemplate = () => `
                 </div>
             </div>
 
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="wizard-biz-import-profile">
+                    <label class="form-check-label small fw-semibold text-primary" for="wizard-biz-import-profile">Importar teléfono y correo desde mi perfil de propietario (copia puntual)</label>
+                </div>
+            </div>
+
             <div class="row g-3">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label for="wizard-biz-state" class="form-label">Estado Federal *</label>
                     <select id="wizard-biz-state" class="form-select" required>
                         <option value="Carabobo" selected>Carabobo</option>
@@ -95,8 +121,12 @@ export const createBusinessWizardTemplate = () => `
                         <option value="Nueva Esparta">Nueva Esparta</option>
                     </select>
                 </div>
-                <div class="col-md-6">
-                    <label for="wizard-biz-city" class="form-label">Ciudad o Municipio *</label>
+                <div class="col-md-4">
+                    <label for="wizard-biz-municipality" class="form-label">Municipio</label>
+                    <input type="text" id="wizard-biz-municipality" class="form-control" placeholder="Ej: Valencia" maxlength="80">
+                </div>
+                <div class="col-md-4">
+                    <label for="wizard-biz-city" class="form-label">Ciudad *</label>
                     <input type="text" id="wizard-biz-city" class="form-control" value="Valencia" required minlength="2" maxlength="80">
                 </div>
 
