@@ -105,8 +105,8 @@ function renderCardBack(b) {
     return `
         <div class="cc-card-body-pane is-back">
             <div class="cc-card-alt-meta">
-                <div class="cc-mini-pill"><span class="cc-mini-k text-primary"><i class="bi bi-telephone-fill me-1"></i>Tel</span><strong class="text-truncate">${escapeHTML(b.phone || 'Pendiente')}</strong></div>
-                <div class="cc-mini-pill"><span class="cc-mini-k text-info"><i class="bi bi-envelope-fill me-1"></i>Correo</span><strong class="text-truncate">${escapeHTML(b.email || 'Pendiente')}</strong></div>
+                <div class="cc-mini-pill ${b.phone ? 'clickable' : ''}" ${b.phone ? `data-cc-copy="${escapeHTML(b.phone)}" data-tooltip="Copiar teléfono"` : ''}><span class="cc-mini-k text-primary"><i class="bi bi-telephone-fill me-1"></i>Tel</span><strong class="text-truncate">${escapeHTML(b.phone || 'Pendiente')}</strong></div>
+                <div class="cc-mini-pill ${b.email ? 'clickable' : ''}" ${b.email ? `data-cc-copy="${escapeHTML(b.email)}" data-tooltip="Copiar correo"` : ''}><span class="cc-mini-k text-info"><i class="bi bi-envelope-fill me-1"></i>Correo</span><strong class="text-truncate">${escapeHTML(b.email || 'Pendiente')}</strong></div>
                 <div class="cc-mini-pill"><span class="cc-mini-k text-success"><i class="bi bi-percent me-1"></i>Tributos</span><strong>IVA ${b.iva_apply ? `${b.iva_general ?? 16}%` : '0%'} · IGTF ${b.igtf_apply ? `${b.igtf_general ?? 3}%` : '0%'}</strong></div>
                 <div class="cc-mini-pill"><span class="cc-mini-k text-warning"><i class="bi bi-calendar-check me-1"></i>Alta</span><strong>${escapeHTML(regDate)}</strong></div>
                 <div class="cc-mini-pill cc-mini-pill--full"><span class="cc-mini-k text-secondary"><i class="bi bi-signpost-fill me-1"></i>Dirección</span><strong class="text-truncate">${escapeHTML(b.line1 || 'No definida')}</strong></div>

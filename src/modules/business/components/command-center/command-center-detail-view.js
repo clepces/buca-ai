@@ -110,7 +110,8 @@ export function renderDetailView({ items, selectedId, activeTenantId }) {
 export function renderFiscalView({ items }) {
     const active = items.filter((b) => String(b.status || 'active').toLowerCase() === 'active');
     const avgIva = active.length ? (active.reduce((s, b) => s + (b.iva_apply ? Number(b.iva_general ?? 16) : 0), 0) / active.length) : 0;
-    const avgIgtf = active.length ? (active.reduce((s, b) => s + (b.igtf_apply ? Number(b.igtf_general ?? 3) : 0), 0) / active.length) : 0;
+    const avgIgtf = active.length ? (active.reduce((s, b) => s + (b.igtf_apply && !b.igtf_manual_override ? Number(b.igtf_general ?? 3) : 0), 0) / active.length) : 0;
+    const avgAbsorbIgtf = active.length ? (active.reduce((s, b) => s + (b.igtf_apply && b.igtf_manual_override ? Number(b.igtf_general ?? 3) : 0), 0) / active.length) : 0;
     const absorbPct = active.length ? Math.round((active.filter((b) => b.igtf_manual_override).length / active.length) * 100) : 0;
     const aiFiscalBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Proyección Fiscal IA', disabled: true, cornerBadge: { text: 'PRONTO', tone: 'warning' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Simulación tributaria IA en desarrollo' } });
 
@@ -122,12 +123,13 @@ export function renderFiscalView({ items }) {
             </div>
             <div class="cc-detail-panel">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1 x-small">
-                    <span class="fw-bold text-main">Carga Tributaria Promedio (Activas): <strong class="text-primary">IVA ${avgIva.toFixed(1)}%</strong> · <strong class="text-info">IGTF ${avgIgtf.toFixed(1)}%</strong></span>
+                    <span class="fw-bold text-main">Carga Tributaria Promedio (Activas): <strong class="text-primary">IVA ${avgIva.toFixed(1)}%</strong> · <strong class="text-warning">IGTF Cliente ${avgIgtf.toFixed(1)}%</strong>${avgAbsorbIgtf > 0 ? ` · <strong class="text-success">IGTF Absorbido ${avgAbsorbIgtf.toFixed(1)}%</strong>` : ''}</span>
                     <span class="text-muted">${absorbPct}% absorbe IGTF directamente</span>
                 </div>
                 <div class="progress" style="height:8px">
-                    <div class="progress-bar bg-primary" style="width:${Math.min(75, avgIva * 4)}%" title="IVA promedio"></div>
-                    <div class="progress-bar bg-warning" style="width:${Math.min(25, avgIgtf * 4)}%" title="IGTF promedio"></div>
+                    <div class="progress-bar bg-primary" style="width:${Math.min(75, avgIva * 4)}%;transition:width .3s ease" title="IVA promedio"></div>
+                    <div class="progress-bar bg-warning" style="width:${Math.min(25, avgIgtf * 4)}%;transition:width .3s ease" title="IGTF trasladado al cliente"></div>
+                    <div class="progress-bar bg-success" style="width:${Math.min(25, avgAbsorbIgtf * 4)}%;transition:width .3s ease" title="IGTF absorbido por el comercio"></div>
                 </div>
             </div>
             <div class="cc-detail-panel table-responsive">
@@ -143,7 +145,7 @@ export function renderFiscalView({ items }) {
                                 : `<span class="badge bg-warning-subtle text-warning x-small">+${surcharge}% recargo total</span>`;
                             return `
                                 <tr>
-                                    <td class="fw-semibold text-main">${escapeHTML(b.commercial_name || b.name)}</td>
+                                    <td><button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-main text-decoration-none text-start" data-cc-action="detail" data-biz-id="${escapeHTML(b.id)}" data-tooltip="Editar Ficha & Fiscal">${escapeHTML(b.commercial_name || b.name)}</button></td>
                                     <td class="font-monospace x-small">${escapeHTML(b.rif || '—')}</td>
                                     <td><span class="badge bg-primary-subtle text-primary x-small">${escapeHTML(b.currency_base || 'USD')} → ${escapeHTML(b.currency_tx || 'VES')}</span></td>
                                     <td>${b.iva_apply ? `${iva}%` : 'Exento'}</td>

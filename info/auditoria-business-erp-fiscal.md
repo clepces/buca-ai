@@ -134,8 +134,9 @@ Al consultar el esquema real de PostgREST en Supabase (`rdvezglzxjjcfbodpfzo.sup
 - **Solución:**
   1. Inmediata (código): Quitar `status` del `SELECT` actual hasta que exista en BD, o agregar `status text NOT NULL DEFAULT 'active'` en la migración SQL de `public.staff` junto con `email` / vista con `public.profiles`.
 
-### 7.2 Esquema Verificado de `public.activity_log` ✅
+### 7.2 Esquema Verificado de `public.activity_log` (`tenant_id` vs `business_id`) ✅
 - **Columnas reales:** `id`, `tenant_id`, `user_id`, `action`, `title`, `details`, `category`, `created_at` (`business_id` **no existe**).
+- **¿Por qué `tenant_id` y no `business_id`? (Sin duplicación):** `activity_log` y `finance_rates` registran tanto eventos globales del usuario (`tenant_id = 'default'` / `'PERSONAL'`) como eventos de una empresa (`tenant_id = 'biz_...'`). En cambio, `staff` y futuras tablas hijas (`pos_terminals`) usan `business_id` porque dependen estrictamente de una empresa (`FK -> public.businesses(id)`). **No se debe agregar `business_id` a `activity_log`** para evitar duplicar columnas.
 - **Compatibilidad:** La futura pestaña **Bitácora & Auditoría** debe filtrar estrictamente por `.eq('tenant_id', bizId)` con `.range(0, 19)` (`$0.00 Cost Guard`).
 
 ### 7.3 Garantías de No-Ruptura ("Cero Cable Picado") al Iniciar
@@ -143,3 +144,11 @@ Al consultar el esquema real de PostgREST en Supabase (`rdvezglzxjjcfbodpfzo.sup
 2. **Límite de 300 líneas por archivo:** `command-center-modal.js` (264 líneas) está cerca del tope; los nuevos handlers (`payment_methods`, validación de guardado, staff, filtro en Matriz Fiscal) se extraerán a helpers dedicados (`command-center-actions.js` / `command-center-payments.js`) para mantener todos los archivos `<= 300` líneas.
 3. **Sincronización de Contratos:** Cualquier campo nuevo en `BusinessRepository.updateBusiness()` se reflejará en `CreateBusinessInputSchema` de `BusinessService.js` para mantener coherencia entre módulos.
 4. **Seguridad RLS $O(1)$:** Toda nueva tabla (`pos_terminals`) o RPC (`invite_staff_member`) aplicará `(SELECT auth.uid())`, `SECURITY DEFINER` y `SET search_path = public, pg_temp`.
+
+---
+
+## 8. Fase Final (Post-Implementación): Limpieza y Actualización de `docs/`
+
+Una vez completadas todas las correcciones de código y migraciones SQL de BD:
+1. **Depurar documentación legacy en `docs/`:** Revisar `docs/database/schema-and-tables.md` (actualizar `businesses`, `staff` y `activity_log` con las columnas reales verificadas), `docs/architecture/` y referencias obsoletas a `ModalService` legacy o `notifications:push`.
+2. **Documentar lo nuevo:** Registrar la arquitectura del **Centro de Comando v2 (`ModalServiceV2`)**, la plantilla global `ui-pagination.js`, `ui-button.js` (`cornerBadge`), las nuevas columnas ERP/fiscales de `public.businesses`, y el flujo de `public.staff` + `public.activity_log`.

@@ -102,7 +102,10 @@ export function renderSyncView({ items, activeTenantId, latencyMs = null }) {
     const backupBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-cloud-arrow-down', label: 'Respaldo Snapshot', disabled: true, cornerBadge: { text: 'PRONTO', tone: 'warning' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Exportación cifrada en desarrollo' } });
     const aiDiagBtn = renderButton({ variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-stars', label: 'Diagnóstico IA', disabled: true, cornerBadge: { text: 'IA', tone: 'info' }, className: 'cc-ai-disabled', attrs: { 'data-tooltip': 'Análisis automático en desarrollo' } });
     const rateInfo = readLiveRateTelemetry();
-    const latencyLabel = latencyMs !== null ? `${latencyMs} ms • ${latencyMs < 250 ? 'Óptimo' : 'Moderado'}` : 'Midiendo...';
+    const latencyLabel = latencyMs !== null ? `${latencyMs} ms • ${latencyMs < 250 ? 'Óptimo' : 'Moderado'}` : 'Sin conexión';
+    const tenantValid = !activeTenantId || activeTenantId === 'default' || items.some((b) => b.id === activeTenantId);
+    const syncPct = latencyMs === null ? 40 : (tenantValid ? 100 : 75);
+    const syncLabel = latencyMs === null ? 'Caché Local (Sin conexión)' : (tenantValid ? '100% Sincronizado' : 'Contexto desactualizado');
 
     return `
         <div class="command-center-container">
@@ -135,8 +138,8 @@ export function renderSyncView({ items, activeTenantId, latencyMs = null }) {
                 <div class="cc-detail-panel">
                     <span class="badge bg-info-subtle text-info x-small mb-2">CACHÉ &amp; CONTEXTO</span>
                     <h4 class="h6 fw-bold text-main mb-1">Integridad Local vs. Nube</h4>
-                    <div class="progress my-2" style="height:7px"><div class="progress-bar bg-success" style="width:100%"></div></div>
-                    <p class="x-small text-muted mb-0">100% Sincronizado · ${items.length} unidad(es) · Sesión: <strong>${escapeHTML(activeTenantId || 'Global')}</strong></p>
+                    <div class="progress my-2" style="height:7px"><div class="progress-bar ${syncPct === 100 ? 'bg-success' : 'bg-warning'}" style="width:${syncPct}%"></div></div>
+                    <p class="x-small text-muted mb-0">${syncLabel} · ${items.length} unidad(es) · Sesión: <strong>${escapeHTML(activeTenantId || 'Global')}</strong></p>
                 </div>
             </div>
 

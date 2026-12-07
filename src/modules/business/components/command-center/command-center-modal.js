@@ -202,15 +202,25 @@ export const BusinessCommandCenterModal = {
                         const uid = sessionState.get()?.user?.uid;
                         const bizId = btn.dataset.bizId;
                         if (!uid || !bizId) return;
+                        const nameVal = $val('cc-d-name').trim();
+                        const rifVal = $val('cc-d-rif').trim().toUpperCase();
+                        const ivaVal = Number($val('cc-d-iva-pct', '16'));
+                        const igtfVal = Number($val('cc-d-igtf-pct', '3'));
+                        if (!nameVal) { ctx.notifyHeader('warning', 'La Razón Social es obligatoria.', 2200); return; }
+                        if (!validateRifFormat(rifVal).valid) { ctx.notifyHeader('warning', 'Corrige el formato del RIF (ej. J-12345678-9).', 2400); return; }
+                        if (Number.isNaN(ivaVal) || ivaVal < 0 || ivaVal > 100 || Number.isNaN(igtfVal) || igtfVal < 0 || igtfVal > 100) {
+                            ctx.notifyHeader('warning', 'Los porcentajes de IVA e IGTF deben estar entre 0% y 100%.', 2400);
+                            return;
+                        }
                         setButtonLoading(btn, true, 'Guardando...');
                         try {
                             await BusinessRepository.updateBusiness(uid, bizId, {
-                                name: $val('cc-d-name'), commercial_name: $val('cc-d-commercial'), rif: $val('cc-d-rif'), category: $val('cc-d-category'),
+                                name: nameVal, commercial_name: $val('cc-d-commercial'), rif: rifVal, category: $val('cc-d-category'),
                                 state: $val('cc-d-state'), city: $val('cc-d-city'), line1: $val('cc-d-line1'), reference: $val('cc-d-ref'),
                                 zip_code: $val('cc-d-zip'), phone: $val('cc-d-phone'), email: $val('cc-d-email'),
                                 currency_base: $val('cc-d-cbase'), currency_tx: $val('cc-d-ctx'),
-                                iva_apply: $checked('cc-d-iva-apply', true), iva_general: Number($val('cc-d-iva-pct', '16')),
-                                igtf_apply: $checked('cc-d-igtf-apply', true), igtf_general: Number($val('cc-d-igtf-pct', '3')),
+                                iva_apply: $checked('cc-d-iva-apply', true), iva_general: ivaVal,
+                                igtf_apply: $checked('cc-d-igtf-apply', true), igtf_general: igtfVal,
                                 igtf_manual_override: $checked('cc-d-igtf-absorb', false)
                             });
                             await loadItems();
