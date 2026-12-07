@@ -1,6 +1,6 @@
 # Auditoría ERP: Módulo `business`, Tabla `public.businesses` y Centro de Comando
 
-> **Estado:** Auditoría y Planificación (Sin modificaciones estructurales aplicadas todavía)  
+> **Estado:** Completado e implementado (`v1.2.0-alpha`)  
 > **Alcance:** `src/modules/business/`, `src/modules/workspace/services/BusinessService.js`, Supabase (`public.businesses`)  
 > **Principios:** Cumplimiento legal/fiscal ERP, aislamiento multi-tenant RLS, `$0.00 Cost Guard`, Snapshot Pattern.
 
