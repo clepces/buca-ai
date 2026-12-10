@@ -5,6 +5,8 @@ import { FloatingPanelManager } from '@/shared/ui/services/FloatingPanelManager.
 import { initTouchGestures } from '@/shared/utils/touchGestures.js';
 import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { renderTopBar } from './topbar-template.js';
+import { resolveBreadcrumbData, bindBreadcrumbPanels, refreshBizSelectorList } from '@/shared/ui/components/header/breadcrumb-panels.js';
+import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $, $$, $mount, $on, $addClass, $removeClass, $toggle, $text, $className, $attr, $create, $appendTo } from '@/shared/utils/dom.js';
 import { getViewportWidth, isFullscreen, requestFullscreen, exitFullscreen } from '@/core/utils/system-helper.js';
 import { $onWindow } from '@/core/utils/index.js';
@@ -36,6 +38,8 @@ export const Header = {
 
         this._initialized = true;
         this.syncAdvisorIndicator();
+        this.syncBreadcrumb(sessionState.get());
+        bindBreadcrumbPanels();
         this._initBrandContraction();
     },
 
@@ -70,12 +74,35 @@ export const Header = {
             if (targetId) this.togglePanel(targetId, triggerEl);
         });
 
+        eventBus.on('header:open_biz_selector', (payload = {}) => {
+            const triggerEl = payload.trigger || $('[data-target="panel-biz-selector"]');
+            this.togglePanel('panel-biz-selector', triggerEl);
+            const search = $id('biz-selector-search');
+            if (search) {
+                search.value = '';
+                $$('[data-select-biz-id]').forEach(el => el.classList.remove('d-none'));
+                const emptyHint = $id('biz-selector-empty');
+                if (emptyHint) emptyHint.classList.add('d-none');
+                setTimeout(() => search.focus(), 40);
+            }
+        });
+
+        KeyboardShortcuts.register('b', () => eventBus.emit('header:open_biz_selector'), true);
+        KeyboardShortcuts.register('B', () => eventBus.emit('header:open_biz_selector'), true);
+
         eventBus.on('header:close_all_panels', () => this.closeAllPanels());
         eventBus.on('header:toggle_fullscreen', () => this.toggleFullscreen());
 
-        // Escuchar actualización del Servicio de Asesores
+        // Escuchar actualización del Servicio de Asesores y Sesión
         eventBus.on('advisors:updated', (items) => {
             this.syncAdvisorIndicator(items);
+        });
+        eventBus.on('notifications:updated', (items) => {
+            this.syncAdvisorIndicator(items);
+        });
+        sessionState.subscribe((state) => {
+            this.syncAdvisorIndicator();
+            this.syncBreadcrumb(state);
         });
 
         eventBus.on('advisors:clear', () => {
@@ -114,6 +141,23 @@ export const Header = {
                 if (capsule) $removeClass(capsule, 'search-active');
             });
         }
+    },
+
+    syncBreadcrumb(state = sessionState.get()) {
+        const { hasBiz, bizName, bizStatus, roleLabel } = resolveBreadcrumbData(state);
+        const wrapper = $id('dw-panel-biz-selector');
+        const nameEl = $id('header-biz-name');
+        const statusEl = $id('header-biz-status');
+        const roleEl = $id('header-ws-role');
+
+        if (wrapper) wrapper.classList.toggle('d-none', !hasBiz);
+        if (nameEl) $text(nameEl, bizName);
+        if (statusEl) {
+            $text(statusEl, bizStatus);
+            statusEl.classList.toggle('d-none', bizStatus !== 'PAUSADA');
+        }
+        if (roleEl) $text(roleEl, roleLabel);
+        refreshBizSelectorList();
     },
 
     syncAdvisorIndicator(items) {

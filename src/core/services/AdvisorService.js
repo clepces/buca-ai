@@ -13,6 +13,7 @@ import { getSupabase, supabase } from '../config/supabase.js';
 import { ENV } from '../config/environment.js';
 import { LocalDriver } from '../storage/drivers/LocalDriver.js';
 import { Logger } from '../../shared/utils/logger.js';
+import { subscribeAdvisorRealtime } from './advisor-realtime.js';
 
 const EMAIL_CONFIG = { SERVICE_ID: ENV.EMAILJS.SERVICE_ID, TEMPLATE_ID: ENV.EMAILJS.TEMPLATE_ID, PUBLIC_KEY: ENV.EMAILJS.PUBLIC_KEY };
 const emailClient = new BaseClient(ENDPOINTS.SERVICES.NOTIFICATIONS.EMAILJS);
@@ -22,6 +23,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const AdvisorService = {
     _notifications: [], _initialized: false, _cleanups: [], _epoch: 0,
     _hasMore: false, _loadingMore: false, _rpcUnavailable: false, _localReadIds: new Set(),
+    _realtimeChannel: null, _lastLoadedUid: null,
 
     _getClient() { return getSupabase() || supabase; },
 
@@ -40,7 +42,20 @@ export const AdvisorService = {
             if (id) this.markAsRead(id);
         };
 
+        const unsubSession = sessionState.subscribe((state) => {
+            if (!this._initialized) return;
+            const uid = state.user?.uid || null;
+            if (uid && uid !== this._lastLoadedUid) {
+                this.loadRemoteNotifications(this._epoch);
+            } else if (!uid && this._lastLoadedUid) {
+                this._lastLoadedUid = null;
+                this._notifications = [];
+                this._emitUpdated();
+            }
+        });
+
         this._cleanups.push(
+            unsubSession,
             eventBus.on('advisors:push', onPush),
             eventBus.on('advisors:clear', onClear),
             eventBus.on('advisors:mark_as_read', onMark),
@@ -50,6 +65,7 @@ export const AdvisorService = {
         );
 
         this.loadRemoteNotifications(currentEpoch);
+        this._realtimeChannel = subscribeAdvisorRealtime(this._getClient(), this, currentEpoch);
     },
 
     destroy() {
@@ -57,8 +73,13 @@ export const AdvisorService = {
         while (this._cleanups.length > 0) {
             try { this._cleanups.pop()(); } catch { /* absorb */ }
         }
+        if (this._realtimeChannel) {
+            try { this._getClient()?.removeChannel?.(this._realtimeChannel); } catch { /* absorb */ }
+            this._realtimeChannel = null;
+        }
         this._notifications = [];
         this._localReadIds.clear();
+        this._lastLoadedUid = null;
         this._initialized = false;
     },
 
@@ -106,6 +127,7 @@ export const AdvisorService = {
 
     async loadRemoteNotifications(epoch = this._epoch) {
         const uid = sessionState.get().user?.uid || null;
+        this._lastLoadedUid = uid;
         await this._loadLocalReadSet(uid);
         try {
             const client = this._getClient();
@@ -244,20 +266,16 @@ export const AdvisorService = {
 
         if (this._rpcUnavailable || !UUID_RE.test(cleanId)) return;
 
+        const client = this._getClient();
         try {
-            const client = this._getClient();
             const { error } = await client.rpc('mark_notification_read', {
                 p_notification_id: String(notif.id)
             });
-            if (error) {
-                const msg = String(error.message || '');
-                if (error.code === 'PGRST202' || error.status === 404 || msg.includes('Could not find the function')) {
-                    this._rpcUnavailable = true;
-                }
-                Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'AdvisorService', message: 'Lectura guardada localmente (RPC no disponible)', data: msg });
-            }
-        } catch (e) {
-            Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'AdvisorService', message: 'Error llamando mark_notification_read', data: e.message });
+            if (!error) return;
+            this._rpcUnavailable = true;
+            Logger.info({ layer: 'SERVICE', role: 'CLASS', target: 'AdvisorService', message: 'Lectura guardada localmente (RPC mark_notification_read pendiente en Supabase)' });
+        } catch {
+            this._rpcUnavailable = true;
         }
     },
 

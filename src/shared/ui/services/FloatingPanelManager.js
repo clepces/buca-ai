@@ -28,9 +28,10 @@ export const FloatingPanelManager = {
 
         const rect = wrapper.getBoundingClientRect();
         const panelWidth = panel.offsetWidth || 340;
+        const alignLeft = panel.dataset.align === 'left' || wrapper.dataset.align === 'left';
 
-        // Posicionar debajo del trigger, alineado a la derecha
-        let left = rect.right - panelWidth;
+        // Alinear a la izquierda (breadcrumbs) o a la derecha (acciones del header derecho)
+        let left = alignLeft ? rect.left : (rect.right - panelWidth);
 
         // Evitar desbordamiento izquierdo
         if (left < 8) left = 8;

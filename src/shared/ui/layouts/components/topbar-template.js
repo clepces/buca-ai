@@ -7,21 +7,9 @@ import { FeedbackPanel } from '@/shared/ui/components/header/feedback-panel.js';
 import { HelpPanel } from '@/shared/ui/components/header/help-panel.js';
 import { AdvisorPanel } from '@/shared/ui/components/header/advisor-panel.js';
 import { ProfilePanel } from '@/shared/ui/components/header/ProfilePanel.js';
+import { resolveBreadcrumbData, renderWsNavPanel, renderBizSelectorPanel } from '@/shared/ui/components/header/breadcrumb-panels.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 import { ENV } from '@/core/config/environment.js';
-
-/**
- * Resolves workspace context for the header breadcrumb.
- * @param {object} state - sessionState snapshot
- * @returns {{ bizName: string, hasBiz: boolean, bizCount: number }}
- */
-function getWorkspaceContext(state) {
-    const tenantId = state.tenantId;
-    const hasBiz = Boolean(tenantId && tenantId !== 'default');
-    const bizName = hasBiz ? String(tenantId).replace(/^biz_/, '') : '';
-    const bizCount = state.businesses?.length || 0;
-    return { bizName, hasBiz, bizCount };
-}
 
 export function renderTopBar() {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
@@ -31,24 +19,27 @@ export function renderTopBar() {
     const displayName = user.displayName || user.username || (user.email ? user.email.split('@')[0] : 'Usuario');
     const initials = displayName.split(/[\s._-]+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || 'U';
     const versionTag = `v${ENV.APP_VERSION}`;
-    const { bizName, hasBiz, bizCount } = getWorkspaceContext(state);
+    const { bizName, hasBiz, bizStatus, roleLabel } = resolveBreadcrumbData(state);
 
-    /* Header Breadcrumb:
-     * Logo / Workspace / [NombreNegocio ↨] (solo si está en un negocio activo)
-     * El ↨ del negocio solo aparece si bizCount > 1 */
-    const bizSelector = hasBiz ? `
-        <span class="header-breadcrumb-sep text-muted opacity-40">/</span>
-        <button type="button" class="header-crumb-selector" data-action="header:open_biz_selector" data-tooltip="Cambiar negocio activo (Ctrl + B)">
-            <i class="bi bi-shop"></i>
-            <span class="header-crumb-selector__label text-truncate">${escapeHTML(bizName)}</span>
-            ${bizCount > 1 ? '<i class="bi bi-chevron-expand header-crumb-selector__chevron"></i>' : ''}
-        </button>` : '';
+    /* Header Breadcrumb (Estilo Supabase):
+     * Logo / [Workspace (ROL) ↨] / [NombreNegocio (ESTADO) ↨] */
+    const bizSelector = `
+        <div class="dropdown-wrapper position-relative d-inline-flex align-items-center gap-1.5 ${hasBiz ? '' : 'd-none'}" id="dw-panel-biz-selector" data-align="left">
+            <span class="header-breadcrumb-sep text-muted opacity-40">/</span>
+            <button type="button" class="header-crumb-selector d-inline-flex align-items-center gap-1.5" data-action="header:open_biz_selector" data-target="panel-biz-selector" data-tooltip="Cambiar unidad comercial (Ctrl + B)">
+                <i class="bi bi-shop text-primary flex-shrink-0"></i>
+                <span class="header-crumb-selector__label text-truncate" id="header-biz-name" style="max-width:190px">${escapeHTML(bizName)}</span>
+                <span class="badge bg-warning-subtle text-warning rounded-pill x-small flex-shrink-0 ${bizStatus === 'PAUSADA' ? '' : 'd-none'}" id="header-biz-status">${bizStatus}</span>
+                <i class="bi bi-chevron-expand header-crumb-selector__chevron flex-shrink-0" id="header-biz-chevron"></i>
+            </button>
+            ${renderBizSelectorPanel(state)}
+        </div>`;
 
     return `
         <header class="app-header header--solid shadow-2xs">
             <div class="container-fluid">
                 <div class="header-left-identity d-flex align-items-center gap-2">
-                    <a href="/" class="navbar-brand-premium d-flex align-items-center gap-2 m-0 text-decoration-none" aria-label="BUCA AI - Inicio">
+                    <a href="/workspace" class="navbar-brand-premium d-flex align-items-center gap-2 m-0 text-decoration-none" data-action="router:navigate" data-payload='{"path":"/workspace"}' aria-label="BUCA AI - Inicio">
                         <div class="logo-neural-container d-flex align-items-center justify-content-center p-1.5 rounded-2 bg-subtle border">
                             <img id="app-logo" src="${logoSrc}" alt="Logo BUCA" class="logo-img-premium" width="20" height="20">
                         </div>
@@ -63,11 +54,16 @@ export function renderTopBar() {
                     </a>
 
                     <span class="header-breadcrumb-sep text-muted opacity-40 d-none d-md-inline">/</span>
-                    <div class="header-breadcrumb-ctx d-none d-md-flex align-items-center gap-0">
-                        <span class="header-crumb-static">
-                            <i class="bi bi-grid-1x2-fill"></i>
-                            <span>Workspace</span>
-                        </span>
+                    <div class="header-breadcrumb-ctx d-none d-md-flex align-items-center gap-1.5">
+                        <div class="dropdown-wrapper position-relative d-inline-flex align-items-center" id="dw-panel-ws-nav" data-align="left">
+                            <button type="button" class="header-crumb-selector d-inline-flex align-items-center gap-1.5" data-action="header:toggle_panel" data-target="panel-ws-nav" data-tooltip="Contexto de Cuenta y Workspace">
+                                <i class="bi bi-grid-1x2-fill text-primary flex-shrink-0"></i>
+                                <span class="flex-shrink-0">Workspace</span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill x-small flex-shrink-0" id="header-ws-role">${roleLabel}</span>
+                                <i class="bi bi-chevron-expand header-crumb-selector__chevron flex-shrink-0"></i>
+                            </button>
+                            ${renderWsNavPanel(state)}
+                        </div>
                         ${bizSelector}
                     </div>
                 </div>
@@ -97,7 +93,7 @@ export function renderTopBar() {
                     <div class="dropdown-wrapper position-relative" id="dw-panel-advisor">
                         <button type="button" class="btn btn-sm header-circle-btn position-relative" data-action="header:toggle_panel" data-target="panel-advisor" data-tooltip="Advisor Center (Ctrl + .)">
                             <i class="bi bi-lightbulb fs-6"></i>
-                            <span class="position-absolute top-1 end-1 p-1 bg-warning rounded-circle notif-glow-dot"></span>
+                            <span class="position-absolute top-1 end-1 p-1 bg-warning rounded-circle notif-glow-dot d-none"></span>
                         </button>
                         ${AdvisorPanel.render()}
                     </div>

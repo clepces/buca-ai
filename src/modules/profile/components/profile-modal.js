@@ -14,16 +14,20 @@ import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
 import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
 import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
 import { ProfileDevicesTab } from './parts/ProfileDevicesTab.js';
+import { ProfilePersonalizationTab } from './parts/profile-personalization-tab.js';
+import HUDFeedbackManager from '@/core/engine/services/HUDFeedbackManager.js';
 import { ProfileGeneralController } from '../logic/profile-general-controller.js';
 import { ProfileWorkerController } from '../logic/profile-worker-controller.js';
 import { ProfileSecurityController } from '../logic/profile-security-controller.js';
 import { ProfileDevicesController } from '../logic/profile-devices-controller.js';
+import { ProfilePersonalizationController } from '../logic/profile-personalization-controller.js';
 
 const VIEW_HELP = {
     general: 'Identidad General: Alias, nombres y preferencias son obligatorios; RIF y dirección fiscal solo se exigen al facturar.',
     worker: 'Talento & Ficha: Define tu oficio, disponibilidad y habilidades. Puedes guardar sin tener un comercio asignado.',
     security: 'Seguridad: El PIN Universal se deriva con PBKDF2 (100k iteraciones). 2FA TOTP se valida en vivo contra Supabase Auth.',
-    devices: 'Dispositivos & Sesiones: Revoca sesiones en otros equipos y audita eventos reales de tu cuenta.'
+    devices: 'Dispositivos & Sesiones: Revoca sesiones en otros equipos y audita eventos reales de tu cuenta.',
+    personalization: 'Personalización: Configura la esquina de pantalla para las notificaciones push flotantes en vivo.'
 };
 
 function buildTabPayload(userData, mfaVerified, hasPin) {
@@ -110,7 +114,7 @@ export const ProfileModal = {
         const uid = sessionUser.uid || '';
         const dirtyTabs = new Set();
         let warnDiscardOnce = false;
-        let activeViewId = ['general', 'worker', 'security', 'devices'].includes(initialTab) ? initialTab : 'general';
+        let activeViewId = ['general', 'worker', 'security', 'devices', 'personalization'].includes(initialTab) ? initialTab : 'general';
         let modalCtx = null;
 
         const openShell = (payload = null) => {
@@ -188,6 +192,14 @@ export const ProfileModal = {
                         signal,
                         notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms)
                     })
+                },
+                {
+                    id: 'personalization',
+                    label: 'Personalización',
+                    icon: 'bi-sliders',
+                    footer: makeFooter(dirtyTabs, 'personalization'),
+                    render: () => ProfilePersonalizationTab(HUDFeedbackManager.position),
+                    onEnter: ({ signal }) => ProfilePersonalizationController.bind({ signal })
                 }
             ] : [];
 

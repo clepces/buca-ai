@@ -27,17 +27,20 @@ REVOKE UPDATE ON public.notifications FROM authenticated, anon;
 DROP POLICY IF EXISTS "notifications_update" ON public.notifications;
 
 -- 3. RPC Segura de Mínimo Privilegio: mark_notification_read
-CREATE OR REPLACE FUNCTION public.mark_notification_read(p_notification_id text)
+DROP FUNCTION IF EXISTS public.mark_notification_read(text);
+DROP FUNCTION IF EXISTS public.mark_notification_read(uuid);
+
+CREATE OR REPLACE FUNCTION public.mark_notification_read(p_notification_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-    v_uid text;
+    v_uid uuid;
     v_notif record;
 BEGIN
-    v_uid := (SELECT auth.uid())::text;
+    v_uid := (SELECT auth.uid());
     IF v_uid IS NULL THEN
         RAISE EXCEPTION 'Usuario no autenticado.';
     END IF;
@@ -52,12 +55,12 @@ BEGIN
     END IF;
 
     -- Validar autorización: usuario destinatario, broadcast (user_id IS NULL), o miembro del tenant
-    IF v_notif.user_id IS NOT NULL AND v_notif.user_id::text <> v_uid THEN
+    IF v_notif.user_id IS NOT NULL AND v_notif.user_id <> v_uid THEN
         IF v_notif.tenant_id IS NOT NULL THEN
             IF NOT EXISTS (
-                SELECT 1 FROM public.businesses b WHERE b.id = v_notif.tenant_id AND b.owner_id::text = v_uid
+                SELECT 1 FROM public.businesses b WHERE b.id = v_notif.tenant_id AND b.owner_id = v_uid
             ) AND NOT EXISTS (
-                SELECT 1 FROM public.staff s WHERE s.business_id = v_notif.tenant_id AND s.user_id::text = v_uid
+                SELECT 1 FROM public.staff s WHERE s.business_id = v_notif.tenant_id AND s.user_id = v_uid
             ) THEN
                 RAISE EXCEPTION 'No está autorizado para marcar esta notificación como leída.';
             END IF;
@@ -71,9 +74,9 @@ BEGIN
         RETURN true;
     END IF;
 
-    -- Actualizar EXCLUSIVAMENTE la columna read_by
+    -- Actualizar EXCLUSIVAMENTE la columna read_by (uuid[])
     UPDATE public.notifications
-    SET read_by = array_append(COALESCE(read_by, ARRAY[]::text[]), v_uid)
+    SET read_by = array_append(COALESCE(read_by, ARRAY[]::uuid[]), v_uid)
     WHERE id = p_notification_id;
 
     RETURN true;
@@ -81,5 +84,5 @@ END;
 $$;
 
 -- Restringir ejecución de la RPC únicamente a usuarios autenticados
-REVOKE EXECUTE ON FUNCTION public.mark_notification_read(text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.mark_notification_read(text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.mark_notification_read(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_notification_read(uuid) TO authenticated;
