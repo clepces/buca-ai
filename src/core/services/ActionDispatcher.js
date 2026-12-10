@@ -65,16 +65,11 @@ export const ActionDispatcher = {
             const status = actionEl.getAttribute('data-status');
             if (status === 'in-development' || actionEl.hasAttribute('disabled') || actionEl.classList.contains('disabled-dev-item')) {
                 e.preventDefault();
-                eventBus.emit('advisors:push', {
+                eventBus.emit('ui:notification_hud', {
                     title: 'Función en Desarrollo',
                     message: `La opción "${action}" está planificada en el roadmap del sistema.`,
                     type: 'info',
-                    metadata: {
-                        categoryKey: 'Health',
-                        entity: 'ActionDispatcher',
-                        entityIcon: 'bi-puzzle',
-                        issue: `El disparador UI "${action}" está marcado como en desarrollo en la interfaz.`
-                    }
+                    duration: 2800
                 });
                 Logger.info({ layer: 'UI', role: 'EVENT', target: 'ActionDispatcher', message: `Acción en desarrollo seleccionada: ${action}` });
                 return;
@@ -85,16 +80,11 @@ export const ActionDispatcher = {
 
             if (!eventBus.hasListeners(action)) {
                 Logger.warn({ layer: 'UI', role: 'EVENT', target: 'ActionDispatcher', message: `Acción sin suscriptor activo: "${action}".`, data: actionEl });
-                eventBus.emit('advisors:push', {
+                eventBus.emit('ui:notification_hud', {
                     title: 'Función en Desarrollo',
                     message: `La función "${action}" aún no tiene un módulo conectado.`,
-                    type: 'warning',
-                    metadata: {
-                        categoryKey: 'Health',
-                        entity: 'ActionDispatcher',
-                        entityIcon: 'bi-plug',
-                        issue: `No existe un suscriptor activo en eventBus para el evento "${action}".`
-                    }
+                    type: 'info',
+                    duration: 2800
                 });
                 return;
             }

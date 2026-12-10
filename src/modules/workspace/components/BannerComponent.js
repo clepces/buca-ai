@@ -5,6 +5,9 @@
  * =========================================================================
  */
 import { $id, $$, $on, $off, $addClass, $removeClass } from '@/shared/utils/dom.js';
+import { LocalDriver } from '@/core/storage/drivers/LocalDriver.js';
+
+const BANNER_DISMISSED_KEY = 'buca_ws_banner_dismissed';
 
 const APP_SERVICES = [
     { id: 'pos', name: 'Facturación / POS', icon: 'bi-receipt-cutoff', note: 'Emisión fiscal y caja rápida' },
@@ -143,6 +146,9 @@ export const BannerComponent = {
 
         return `
             <div class="ws-branded-banner p-3 p-sm-4 p-xl-5 rounded-4 mb-4 position-relative text-white shadow-lg overflow-hidden" id="banner-container">
+                <button type="button" id="btn-close-ws-banner" class="btn btn-sm position-absolute top-0 end-0 m-3 z-2 text-white bg-white bg-opacity-10 border border-white border-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:32px;height:32px" title="Ocultar banner" aria-label="Cerrar banner de bienvenida">
+                    <i class="bi bi-x-lg"></i>
+                </button>
                 <div class="banner-ambient-glow"></div>
                 <div class="banner-grid-overlay"></div>
                 
@@ -194,10 +200,29 @@ export const BannerComponent = {
         `;
     },
 
-    init() {
+    async init() {
         const container = $id('banner-container');
         if (!container || container._bucaInit) return;
         container._bucaInit = true;
+
+        try {
+            const dismissed = await new LocalDriver().get(BANNER_DISMISSED_KEY);
+            if (!container.isConnected || !container._bucaInit) return;
+            if (dismissed === true) {
+                container.classList.add('d-none');
+                return;
+            }
+        } catch { /* absorb */ }
+        if (!container.isConnected || !container._bucaInit) return;
+
+        const closeBtn = $id('btn-close-ws-banner');
+        if (closeBtn) {
+            this._closeHandler = async () => {
+                container.classList.add('d-none');
+                try { await new LocalDriver().set(BANNER_DISMISSED_KEY, true); } catch { /* absorb */ }
+            };
+            $on(closeBtn, 'click', this._closeHandler);
+        }
 
         const accordionRoot = $id('banner-accordion-root');
         if (!accordionRoot) return;
@@ -207,6 +232,7 @@ export const BannerComponent = {
             if (!headerBtn) return;
 
             e.preventDefault();
+            e._bucaActionHandled = true;
             const currentItem = headerBtn.closest('.banner-accordion-item');
             if (!currentItem) return;
 
@@ -236,6 +262,11 @@ export const BannerComponent = {
     },
 
     destroy() {
+        const closeBtn = $id('btn-close-ws-banner');
+        if (closeBtn && this._closeHandler) {
+            $off(closeBtn, 'click', this._closeHandler);
+            this._closeHandler = null;
+        }
         const accordionRoot = $id('banner-accordion-root');
         if (accordionRoot && this._clickHandler) {
             $off(accordionRoot, 'click', this._clickHandler);

@@ -8,11 +8,11 @@ export function renderRibbonTemplate() {
             <div class="ribbon-content">
                 <!-- 1. LEFT ZONE: AREA SELECTOR + CONTEXT PILLS -->
                 <div class="ws-ribbon-left d-flex align-items-center gap-2">
-                    <!-- Area Selector: solo muestra ↨ si hay >1 negocio -->
-                    <div class="ribbon-area-selector" data-action="workspace:open_area_menu" data-tooltip="Panel de Control">
+                    <!-- Navegación directa al Panel de Control -->
+                    <button type="button" class="ribbon-area-selector border-0 bg-transparent" data-action="workspace:filter_context" data-context="all" data-tooltip="Ir al Panel de Control">
                         <i class="bi bi-buildings-fill text-primary"></i>
                         <span class="ribbon-area-selector__label">Panel de Control</span>
-                    </div>
+                    </button>
 
                     <span class="ribbon-sep d-none d-lg-inline"></span>
 
