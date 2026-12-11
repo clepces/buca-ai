@@ -1,0 +1,101 @@
+/* =========================================================================
+   COMPONENTS: UI MODAL NAV AVATAR (Adaptable Multi-Estado, Opt-in)
+   ========================================================================= */
+
+.ui-modal__nav-avatar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.ui-modal__nav-avatar-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--buca-blue);
+    color: var(--surface-solid);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.ui-modal__nav-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ui-modal__nav-avatar-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.ui-modal__nav-avatar-name {
+    font-size: 0.82rem;
+    color: var(--text-main);
+    max-width: 100%;
+}
+
+.ui-modal__nav[data-nav-collapsed="true"] {
+    .ui-modal__nav-avatar {
+        justify-content: center;
+        padding: 0.25rem 0;
+    }
+
+    .ui-modal__nav-avatar-circle {
+        width: 32px;
+        height: 32px;
+        font-size: 0.75rem;
+    }
+
+    .ui-modal__nav-avatar-meta {
+        display: none;
+    }
+}
+
+.ui-modal__nav[data-nav-position="top"] {
+    .ui-modal__nav-avatar {
+        padding: 0 0.25rem 0 0;
+        flex-shrink: 0;
+    }
+
+    .ui-modal__nav-avatar-circle {
+        width: 26px;
+        height: 26px;
+        font-size: 0.68rem;
+    }
+
+    .ui-modal__nav-avatar-meta {
+        display: none;
+    }
+}
+
+@container ui-modal-dialog (max-width: 680px) {
+    .ui-modal__nav[data-nav-position="left"],
+    .ui-modal__nav[data-nav-position="right"] {
+        .ui-modal__nav-avatar {
+            padding: 0 0.35rem 0 0;
+            flex-shrink: 0;
+        }
+
+        .ui-modal__nav-avatar-circle {
+            width: 26px;
+            height: 26px;
+            font-size: 0.68rem;
+        }
+
+        .ui-modal__nav-avatar-meta {
+            display: none;
+        }
+    }
+}
