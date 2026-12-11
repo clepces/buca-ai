@@ -4,20 +4,14 @@
  */
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { renderField } from '@/shared/ui/primitives/ui-field.js';
-import { escapeHTML } from '@/shared/utils/security.js';
 
 export function renderRateOverviewTab({
     usdVal,
-    eurVal,
     usdtAvg,
-    usdtBuy,
-    usdtSell,
-    gapPct,
     protectionPct,
     protectedRate,
     currentRate,
     isFallback,
-    providerName,
     formatMoney
 }) {
     const alertBanner = isFallback ? `
@@ -36,8 +30,6 @@ export function renderRateOverviewTab({
         </div>
     `;
 
-    const anchorUsdBtn = renderButton({ id: 'btn-anchor-usd', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-pin-angle', label: 'Usar USD BCV', attrs: { 'data-tooltip': 'Copiar USD BCV al campo ERP' } });
-    const anchorEurBtn = renderButton({ id: 'btn-anchor-eur', variant: 'outline', size: 'xs', pill: true, iconLeft: 'bi-pin-angle', label: 'Usar EUR BCV', attrs: { 'data-tooltip': 'Copiar EUR BCV al campo ERP' } });
     const anchorProtBtn = renderButton({ id: 'btn-anchor-protected', variant: 'primary', size: 'xs', pill: true, iconLeft: 'bi-shield-check', label: 'Aplicar Protegida', attrs: { 'data-tooltip': 'Calcular y cargar tasa protegida' } });
 
     const manualField = renderField({
@@ -63,32 +55,7 @@ export function renderRateOverviewTab({
         <div class="d-flex flex-column gap-3">
             ${alertBanner}
 
-            <div class="rate-card-grid">
-                <div class="rate-card-surface">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <span class="x-small fw-bold text-muted text-uppercase">USD BCV Oficial</span>
-                        <span class="badge bg-success-subtle text-success rounded-pill x-small">${escapeHTML(providerName || 'BCV')}</span>
-                    </div>
-                    <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(usdVal)}</div>
-                    <div class="mt-2">${anchorUsdBtn}</div>
-                </div>
-                <div class="rate-card-surface">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <span class="x-small fw-bold text-muted text-uppercase">EUR BCV Oficial</span>
-                        <span class="badge bg-primary-subtle text-primary rounded-pill x-small">EUR</span>
-                    </div>
-                    <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(eurVal)}</div>
-                    <div class="mt-2">${anchorEurBtn}</div>
-                </div>
-                <div class="rate-card-surface">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <span class="x-small fw-bold text-muted text-uppercase">USDT Binance P2P</span>
-                        <span class="badge bg-warning-subtle text-warning rounded-pill x-small">Brecha ${gapPct > 0 ? '+' : ''}${gapPct}%</span>
-                    </div>
-                    <div class="fs-5 fw-bold text-main font-monospace">Bs. ${formatMoney(usdtAvg)}</div>
-                    <div class="x-small text-muted mt-1">Compra: ${formatMoney(usdtBuy)} · Venta: ${formatMoney(usdtSell)}</div>
-                </div>
-            </div>
+            <div id="rate-telemetry-slot"></div>
 
             <div class="rate-card-surface">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">

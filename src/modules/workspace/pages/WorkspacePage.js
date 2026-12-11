@@ -16,7 +16,10 @@ import { SkeletonLoader } from '@/shared/ui/components/skeleton/SkeletonLoader.j
 
 // Workspace Components
 import { BannerComponent } from '../components/BannerComponent.js';
-import { TelemetryComponent } from '../components/TelemetryComponent.js';
+import { TelemetryService } from '@/core/services/telemetry-service.js';
+import { ForexManager } from '@/core/services/forex/forex-manager.js';
+import { publishFinanceTelemetry } from '@/modules/finance/services/finance-telemetry-publisher.js';
+import { $id } from '@/shared/utils/dom.js';
 import { QuickActionsControl } from '../components/QuickActionsControl.js';
 import { RecentActivity } from '../components/RecentActivity.js';
 import { SystemWidgets } from '../components/SystemWidgets.js';
@@ -45,11 +48,9 @@ export const WorkspacePage = {
                     ${BannerComponent.render(displayName)}
                 </div>
 
-                <!-- Advanced Telemetry Strip (BCV, Ventas, Staff, Servidor) -->
+                <!-- Advanced Telemetry Strip (Universal TelemetryService) -->
                 ${(showAll || config.includes('stats-strip')) ? `
-                    <div class="mb-4">
-                        ${TelemetryComponent.render()}
-                    </div>
+                    <div class="mb-4" id="telemetry-strip-slot"></div>
                 ` : ''}
 
                 <!-- Business Hub (Mis Negocios) -->
@@ -89,7 +90,19 @@ export const WorkspacePage = {
 
         // Initialize all active workspace modules
         BannerComponent.init();
-        if (typeof TelemetryComponent.init === 'function') TelemetryComponent.init();
+        this._telemetryAbort = new AbortController();
+        const telSlot = $id('telemetry-strip-slot');
+        if (telSlot) {
+            TelemetryService.mountSlot({
+                container: telSlot,
+                surface: 'workspace-strip',
+                density: 'strip',
+                signal: this._telemetryAbort.signal
+            });
+            ForexManager.loadAllFinancialData()
+                .then(data => publishFinanceTelemetry(data))
+                .catch(() => {});
+        }
         if (typeof BusinessHub.init === 'function') BusinessHub.init();
         if (typeof RecentActivity.init === 'function') RecentActivity.init();
         if (typeof SystemWidgets.init === 'function') SystemWidgets.init();
@@ -97,8 +110,11 @@ export const WorkspacePage = {
     },
     destroy() {
         Logger.debug({ layer: 'UI', role: 'CLASS', target: 'WorkspacePage', message: 'Desmontando componentes del Workspace.' });
+        if (this._telemetryAbort) {
+            this._telemetryAbort.abort();
+            this._telemetryAbort = null;
+        }
         if (typeof BannerComponent.destroy === 'function') BannerComponent.destroy();
-        if (typeof TelemetryComponent.destroy === 'function') TelemetryComponent.destroy();
         if (typeof BusinessHub.destroy === 'function') BusinessHub.destroy();
         if (typeof RecentActivity.destroy === 'function') RecentActivity.destroy();
         if (typeof WorkspaceNavRibbon.destroy === 'function') WorkspaceNavRibbon.destroy();

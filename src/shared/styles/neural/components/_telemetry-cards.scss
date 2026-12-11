@@ -1,0 +1,118 @@
+/* =========================================================================
+   COMPONENTS: TELEMETRY CARDS (Adaptativo @container, Base Sólida)
+   ========================================================================= */
+
+.ui-telemetry-slot {
+    container-type: inline-size;
+    container-name: telemetry-slot;
+    width: 100%;
+}
+
+.ui-telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 0.875rem;
+}
+
+.ui-telemetry-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+        border-color: var(--buca-blue);
+    }
+
+    &[data-density="compact-grid"] {
+        padding: 0.75rem 0.9rem;
+        border-radius: 12px;
+        gap: 0.45rem;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    &__icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: var(--bg-subtle);
+        color: var(--buca-blue);
+        font-size: 0.95rem;
+    }
+
+    &__body {
+        padding: 0.55rem 0.7rem;
+        border-radius: 10px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-subtle);
+    }
+
+    &[data-density="compact-grid"] &__body {
+        padding: 0;
+        background: transparent;
+        border: none;
+    }
+
+    &__value {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-main);
+        font-family: var(--font-mono, monospace);
+        line-height: 1.2;
+    }
+
+    &__dots {
+        display: flex;
+        justify-content: center;
+        gap: 0.35rem;
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--border-subtle);
+
+            &.active {
+                width: 16px;
+                border-radius: 999px;
+                background: var(--buca-blue);
+            }
+        }
+    }
+}
+
+@container telemetry-slot (max-width: 560px) {
+    .ui-telemetry-slot[data-density="strip"] .ui-telemetry-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 0.35rem;
+    }
+
+    .ui-telemetry-slot[data-density="strip"] .ui-telemetry-card {
+        flex: 0 0 84%;
+        scroll-snap-align: start;
+    }
+
+    .ui-telemetry-slot[data-density="compact-grid"] .ui-telemetry-grid {
+        grid-template-columns: 1fr;
+    }
+}
