@@ -37,6 +37,8 @@ export class ModalServiceV2 {
         this._activeConfig = null;
     }
 
+    get isInitialized() { return this._initialized; }
+
     init({ registerBusHandlers = true } = {}) {
         if (this._initialized) return;
         this._initialized = true;

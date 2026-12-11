@@ -3,7 +3,7 @@
  * Desacopla modales y paneles globales del Kernel/ActionDispatcher.
  */
 import { eventBus } from '@/core/eventBus/index.js';
-import { ModalService } from '@/shared/ui/services/ModalService.js';
+import modalServiceV2 from '@/shared/ui/services/modal/modal-service-v2.js';
 import { FeedbackPanel } from '@/shared/ui/components/header/feedback-panel.js';
 import { $addClass, $removeClass } from '@/shared/utils/dom.js';
 import { ENV } from '@/core/config/environment.js';
@@ -69,7 +69,7 @@ export const SharedActions = {
                 FeaturePreviewsModal.show();
             }),
             eventBus.on('ui:open_changelog_modal', () => {
-                ModalService.showModal({
+                modalServiceV2.showModal({
                     id: 'changelog-modal',
                     scope: 'global',
                     size: 'md',

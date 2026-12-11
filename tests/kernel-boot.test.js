@@ -18,7 +18,7 @@ import { ActivityLogService } from '../src/core/services/ActivityLogService.js';
 import { SearchService } from '../src/core/services/SearchService.js';
 import { ActionDispatcher } from '../src/core/services/ActionDispatcher.js';
 import { ThemeManager } from '../src/core/services/ThemeManager.js';
-import { ModalService } from '../src/shared/ui/services/ModalService.js';
+import { modalServiceV2 as ModalService } from '../src/shared/ui/services/modal/modal-service-v2.js';
 import { TooltipService } from '../src/shared/ui/services/tooltip-service.js';
 import { $on } from '../src/shared/utils/dom.js';
 import { listeners } from './dom-shim.js';

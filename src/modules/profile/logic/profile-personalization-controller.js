@@ -4,7 +4,7 @@
  */
 import { eventBus } from '@/core/eventBus/index.js';
 import { $id, $$, $on } from '@/shared/utils/dom.js';
-import HUDFeedbackManager from '@/core/engine/services/HUDFeedbackManager.js';
+import HUDFeedbackManager from '@/shared/ui/services/HUDFeedbackManager.js';
 
 export const ProfilePersonalizationController = {
     bind({ signal } = {}) {

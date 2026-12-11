@@ -6,7 +6,7 @@ import { setMockSupabase } from '../src/core/config/supabase.js';
 import { createMockSupabaseClient } from './mocks/supabase.mock.js';
 import { AuthService } from '../src/modules/auth/services/AuthService.js';
 import { MFAEnrollmentModal } from '../src/modules/profile/components/MFAEnrollmentModal.js';
-import { ModalService } from '../src/shared/ui/services/ModalService.js';
+import { modalServiceV2 as ModalService } from '../src/shared/ui/services/modal/modal-service-v2.js';
 import { eventBus } from '../src/core/eventBus/index.js';
 import { sessionState } from '../src/core/state/session.js';
 import { AuthModule } from '../src/modules/auth/index.js';
