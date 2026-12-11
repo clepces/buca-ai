@@ -6,6 +6,23 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ---
 
+## [1.2.0-alpha] - 2026-12-10
+
+### Añadido
+- **Servicio Universal `TelemetryService v1.0`** (`src/core/services/telemetry-service.js`) con tarjetas adaptativas `@container` (`ui-telemetry-card.js`) compartidas entre Workspace y Gestor de Tasas, publicación en vivo desde `ForexManager` y preferencias locales por inquilino/usuario (`$0.00 Cost Guard`).
+- **Extensiones `ModalService v2.1`** (`navAvatar` adaptable, `navWidth` configurable) y plantillas limpias (`ui-section-card.js`, `ui-subtabs.js`, `ui-keyvalue-meta.js`, `modal-empty-state.js`).
+- **ERP Fiscal & Command Center (`PR #24`)**: Campos fiscales ERP, UI de métodos de pago, RPCs de staff, terminales POS, breadcrumb contextual estilo Supabase, personalización de posición HUD y suscripción Realtime de notificaciones.
+
+### Cambiado
+- **Desactivación de BENE v5 y Puente CSS Base Sólido**: `engine.js` opera en modo `L0` sólido sin monitores activos; migración de atributos de rendimiento a `data-bne-perf` en HTML, JS y 19 archivos SCSS.
+- **Header Responsive (`1016 × 648`)**: Contracción fluida del breadcrumb en `_topbar_core.scss`, `_topbar_brand.scss` y `topbar-template.js` evitando recorte del avatar.
+- **Reubicación de `PerformanceModal`** a `src/shared/ui/components/performance/performance-modal.js` sobre `ModalServiceV2` y `TelemetryService`.
+
+### Eliminado
+- Código muerto y mocks legacy en `workspace/` (`DashboardPage.js`, `FinanceManager.js`, `TelemetryComponent.js`, `PerformanceModal.js` v1) y documentación obsoleta `docs/bene/5.3.0/`.
+
+---
+
 ## [1.1.24-alpha] - 2026-11-26
 
 ### Añadido

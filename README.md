@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com"><img src="https://img.shields.io/badge/version-1.1.24--alpha-blue.svg?style=for-the-badge&logo=git" alt="Version 1.1.24-alpha" /></a>
+  <a href="https://github.com"><img src="https://img.shields.io/badge/version-1.2.0--alpha-blue.svg?style=for-the-badge&logo=git" alt="Version 1.2.0-alpha" /></a>
   <a href="https://developer.mozilla.org/es/docs/Web/JavaScript"><img src="https://img.shields.io/badge/Vanilla_JS-ES6%2B-F7DF1E.svg?style=for-the-badge&logo=javascript&logoColor=black" alt="Vanilla JS ES6+" /></a>
   <a href="https://vitejs.dev"><img src="https://img.shields.io/badge/Vite-8.x-646CFF.svg?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" /></a>
   <a href="https://supabase.com"><img src="https://img.shields.io/badge/Supabase-PostgreSQL_RLS-3ECF8E.svg?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" /></a>
