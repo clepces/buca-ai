@@ -231,16 +231,14 @@
     }
 }
 
-[bne-perf="ignore"],
-[data-buca-perf="ignore"] {
+[data-bne-perf="ignore"] {
     animation-play-state: running !important;
     opacity: 1 !important;
     visibility: visible !important;
 }
 
 .buca-spinner {
-    &[bne-perf="ignore"],
-    &[data-buca-perf="ignore"] {
+    &[data-bne-perf="ignore"] {
         animation: spin 1s linear infinite !important;
     }
 }

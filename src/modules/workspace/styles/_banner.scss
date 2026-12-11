@@ -173,8 +173,7 @@
 }
 
 // BNE-RULE-001: L0 Performance Fallback
-[bne-perf="L0"] .ws-branded-banner,
-[data-buca-perf="L0"] .ws-branded-banner,
+[data-bne-perf="L0"] .ws-branded-banner,
 .disable-glass .ws-branded-banner,
 .engine-suspended .ws-branded-banner {
     background: #0f172a !important;

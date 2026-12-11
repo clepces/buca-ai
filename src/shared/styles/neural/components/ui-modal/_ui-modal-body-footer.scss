@@ -18,7 +18,7 @@
 
 .ui-modal__nav {
     order: -1;
-    width: 210px;
+    width: var(--ui-modal-nav-width, 210px);
     flex-shrink: 0;
     border-right: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
     padding: 0.65rem;
@@ -267,8 +267,7 @@
     &--sm { width: 45%; }
 }
 
-[bne-perf="L0"] .ui-modal__skeleton-line,
-[data-buca-perf="L0"] .ui-modal__skeleton-line {
+[data-bne-perf="L0"] .ui-modal__skeleton-line {
     animation: none;
 }
 

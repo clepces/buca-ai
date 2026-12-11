@@ -20,26 +20,30 @@ sequenceDiagram
     participant BENE as 🧠 BENE Engine
     participant Loader as 📦 ModuleLoader
 
-    Kernel->>DOM: 1. Inyectar MainLayout y levantar Preloader
-    Kernel->>BENE: 2. Await GraphicsEngine.init()
-    Note over BENE: Medir FPS, GPU y Presión Térmica
-    BENE-->>Kernel: Retornar Perfil Calibrado (L0 - L3)
-    Kernel->>DOM: 3. documentElement.setAttribute('bene-perf', tier)
-    Kernel->>Loader: 4. Descargar e instanciar módulos en paralelo
-    Note over Loader: Precarga perezosa en requestIdleCallback
+    Kernel->>DOM: 1. Inyectar MainLayout + Preloader en Base Sólida (data-bne-perf='L0')
+    Kernel->>Loader: 2. Descargar e instanciar módulos críticos (0ms bloqueo gráfico)
     Loader-->>Kernel: Módulos listos en memoria
-    Kernel->>DOM: 5. Disparar hideSplash() con transición GPU nativa
+    Kernel->>DOM: 3. Disparar hideSplash() inmediatamente
+    Kernel->>BENE: 4. Calibrar BENE v6 en requestIdleCallback (asíncrono)
+    BENE-->>DOM: 5. Elevar data-bne-perf (L1-L3) solo si el hardware lo soporta
 ```
 
 1. **Montaje Estructural (`_renderMainLayout`):** El Kernel inyecta `MainLayout` en `#app` y despliega la pantalla de carga interina (`#global-preloader`).
-2. **Política Cero Glass en Preloader:** `#global-preloader` utiliza CSS base sólido (`--preloader-bg`, `--preloader-accent`, `--preloader-badge-*`) sin `backdrop-filter`. Los realces visuales (`drop-shadow`, `box-shadow` en barra de progreso) se aplican únicamente mediante `[bene-perf="L2"]` y `[bene-perf="L3"]`.
-3. **Excepción Controlada en `L0`:** `[bene-perf="L0"]` mantiene colores sólidos de alto contraste, suprime las animaciones de entrada/salida de badges y permite a `hideSplash()` remover el splash de forma inmediata sin esperar `animationend`.
-4. **Inyección Primaria:** Inyecta `bene-perf` en `document.documentElement`.
+2. **Política Cero Glass en Preloader:** `#global-preloader` utiliza CSS base sólido (`--preloader-bg`, `--preloader-accent`, `--preloader-badge-*`) sin `backdrop-filter`. Los realces visuales se aplican únicamente mediante `[data-bne-perf="L2"]` y `[data-bne-perf="L3"]`.
+3. **Arranque Instantáneo en `L0`:** El documento inicia en `data-bne-perf="L0"` sólido; la calibración de BENE v6 corre **después** del boot en `requestIdleCallback` para no retrasar el *First Contentful Paint*.
+4. **Inyección Primaria:** Actualiza `document.documentElement.dataset.bnePerf` vía `BeneAttributeBridge`.
 5. **Desmantelamiento Seguro del Preloader (`_finalizeBoot`):** Emite `buca:app-ready`, cancela el Watchdog y ejecuta `hideSplash()` limpiando timers y `AbortController`.
 
 ---
 
-## 2. `ModuleLoader`: Precarga en Reposo (*Lazy Prefetching*)
+### Uso de `window.*` / `document.*` y Adaptador de Plataforma (`PlatformAdapter`)
+
+> [!IMPORTANT]
+> **Regla de Portabilidad + `core/utils`:**  
+> BENE v6 **no llama** directamente a `window.requestIdleCallback`, `window.addEventListener` ni `document.documentElement` dispersos en múltiples archivos. Recibe un `env` (`PlatformAdapter`) en `createBeneCore({ env })`:
+> - Dentro de **B.U.C.A. AI**, `env` se conecta a `src/core/utils/` (`isBrowser`, `runOnIdle`, `$onWindow`, `$offWindow`), garantizando seguridad en tests de Node.js sin DOM.
+> - Si BENE v6 se usa como motor universal en otro proyecto, `env` usa `globalThis` por defecto.
+> - Para mutaciones al DOM raíz, todo pasa por **`BeneAttributeBridge`**, nunca por `document.*` sueltos.
 
 Garantiza que la descarga de código pesado no compita con los hilos de renderizado de la GPU:
 
@@ -74,14 +78,13 @@ El lenguaje visual deja de ser estático y se convierte en un sistema paramétri
   -webkit-backdrop-filter: blur(calc(20px * var(--bene-blur-factor, 1))) saturate(180%);
   ```
 * **Specular Highlights & Inner Glow:** Gradientes cruzados a 45° con opacidad regulada por hardware y sombras internas (`box-shadow: inset`) para acentuar la tridimensionalidad física.
-* **Control de Capas y Overdraw (`bene-layer`):**
-  - `bene-layer="base"` (Dashboard principal): Blur 20px.
-  - `bene-layer="overlay"` (Modales de cristal): Blur 12px con resplandor perimetral.
-  - `bene-layer="nested"` (Popovers flotantes): Blur 5px para proteger la GPU.
-* **Protección en Envío de Formularios:**
-  Al procesar solicitudes, BENE inyecta `bene-asset-status="loading"`, aplicando:
-  - `pointer-events: none !important;` (bloquea físicamente dobles envíos).
-  - Animación perimetral suave de borde cónico, sustituida por indicador estático en `L0`.
+* **Control de Capas y Presupuesto de Overdraw (`data-bne-layer`):**
+  - `data-bne-layer="base"`: Máximo 1 nivel base; si hay un modal abierto (`overlay`), la capa `base` baja blur a `0` automáticamente.
+  - `data-bne-layer="overlay"`: Modales o dropdowns activos (máx. 2 blurs simultáneos en pantalla).
+  - `data-bne-layer="nested"`: Tarjetas hijas dentro de otro contenedor con efecto → **blur desactivado por CSS** para evitar *overdraw* y colapso de GPU.
+* **Protección en Envío de Formularios (`data-bne-asset-status="loading"`):**
+  - Aplica `pointer-events: none` y animación perimetral suave (sustituida por estado estático en `data-bne-perf="L0"`).
+  - **Estrategia HTML + CSS + JS:** El controlador del formulario activa `btn.dataset.bneAssetStatus = 'loading'` (o vía `setButtonLoading` de `src/shared/utils/dom.js`) durante la promesa `async`, y la restaura en `finally`; el CSS reacciona automáticamente al atributo sin lógica visual en JS.
 
 ---
 
@@ -89,37 +92,31 @@ El lenguaje visual deja de ser estático y se convierte en un sistema paramétri
 
 ```css
 /* ==========================================================================
-   SUITE VISUAL SOLID PHYSICAL GLASS (bene-effect="glassmorphic")
+   CAPA UNIVERSAL DE EFECTOS (@layer bene-effects) — SIN HEX HARDCODED
    ========================================================================== */
-[bene-effect="glassmorphic"] {
-  position: relative;
-  overflow: hidden;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, calc(0.06 * var(--bene-blur-factor, 1)));
-  border: 1px solid rgba(255, 255, 255, calc(0.12 * var(--bene-glow-factor, 1)));
-  backdrop-filter: blur(calc(18px * var(--bene-blur-factor, 1))) saturate(180%);
-  -webkit-backdrop-filter: blur(calc(18px * var(--bene-blur-factor, 1))) saturate(180%);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, calc(0.2 * var(--bene-shadow-factor, 1)));
-  transition: backdrop-filter 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
+@layer buca-base, frameworks, bene-effects;
 
-/* Modo Oscuro / Obsidian Glass */
-[bene-theme="dark"] [bene-effect="glassmorphic"] {
-  background: rgba(15, 23, 42, calc(0.65 * var(--bene-blur-factor, 1)));
-  border-color: rgba(255, 255, 255, calc(0.08 * var(--bene-glow-factor, 1)));
-}
+@layer bene-effects {
+  [data-bne-effect="glassmorphic"] {
+    background: var(--surface-glass);
+    border: 1px solid var(--border-glass);
+    backdrop-filter: blur(calc(16px * var(--bne-blur-factor, 1))) saturate(160%);
+    -webkit-backdrop-filter: blur(calc(16px * var(--bne-blur-factor, 1))) saturate(160%);
+    box-shadow: var(--shadow-lg);
+    transition: backdrop-filter 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
 
-/* DEGRADACIÓN OBLIGATORIA L0 ECO (BENE-RULE-001) */
-[bene-perf="L0"] [bene-effect="glassmorphic"] {
-  background: var(--surface-solid, #ffffff) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border-color: var(--border-solid, #e2e8f0) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
-}
-[bene-theme="dark"][bene-perf="L0"] [bene-effect="glassmorphic"] {
-  background: var(--surface-solid-dark, #0f172a) !important;
-  border-color: var(--border-solid-dark, #1e293b) !important;
+  /* DEGRADACIÓN OBLIGATORIA L0 ECO & PREFERS-REDUCED-TRANSPARENCY */
+  [data-bne-perf="L0"] [data-bne-effect="glassmorphic"],
+  @media (prefers-reduced-transparency: reduce) {
+    [data-bne-effect="glassmorphic"] {
+      background: var(--surface-solid, var(--bs-body-bg));
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+    }
+  }
 }
 ```
 

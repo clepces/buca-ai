@@ -14,6 +14,8 @@ import { RateCalculatorHelper } from './RateCalculatorHelper.js';
 import { renderRateWhatsNew, renderRateDocs } from '../components/rate-modal/rate-config-tab.js';
 import { RATE_VIEW_DEFS, renderRateViewHtml } from '../components/rate-modal/rate-views-registry.js';
 import { FloatingCalculator } from '../components/rate-modal/floating-calculator.js';
+import { TelemetryService } from '@/core/services/telemetry-service.js';
+import { publishFinanceTelemetry } from '../services/finance-telemetry-publisher.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { $id, $$, $on, $mount, $text, $val, downloadBlob } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
@@ -46,6 +48,8 @@ export const RateController = {
         this.activeTab = ['overview', 'calculator', 'interventions', 'history', 'providers', 'config'].includes(initialTab) ? initialTab : 'overview';
         let modalCtx = null;
 
+        let activeModalSignal = null;
+
         const renderActiveView = (panel, viewId) => {
             const html = renderRateViewHtml({
                 viewId,
@@ -64,6 +68,19 @@ export const RateController = {
                 formatMoney: fmtMoney
             });
             $mount(panel, html);
+            if (viewId === 'overview') {
+                const slot = $id('rate-telemetry-slot');
+                if (slot) {
+                    TelemetryService.mountSlot({
+                        container: slot,
+                        surface: 'rate-modal',
+                        domain: 'finance',
+                        ids: ['forex.usd_bcv', 'forex.eur_bcv', 'forex.usdt_p2p'],
+                        density: 'compact-grid',
+                        signal: activeModalSignal
+                    });
+                }
+            }
         };
 
         const renderHeaderPill = () => {
@@ -135,6 +152,7 @@ export const RateController = {
                         if (!modalServiceV2.isOpen('finance-rate-modal')) return;
                         this.financialData = data;
                         if (data.bcv?.current?.usd) this.currentRate = Number(data.bcv.current.usd);
+                        publishFinanceTelemetry(data, this.currentRate);
                         this._syncDomDisplays(this.currentRate);
                     } catch (err) {
                         Logger.error({ layer: 'MODULE', role: 'CLASS', target: 'RateController', message: 'Error cargando datos cambiarios.', data: err?.message || err });
@@ -148,7 +166,19 @@ export const RateController = {
                     }
                 };
 
+                activeModalSignal = ctx.signal;
                 await syncAll();
+
+                const offAnchorUsd = eventBus.on('finance:anchor_usd', () => {
+                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0));
+                });
+                const offAnchorEur = eventBus.on('finance:anchor_eur', () => {
+                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0));
+                });
+                ctx.signal?.addEventListener('abort', () => {
+                    offAnchorUsd();
+                    offAnchorEur();
+                }, { once: true });
 
                 $on(ctx.modalEl, 'click', async (e) => {
                     if (e.target.closest('#btn-refresh-rate-header')) { ForexManager.clearCache(); await syncAll(); return; }
@@ -173,6 +203,7 @@ export const RateController = {
                     if (e.target.closest('#btn-toggle-ws-telemetry')) {
                         const next = !this._readFlag(WS_TELEMETRY_KEY);
                         try { localStorage.setItem(WS_TELEMETRY_KEY, String(next)); } catch { /* absorb */ }
+                        await TelemetryService.setTargetEnabled(['forex.usd_bcv', 'forex.eur_bcv', 'forex.usdt_p2p'], 'workspace-strip', next);
                         renderActiveView(ctx.contentEl, 'config');
                         ctx.notifyHeader('info', next ? 'Telemetría anclada en Workspace.' : 'Telemetría oculta en Workspace.', 2200);
                         return;
@@ -189,7 +220,19 @@ export const RateController = {
                         this.apiConfig.apiKey = key;
                         ForexManager.updateConfig({ apiKey: key });
                         ctx.notifyHeader('success', 'Configuración de proveedores guardada.', 2200);
-                        await syncAll();
+                        activeModalSignal = ctx.signal;
+                await syncAll();
+
+                const offAnchorUsd = eventBus.on('finance:anchor_usd', () => {
+                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0));
+                });
+                const offAnchorEur = eventBus.on('finance:anchor_eur', () => {
+                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0));
+                });
+                ctx.signal?.addEventListener('abort', () => {
+                    offAnchorUsd();
+                    offAnchorEur();
+                }, { once: true });
                         return;
                     }
                     if (e.target.closest('#btn-reset-api-config') && this._isSuperAdmin()) {

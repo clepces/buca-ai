@@ -13,31 +13,27 @@ El `PanicSwitch` es el sistema de mitigación final de BENE. No es una desescala
 
 ### Protocolo de Activación Dinámica (`forceState = true`)
 
-1. **Forzado del Perfil de Supervivencia:** Establece el perfil interno a `'eco'` e inyecta la bandera **`bene-perf="L0"`** en `document.documentElement`.
-2. **Inyección de Clase de Suspensión:** Agrega `.engine-suspended` de manera simultánea en `html` y `body`.
-3. **Congelamiento de Monitores:** Invoca inmediatamente `.stop()` en `FPSMonitor`, `ReflowGuard` y `MemoryGuard`, deteniendo bucles basados en `requestAnimationFrame` y temporizadores de alta frecuencia.
-4. **Despacho de Evento de Conmutación:** Emite `buca:panic_mode_toggled` con `{ isPanicMode: true }` para que `ResourceThrottle` congele el tráfico de red secundario.
+1. **Forzado del Perfil de Supervivencia:** Establece `document.documentElement.dataset.bnePerf = 'L0'` y `dataset.bneSuspended = 'true'`.
+2. **Congelamiento de Monitores:** Invoca inmediatamente `.stop()` en `FPSMonitor`, `ReflowGuard` y `MemoryGuard`.
+3. **Despacho de Evento:** Emite `engine:panic_mode_toggled` en `eventBus`.
 
 ```css
 /* ==========================================================================
-   CORTOCIRCUITO GRÁFICO MAESTRO: BNE PANIC SWITCH ACTIVO
+   CORTOCIRCUITO GRÁFICO MAESTRO (Cero selector universal *)
    ========================================================================== */
-.engine-suspended *,
-[bene-perf="L0"] * {
-  /* Anulación matemática instantánea */
-  --bene-blur-factor: 0 !important;
-  --bene-shadow-factor: 0 !important;
-  --bene-glow-factor: 0 !important;
-  --bene-motion-factor: 0 !important;
+[data-bne-suspended="true"],
+[data-bne-perf="L0"] {
+  --bne-blur-factor: 0;
+  --bne-shadow-factor: 0;
+  --bne-glow-factor: 0;
+  --bne-motion-factor: 0;
+}
 
-  /* Destrucción de hilos pesados de GPU */
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
-  animation: none !important;
-  transition: none !important;
-  will-change: auto !important;
+[data-bne-perf="L0"] [data-bne-effect] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--shadow-sm);
+  will-change: auto;
 }
 ```
 
@@ -51,12 +47,9 @@ El `PanicSwitch` es el sistema de mitigación final de BENE. No es una desescala
 El sistema de notificaciones de la UI de B.U.C.A. AI se conecta directamente a las banderas de estrés del DOM, convirtiéndose en un monitor visual adaptativo:
 
 ```javascript
-// Inspección síncrona en el renderizado del toast
-const isThermal = document.documentElement.classList.contains('buca-thermal-throttle');
-const isPanic = document.documentElement.classList.contains('engine-suspended');
-const isEco = isThermal || isPanic || document.documentElement.getAttribute('bene-perf') === 'L0';
-
-toast.className = `hud-toast hud-toast--${options.type || 'info'} ${isEco ? 'hud-toast--eco' : 'hud-toast--glass'}`;
+const root = document.documentElement;
+const isEco = root.dataset.bneThermal === 'critical' || root.dataset.bneSuspended === 'true' || root.dataset.bnePerf === 'L0';
+toast.className = `hud-toast hud-toast--${options.type || 'info'} ${isEco ? 'hud-toast--eco' : 'hud-toast--solid'}`;
 ```
 
 * **Modo Nominal (`hud-toast--glass`):** Aplica la suite translúcida *Solid Physical Glass* con reflejos y desenfoque dinámico.
@@ -64,35 +57,16 @@ toast.className = `hud-toast hud-toast--${options.type || 'info'} ${isEco ? 'hud
 
 ---
 
-## 3. Arnés de Desarrollo: Modo Debug Visual (`bene-debug`)
+## 3. Arnés de Desarrollo: Modo Debug Visual (`data-bne-debug`)
 
-Para auditar y validar que los atributos `bene-*` se están inyectando en los contenedores correctos y que la GPU está liberando nodos del árbol, el motor integra un **Modo de Inspección Visual por CSS**.
-
-Al activar `bene-debug="true"` en `html`, el CSS resalta cromáticamente el comportamiento del hardware en vivo:
+Al activar `data-bne-debug="true"` en `html`, el CSS resalta cromáticamente el comportamiento del hardware en vivo:
 
 ```css
-/* ==========================================================================
-   ARNÉS DE INSPECCIÓN VISUAL EN DESARROLLO (html[bene-debug="true"])
-   ========================================================================== */
-html[bene-debug="true"] [bene-viewport-zone="buffer"] {
-  outline: 2px dashed #f59e0b !important; /* Ámbar: Elemento optimizado en buffer */
-}
-
-html[bene-debug="true"] [bene-viewport-zone="active"] {
-  outline: 2px dashed #10b981 !important; /* Esmeralda: Elemento activo en pantalla */
-}
-
-html[bene-debug="true"] [bene-contain="strict"] {
-  border: 2px solid #ef4444 !important; /* Rojo: Zona aislada por ReflowGuard */
-}
-
-html[bene-debug="true"] [bene-asset-status="loading"] {
-  outline: 2px dotted #38bdf8 !important; /* Celeste: Textura precargándose */
-}
-
-html[bene-debug="true"] [bene-layer="nested"] {
-  background: rgba(239, 68, 68, 0.08) !important; /* Alerta Overdraw GPU */
-}
+html[data-bne-debug="true"] [data-bne-viewport-zone="buffer"] { outline: 2px dashed var(--warning-color); }
+html[data-bne-debug="true"] [data-bne-viewport-zone="active"] { outline: 2px dashed var(--success-color); }
+html[data-bne-debug="true"] [data-bne-contain="strict"] { border: 2px solid var(--danger-color); }
+html[data-bne-debug="true"] [data-bne-asset-status="loading"] { outline: 2px dotted var(--info-color); }
+html[data-bne-debug="true"] [data-bne-layer="nested"] { background: var(--danger-subtle); }
 ```
 
 > [!NOTE]

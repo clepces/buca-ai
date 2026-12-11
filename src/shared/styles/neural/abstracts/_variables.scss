@@ -203,8 +203,7 @@ $breakpoints: (
 }
 
 /* ── SISTEMA DE RENDIMIENTO (Neural Auto-Profiling BENE) ─── */
-[bene-perf="L0"],
-[data-buca-perf="L0"] {
+[data-bne-perf="L0"] {
     --buca-v4-perf-level: "L0 - ECO";
     --buca-tier-num: 0;
     --blur-intensity: 0px;
@@ -243,14 +242,12 @@ $breakpoints: (
     }
 }
 
-[bene-perf="L1"],
-[data-buca-perf="L1"] {
+[data-bne-perf="L1"] {
     --buca-v4-perf-level: "L1 - BALANCED";
     --buca-tier-num: 1;
 }
 
-[bene-perf="L2"],
-[data-buca-perf="L2"] {
+[data-bne-perf="L2"] {
     --buca-v4-perf-level: "L2 - PRO";
     --buca-tier-num: 2;
     --blur-intensity: calc(24px * var(--buca-blur-factor, 1));
@@ -259,8 +256,7 @@ $breakpoints: (
     --interaction-scale: 1.035;
 }
 
-[bene-perf="L3"],
-[data-buca-perf="L3"] {
+[data-bne-perf="L3"] {
     --buca-v4-perf-level: "L3 - ULTRA";
     --buca-tier-num: 3;
     --blur-intensity: calc(32px * var(--buca-blur-factor, 1));

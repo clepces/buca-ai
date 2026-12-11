@@ -72,7 +72,7 @@
     }
 
     /* L0 Mode: High Contrast Sólido */
-    [data-buca-perf="L0"] & {
+    [data-bne-perf="L0"] & {
         border-width: 2px !important;
         background: #f8fafc !important;
         box-shadow: none !important;
@@ -126,7 +126,7 @@
         box-shadow: 0 0 12px rgba(244, 63, 94, 0.1);
     }
 
-    [data-buca-perf="L0"] & {
+    [data-bne-perf="L0"] & {
         background: #f8fafc;
         border-width: 1px;
         box-shadow: none;
@@ -169,7 +169,7 @@
         }
     }
 
-    [data-theme="dark"] [data-buca-perf="L0"] & {
+    [data-theme="dark"] [data-bne-perf="L0"] & {
         background: #1e293b !important;
         border-color: #334155 !important;
         color: #e2e8f0 !important;

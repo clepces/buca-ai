@@ -30,7 +30,7 @@ export const WorkspaceModule = {
         this._actionsBound = true;
 
         const openPerformanceModal = async () => {
-            const { PerformanceModal } = await import('./components/PerformanceModal.js');
+            const { PerformanceModal } = await import('@/shared/ui/components/performance/performance-modal.js');
             PerformanceModal.show();
         };
 

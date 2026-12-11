@@ -101,7 +101,7 @@
 }
 
 /* Optimizaciones de Rendimiento L0 */
-[data-buca-perf="L0"] .view-enter:not(.bne-ignore, .bne-force-render) {
+[data-bne-perf="L0"] .view-enter:not(.bne-ignore, .bne-force-render) {
     animation-duration: 0.15s;
     transform: none !important;
     filter: none !important;

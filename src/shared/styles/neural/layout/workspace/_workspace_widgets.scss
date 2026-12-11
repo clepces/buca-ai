@@ -139,7 +139,7 @@ html[data-theme="dark"] .ws-system-widgets {
 }
 
 /* Modo L0 / Rendimiento BNE */
-[data-buca-perf="L0"] .ws-system-widgets {
+[data-bne-perf="L0"] .ws-system-widgets {
     .system-widget-card {
         background: var(--surface-solid, #fff) !important;
         backdrop-filter: none !important;
@@ -151,7 +151,7 @@ html[data-theme="dark"] .ws-system-widgets {
     }
 }
 
-html[data-theme="dark"][data-buca-perf="L0"] .ws-system-widgets {
+html[data-theme="dark"][data-bne-perf="L0"] .ws-system-widgets {
     .system-widget-card {
         background: #0f172a !important;
         border-color: #334155 !important;

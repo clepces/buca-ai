@@ -6,6 +6,7 @@ import { escapeHTML } from '@/shared/utils/security.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { $mount, $on } from '@/shared/utils/dom.js';
 import { renderCarouselCard, renderCollapsedQuickIcon, bindCarouselInteractions } from './modal-nav-carousel.js';
+import { renderNavAvatar, bindNavAvatarFallback } from './modal-nav-avatar.js';
 
 export class ModalNavController {
     constructor(renderer) {
@@ -73,6 +74,8 @@ export class ModalNavController {
         const autoCollapse = !isTop && typeof window !== 'undefined' && window.innerWidth <= 768;
         navEl.dataset.navPosition = pos;
         navEl.dataset.navCollapsed = autoCollapse ? 'true' : 'false';
+        if (body.navWidth) navEl.style.setProperty('--ui-modal-nav-width', String(body.navWidth));
+        else navEl.style.removeProperty('--ui-modal-nav-width');
         navEl.hidden = false;
 
         const navTitle = body.navTitle ? `<span class="ui-modal__nav-title">${escapeHTML(body.navTitle)}</span>` : '';
@@ -115,6 +118,7 @@ export class ModalNavController {
         const navHeaderHtml = body.navHeaderHtml
             ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>`
             : '';
+        const navAvatarHtml = body.navAvatar ? renderNavAvatar(body.navAvatar) : '';
         const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
         const quickButtons = [];
@@ -168,7 +172,9 @@ export class ModalNavController {
             </button>
         `).join('');
 
-        $mount(navEl, `${!isTop ? `${toggleBtn}<span class="ui-modal__nav-hdivider" role="separator"></span>` : ''}${navCarouselHtml}${navHeaderHtml}${collapsedStrip}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+        $mount(navEl, `${!isTop ? `${toggleBtn}<span class="ui-modal__nav-hdivider" role="separator"></span>` : ''}${navAvatarHtml}${navCarouselHtml}${navHeaderHtml}${collapsedStrip}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+
+        if (body.navAvatar) bindNavAvatarFallback(navEl, signal);
 
         if (!isTop && (navCards.length > 0 || quickItems.length > 0)) {
             bindCarouselInteractions({ navEl, cards: navCards, quickItems, signal });

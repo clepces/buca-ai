@@ -74,14 +74,14 @@ export function renderTopBar() {
                     <div class="dropdown-wrapper position-relative" id="dw-panel-feedback">
                         <button type="button" class="btn btn-sm header-btn-feedback d-flex align-items-center gap-1.5 px-2.5 py-1" data-action="header:toggle_panel" data-target="panel-feedback" data-tooltip="Compartir Feedback">
                             <i class="bi bi-chat-square-text"></i>
-                            <span class="d-none d-sm-inline">Feedback</span>
+                            <span class="d-none d-xl-inline">Feedback</span>
                         </button>
                         ${FeedbackPanel.render()}
                     </div>
                     <button type="button" class="btn btn-sm header-btn-search d-flex align-items-center gap-2 px-2.5 py-1" data-action="ui:open_search_palette" data-tooltip="Buscar o comandos (Ctrl + K)">
                         <i class="bi bi-search"></i>
                         <span class="d-none d-md-inline">Buscar...</span>
-                        <kbd class="d-none d-lg-inline-block px-1.5 py-0.2 rounded border x-small">Ctrl K</kbd>
+                        <kbd class="d-none d-xl-inline-block px-1.5 py-0.2 rounded border x-small">Ctrl K</kbd>
                     </button>
                     <span class="header-divider d-none d-sm-inline-block"></span>
                     <div class="dropdown-wrapper position-relative" id="dw-panel-help">

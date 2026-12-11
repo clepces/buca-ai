@@ -112,26 +112,23 @@
 }
 
 /**
- * glass-surface — El corazón del sistema visual "Corporate Hybrid Glass".
- * Aplica fondo, borde, desenfoque y sombras dinámicas según el nivel de rendimiento.
+ * glass-surface — Puente CSS Base Sólido (BENE v5 desactivado).
+ * Mantiene compatibilidad de selectores aplicando superficie sólida limpia sin blur.
  */
-@mixin glass-surface($bg: var(--surface-glass), $blur: var(--blur-intensity), $radius: 20px) {
-    background: $bg;
-    border: 1px solid var(--border-glass);
+@mixin glass-surface($bg: var(--surface-solid), $blur: 0, $radius: 20px) {
+    background: var(--surface-solid);
+    border: 1px solid var(--border-subtle);
     border-radius: $radius;
-    -webkit-backdrop-filter: blur($blur);
-    backdrop-filter: blur($blur);
-    box-shadow: var(--shadow-dynamic);
-    transition: background var(--anim-duration) ease, 
-                border-color var(--anim-duration) ease, 
-                box-shadow var(--anim-duration) ease,
-                backdrop-filter var(--anim-duration) ease;
+    box-shadow: var(--shadow-sm);
+    transition: background var(--anim-duration) ease,
+                border-color var(--anim-duration) ease,
+                box-shadow var(--anim-duration) ease;
 }
 
 /**
- * glass-panel — Alias semántico para superficies tipo panel.
+ * glass-panel — Alias semántico para superficies tipo panel (Base Sólida).
  */
-@mixin glass-panel($bg: var(--surface-glass), $blur: var(--blur-intensity), $radius: 12px) {
+@mixin glass-panel($bg: var(--surface-solid), $blur: 0, $radius: 12px) {
     @include glass-surface($bg, $blur, $radius);
 }
 

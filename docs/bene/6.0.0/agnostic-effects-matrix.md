@@ -1,30 +1,30 @@
-# 🎨 Matriz Maestra del Ecosistema de Atributos Agnósticos `bene-*`
-## Especificación de Banderas Semánticas y Efectos Modulares — BENE v6.0.0
+# 🎨 Matriz Maestra del Ecosistema de Atributos Agnósticos `data-bne-*`
+## Especificación de Banderas Semánticas HTML5 y Efectos Modulares — BENE v6.0.0
 
 > **Módulo:** `docs/bene/6.0.0/agnostic-effects-matrix.md`  
-> **Área:** Lenguajes Visuales Agnósticos, Aislamiento DOM y Adaptación Ambiental  
-> **Estado:** Especificación Técnica de Alta Fidelidad
+> **Área:** Lenguajes Visuales Agnósticos, Aislamiento DOM y Adaptación Universal de Frameworks  
+> **Estado:** Especificación Técnica Corregida (HTML5 + `markuplint` + CSS `@layer`)
 
 ---
 
-## 1. La Matriz Semántica Universal de Atributos `bene-*`
+## 1. La Matriz Semántica Universal de Atributos `data-bne-*`
 
-El DOM de **B.U.C.A. AI** se gobierna bajo 12 banderas semánticas universales:
+El DOM de **B.U.C.A. AI** (o de cualquier proyecto host con Bootstrap, Tailwind o CSS propio) se gobierna bajo 12 banderas HTML5 válidas (`element.dataset.bne*`):
 
-| Atributo | Valores Permitidos | Operación en el ERP | Impacto de Hardware y Mitigación |
+| Atributo HTML5 (`data-bne-*`) | Propiedad JS (`dataset`) | Valores Permitidos | Operación y Mitigación Hardware |
 |---|---|---|---|
-| **`bene-theme`** | `dark`, `light`, `oled` | Paletas cromáticas globales. | **Modo OLED:** Fuerza negros puros (`#000000`) apagando píxeles emisores para reducir el consumo energético hasta un 40%. |
-| **`bene-effect`** | `glassmorphic`, `neumorphic`, `cyberpunk`, `flat`, `claymorphic` *(new)*, `bento-grid` *(new)* | Máscara estética abstracta del componente. | **Aislamiento Total:** El JavaScript del motor jamás toca una propiedad CSS de diseño; solo conmuta el tipo de efecto solicitado. |
-| **`bene-perf`** | `L0`, `L1`, `L2`, `L3` | Nivel dinámico de estrés gráfico dictado por los monitores. | **Mitigación Crítica:** `L0` apaga los filtros más costosos (`backdrop-filter`). `L3` habilita la máxima fidelidad y shaders multicapa. |
-| **`bene-motion`** | `fluid`, `eco`, `static` | Curvas de interpolación y animaciones cinéticas. | **Control de Refresco:** Previene el *Screen Tearing* eliminando animaciones complejas ante caídas en la tasa de fotogramas. |
-| **`bene-contain`** | `strict`, `content`, `none` | Encapsulamiento del ciclo de vida del layout en el navegador. | **Aislamiento de Reflow:** Forzado nativo mediante `contain: strict;` para evitar repintados masivos del dashboard. |
-| **`bene-layer`** | `base`, `overlay`, `nested` | Jerarquía tridimensional de capas visuales apiladas. | **Control de Overdraw:** Impide el cálculo simultáneo de múltiples efectos de desenfoque anidados verticalmente en la GPU. |
-| **`bene-asset-status`** | `loading`, `ready` | Control de transición asíncrona de texturas e imágenes. | **Suavizado de Carga:** Aplica transiciones suaves y bloquea clics accidentales durante la carga (`pointer-events: none`). |
-| **`bene-fps-mode`** | `normal`, `half` | Programador de saltos de fotogramas. | **Alivio de CPU:** En entornos saturados, reduce la frecuencia de actualización de observadores a la mitad. |
-| **`bene-viewport-zone`** | `active`, `buffer`, `inactive` | Segmentación de elementos según proximidad al viewport. | **Optimización de Scroll:** Desactiva filtros pesados en la zona de amortiguación antes de que el usuario haga scroll. |
-| **`bene-gpu-raster`** | `forced`, `normal` | Creación de capa de composición independiente en GPU. | **Aceleración Focalizada:** Aplica `will-change: transform` exclusivamente a widgets críticos con alta densidad de datos. |
-| **`bene-ambience`** | `solar`, `circadian`, `standard` *(new)* | Adaptación lumínica ambiental con el entorno físico. | **Salud Visual:** Modifica contrastes bajo luz solar intensa y despliega temperaturas cálidas durante turnos nocturnos. |
-| **`bene-net-profile`** | `standard`, `eco` *(new)* | Perfil de conectividad predictivo. | **Ahorro de Datos:** Desactiva gradientes animados de malla si `navigator.connection` reporta modo de ahorro de datos. |
+| **`data-bne-theme`** | `dataset.bneTheme` | `dark`, `light`, `oled` | Paletas cromáticas globales (`oled` fuerza negro puro). |
+| **`data-bne-effect`** | `dataset.bneEffect` | `glassmorphic`, `neumorphic`, `claymorphic`, `bento-grid`, `flat` | Máscara estética declarativa en `@layer bene-effects`. |
+| **`data-bne-perf`** | `dataset.bnePerf` | `L0`, `L1`, `L2`, `L3` | Nivel de estrés gráfico (`L0` apaga `backdrop-filter` y sombras pesadas). |
+| **`data-bne-motion`** | `dataset.bneMotion` | `fluid`, `eco`, `static` | Control de animaciones y `@media (prefers-reduced-motion: reduce)`. |
+| **`data-bne-contain`** | `dataset.bneContain` | `strict`, `content`, `none` | Aislamiento nativo de layout (`contain: strict/content`). |
+| **`data-bne-layer`** | `dataset.bneLayer` | `base`, `overlay`, `nested` | Control de *overdraw* para evitar blurs anidados. |
+| **`data-bne-asset-status`** | `dataset.bneAssetStatus` | `loading`, `ready` | Bloquea clics accidentales durante cargas asíncronas. |
+| **`data-bne-fps-mode`** | `dataset.bneFpsMode` | `normal`, `half` | Reduce frecuencia de observadores en entornos saturados. |
+| **`data-bne-viewport-zone`** | `dataset.bneViewportZone` | `active`, `buffer`, `inactive` | Desactiva efectos costosos fuera del viewport (`content-visibility: auto`). |
+| **`data-bne-gpu-raster`** | `dataset.bneGpuRaster` | `forced`, `normal` | Aplica `will-change: transform` solo en widgets críticos. |
+| **`data-bne-ambience`** | `dataset.bneAmbience` | `solar`, `circadian`, `standard` | Adaptación lumínica ambiental. |
+| **`data-bne-net-profile`** | `dataset.bneNetProfile` | `standard`, `eco` | Ahorro de datos vía `navigator.connection`. |
 
 ---
 
@@ -52,11 +52,10 @@ El DOM de **B.U.C.A. AI** se gobierna bajo 12 banderas semánticas universales:
 
 ---
 
-## 3. Adaptación Ambiental y Accesibilidad Dinámica `(new)`
+## 3. Accesibilidad y Contraste Nativo en CSS (Cero Layout Thrashing)
 
-### Evaluación Algorítmica de Luminancia Relativa (WCAG AAA)
-BENE v6.0.0 incorpora una rutina de cálculo de luminancia relativa sobre elementos con fondos translúcidos:
-
-$$L = 0.2126 \times R + 0.7152 \times G + 0.0722 \times B$$
-
-Si el contraste calculado entre el fondo dinámico del contenedor y el texto cae por debajo de la relación `7:1`, el motor inyecta automáticamente una máscara de corrección de opacidad o invierte el color tipográfico (`#ffffff` / `#0f172a`), asegurando legibilidad sin fatiga visual en todo momento.
+> [!IMPORTANT]
+> **Corrección Arquitectónica:** BENE v6 **no calcula** luminancia en JS mediante `getComputedStyle()`, ya que provocaría *Layout Thrashing*. El contraste y la accesibilidad se resuelven en CSS puro combinando tokens semánticos (`var(--text-main)`, `var(--surface-solid)`) y media queries nativas del sistema operativo:
+> - `@media (prefers-reduced-motion: reduce)` → fuerza `data-bne-motion="static"`.
+> - `@media (prefers-reduced-transparency: reduce)` → fuerza `data-bne-perf="L0"` (superficies sólidas).
+> - `@media (prefers-contrast: more)` → aplica bordes sólidos de alto contraste.

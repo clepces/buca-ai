@@ -68,9 +68,9 @@ class PreloaderController {
     }
 
     getPerfTier() {
-        if (!isBrowser()) return 'L1';
+        if (!isBrowser()) return 'L0';
         const root = document.documentElement;
-        return $attr(root, 'bene-perf') || $attr(root, 'data-buca-perf') || 'L1';
+        return $attr(root, 'data-bne-perf') || 'L0';
     }
 
     setProgress(percent) {

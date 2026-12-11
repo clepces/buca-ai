@@ -45,8 +45,7 @@
     padding: 14px;
     backdrop-filter: blur(var(--blur-intensity));
 
-    [bne-perf="L0"] &,
-    [data-buca-perf="L0"] & {
+    [data-bne-perf="L0"] & {
       backdrop-filter: none;
       background: var(--surface-solid);
     }

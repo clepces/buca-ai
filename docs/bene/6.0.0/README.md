@@ -14,8 +14,8 @@ En arquitecturas tradicionales (incluida la versión legacy v5.3.0), los motores
 
 **BENE v6.0.0 elimina de raíz este paradigma transformándose en un Motor Ciego (Agnóstico y Desacoplado):**
 1. **El Motor no "pinta" ni inyecta estilos CSS directos:** BENE mide de forma matemática y continua la telemetría del dispositivo (FPS, calor, batería, RAM, red).
-2. **Emisión de Atributos Semánticos Propietarios (`bene-*`):** Inyecta banderas atómicas y multiplicadores matemáticos en `:root`.
-3. **Composición 100% Nativa en GPU:** Las hojas de estilo independientes resuelven el renderizado acelerado por hardware sin que JavaScript consuma ciclos de CPU en el proceso.
+2. **Emisión de Atributos Semánticos HTML5 (`data-bne-*`):** Inyecta banderas atómicas (`element.dataset.bnePerf`, etc.) y multiplicadores cuantizados en `:root`.
+3. **Composición Universal por Capas (`@layer`):** Las hojas de estilo desacopladas (`@layer bene-effects`) decoran cualquier CSS base (propio o framework externo como Bootstrap/Tailwind) sin colisiones ni `!important`.
 
 ```mermaid
 flowchart TD
@@ -27,8 +27,8 @@ flowchart TD
 
     subgraph CoreBENE["🧠 BENE Core (Orquestador Paramétrico)"]
         Multiplier["Factor Multiplicador Real-Time (--bene-fps-factor) (new)"]
-        Dispatcher["Despachador Semántico de Atributos (bene-*)"]
-        PanicSwitch["Interruptor de Pánico Hardware (bene-perf='L0')"]
+        Dispatcher["Despachador Semántico (data-bne-*)"]
+        PanicSwitch["Interruptor de Pánico (data-bne-perf='L0')"]
     end
 
     subgraph CSSLayers["🎨 Hojas de Estilo Modulares Desacopladas"]
@@ -63,6 +63,6 @@ flowchart TD
 
 ## 🛡️ 3. Las Tres Reglas Inmutables de BENE v6.0.0
 
-1. **`BENE-RULE-001` (Degradación L0 Obligatoria):** Todo componente que utilice efectos de translucidud, sombras pesadas o desenfoque dinámico **DEBE** poseer una variante visual para `[bene-perf="L0"]` que anule completamente `backdrop-filter` y aplique fondos opacos sólidos.
-2. **`BENE-RULE-002` (Cero Inyección de Estilos en Línea):** El código JavaScript del motor tiene prohibido manipular `element.style.*`. Toda mutación visual se canaliza exclusivamente mediante atributos `bene-*` o variables CSS en `:root`.
-3. **`BENE-RULE-003` (Eficiencia de Reposo Absoluto):** Tras 5 segundos sin interacción cinestésica del usuario (`pointermove`, `keydown`, `scroll`), los monitores de alta frecuencia entran en suspensión (`AutoSleepGuard`), garantizando un **0% de consumo de CPU** en reposo.
+1. **`BENE-RULE-001` (Degradación L0 Obligatoria y Cero Hex Hardcoded):** Todo componente con efectos de translucidez, sombras pesadas o desenfoque **DEBE** poseer variante `[data-bne-perf="L0"]` que anule `backdrop-filter` usando variables CSS (`var(--surface-solid)`, `var(--border-subtle)`), respetando `@media (prefers-reduced-transparency: reduce)`.
+2. **`BENE-RULE-002` (Cero Inyección de Estilos en Línea y Cero Layout Thrashing):** El motor tiene prohibido manipular `element.style.*` o leer `getComputedStyle` en bucles. Toda mutación visual se canaliza vía `data-bne-*` (`dataset`) o variables CSS cuantizadas en `:root`.
+3. **`BENE-RULE-003` (Eficiencia de Reposo Absoluto y Arranque No Bloqueante):** El arranque inicia en CSS Base Sólido (`L0`) sin bloquear el Preloader; la calibración corre en `requestIdleCallback` y tras 5s sin interacción (`AutoSleepGuard`) el consumo de CPU baja a **0%**.
