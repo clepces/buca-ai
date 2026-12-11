@@ -124,7 +124,9 @@
     font-family: 'Inter', sans-serif;
     cursor: pointer;
     transition: all 0.15s ease;
-    max-width: min(290px, 36vw);
+    min-width: 0;
+    flex-shrink: 1;
+    max-width: min(290px, 34vw);
     overflow: hidden;
     white-space: nowrap;
 
@@ -142,7 +144,7 @@
     }
 
     &__label {
-        max-width: 165px;
+        max-width: clamp(72px, 14vw, 165px);
         overflow: hidden;
         text-overflow: ellipsis;
     }

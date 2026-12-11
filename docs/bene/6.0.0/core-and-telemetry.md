@@ -7,16 +7,26 @@
 
 ---
 
-## 1. El Núcleo Reestructurado (`graphics.js`)
+## 1. El Núcleo Reestructurado (`src/core/engine/graphics.js` — Micro-Kernel + Plugins)
 
-El núcleo de **BENE v6.0.0** evoluciona de un motor gráfico directo a un **orquestador de estado asíncrono y paramétrico**. Mantiene el patrón de diseño *Singleton* para asegurar que una única instancia controle el ciclo de vida del hardware en la aplicación, pero erradica de forma absoluta el acceso imperativo a propiedades físicas como `.style.filter` o `.style.opacity`.
+El núcleo de **BENE v6.0.0** adopta una arquitectura modular tipo rompecabezas (`constructor`, `init`, `use`, `unuse`, `applyTier`, `getSnapshot`, `getControlSchema`, `destroy`) con **0 llamadas directas a `window.*` o `document.*`** (todo canalizado por `src/core/utils/` y `BeneAttributeBridge`):
 
-### Flujo de Control en la Inicialización (`init()` y `calibrate()`)
+```text
+src/core/engine/
+  ├── index.js                    # Singleton + registro de plugins
+  ├── graphics.js                 # Clase GraphicsEngine (Micro-Kernel, 0 DOM en constructor)
+  ├── bene-attribute-bridge.js    # Escritura batched rAF en :root vía core/utils
+  ├── bene-observer-registry.js   # PerformanceObserver / IntersectionObserver + AbortController
+  ├── bene-control-schema.js      # Esquema declarativo exportado a la UI
+  ├── constants/bene-tiers.js     # L0..L3 y pesos de efectos
+  └── plugins/                    # Piezas removibles (fps-burst, thermal, memory, viewport, os-media, telemetry)
+```
 
-1. **Patrón Singleton Estricto:** El constructor intercepta cualquier duplicación devolviendo `#instance`. Configura las propiedades base (`profile`, `isPaused`, `isPanicMode`) y escucha eventos globales de ventana (`resize`, `visibilitychange`).
-2. **Mapeo de Persistencia Sólida (`PerformanceStorage`):** Consulta el perfil almacenado en `localStorage`. Si el flag `isPanicMode` quedó registrado en la sesión previa, activa inmediatamente el **Modo de Emergencia L0**.
-3. **Calibración Sintética Predictiva (`calibrate()`):** En ausencia de registros previos, inicia un benchmark forzado de 600ms mediante `requestAnimationFrame`, contando fotogramas y cruzando los datos con `detectHardware()`.
-4. **Filtro Preventivo de VRAM:** Si el benchmark sugiere perfiles altos (`ultra` o `pro`) pero la RAM reportada es `< 4GB`, degrada automáticamente la sugerencia a `balanced` (`L1`) para prevenir cuellos de botella en búferes de GPU.
+### Flujo de Control en la Inicialización (`init()`, `use()` y `destroy()`)
+
+1. **Constructor Puro:** `constructor({ env, plugins })` inicializa estado (`L0`, `Map` de plugins) sin tocar DOM.
+2. **`init()` + `PerformanceStorage`:** Crea `AbortController` maestro, lee `localStorage` (`L0` si hubo pánico previo), registra plugins con `use(plugin)` y agenda calibración asíncrona con `runOnIdle()`.
+3. **`use(plugin)` / `unuse(id)`:** Cada plugin recibe su propio `AbortSignal`; al desacoplar un plugin con `unuse(id)` o ejecutar `destroy()`, se abortan todos sus observers y listeners en O(1).
 
 ---
 
@@ -25,16 +35,12 @@ El núcleo de **BENE v6.0.0** evoluciona de un motor gráfico directo a un **orq
 La función de evaluación estática se refactoriza para incorporar heurística de GPU dedicada mediante un contexto WebGL en memoria:
 
 ```javascript
-export const detectHardware = () => {
-    const memory = navigator.deviceMemory || 4; // RAM aproximada (Chromium)
-    const cores = navigator.hardwareConcurrency || 4; // Hilos lógicos
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    
-    // (new) Verificación de GPU Dedicada mediante WebGL offscreen
+export const detectHardware = (env) => {
+    const { memory, cores, isMobile, maxHz } = env.getHardwareCapabilities();
     let hasDedicatedGPU = false;
     try {
-        const canvas = document.createElement('canvas');
-        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        const canvas = env.createOffscreenCanvas();
+        const gl = canvas?.getContext('webgl') || canvas?.getContext('experimental-webgl');
         if (gl) {
             const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
             if (debugInfo) {
@@ -43,11 +49,9 @@ export const detectHardware = () => {
                     hasDedicatedGPU = true;
                 }
             }
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
         }
     } catch { /* Fallback silencioso en entornos restringidos */ }
-
-    // (new) Detección de Frecuencia Nativa de Pantalla (ProMotion / High-Refresh)
-    const maxHz = window.screen?.refreshRate || (window.matchMedia('(min-resolution: 2dppx)').matches ? 120 : 60);
 
     let suggestion = 'balanced';
     if (memory >= 12 && cores >= 8 && !isMobile && hasDedicatedGPU) suggestion = 'ultra';
@@ -79,14 +83,13 @@ $$F_{\text{actual}} = F_{\text{anterior}} + \alpha \times (F_{\text{target}} - F
 
 * $\alpha = 0.15$: Coeficiente de velocidad de respuesta térmica.
 * **Clamping Seguro:** El valor final se restringe estrictamente al rango `[0.00, 1.50]`.
-* **Inyección Continua:** `document.documentElement.style.setProperty('--bene-fps-factor', F_actual.toFixed(2));`
+* **Inyección Cuantizada (Cero Spam en `:root`):** Solo actualiza `--bne-fps-factor` cuando la variación $|\Delta F| \ge 0.05$ y con un *throttle* mínimo de `250ms` (nunca 60 veces por segundo).
 
 ```css
-/* Consumo Dinámico en Hojas de Estilo */
-.glass-panel {
-    /* Si los FPS caen de 60 a 45, el blur se atenúa suavemente sin saltos */
-    backdrop-filter: blur(calc(16px * var(--bene-fps-factor, 1)));
-    -webkit-backdrop-filter: blur(calc(16px * var(--bene-fps-factor, 1)));
+/* Consumo Dinámico en Hojas de Estilo (Atributo Universal) */
+[data-bne-effect="glassmorphic"] {
+    backdrop-filter: blur(calc(16px * var(--bne-fps-factor, 1)));
+    -webkit-backdrop-filter: blur(calc(16px * var(--bne-fps-factor, 1)));
 }
 ```
 
@@ -96,7 +99,7 @@ $$F_{\text{actual}} = F_{\text{anterior}} + \alpha \times (F_{\text{target}} - F
 
 El método universal `processElement(el)` se desvincula de cualquier mutación de estilo en línea:
 
-1. **Mapeo Atómico:** Convierte estados internos (`eco`, `balanced`, `pro`, `ultra`) en atributos `bene-perf="L0|L1|L2|L3"` y `bene-motion="fluid|eco|static"`.
+1. **Mapeo Atómico:** Convierte estados internos (`eco`, `balanced`, `pro`, `ultra`) en `dataset.bnePerf = 'L0'|'L1'|'L2'|'L3'` y `dataset.bneMotion = 'fluid'|'eco'|'static'`.
 2. **Evaluación DPR Asíncrona:** Si `window.devicePixelRatio > 1.2`, prioriza fuentes optimizadas `bene-src-ultra` o `@2x`.
 3. **Escudo de Texturas `bene-asset-status`:**
    - Inyecta `bene-asset-status="loading"` durante la carga.

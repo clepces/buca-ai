@@ -13,7 +13,7 @@ El `FPSMonitor` intercepta el bucle de composición del navegador para calcular 
 
 ### Algoritmo de Muestreo de Alta Frecuencia
 
-1. **Captura de Delta-Time ($\Delta t$):** En cada fotograma, calcula el tiempo transcurrido en milisegundos desde el fotograma anterior mediante `performance.now()`.
+1. **Muestreo por Ráfagas (Burst Sampling) / `PerformanceObserver`:** En lugar de mantener un bucle `requestAnimationFrame` continuo al 100% del tiempo, BENE v6 utiliza `PerformanceObserver({ entryTypes: ['longtask'] })` (0% CPU en reposo) y ráfagas puntuales de 30 frames al navegar o abrir modales.
 2. **Promedio Móvil Lineal (Ventana Circular):** Almacena los últimos 60 registros instantáneos ($1000 / \Delta t$) en un vector circular (`frameWeights`), filtrando falsas alarmas provocadas por picos transitorios de CPU (como la descarga inicial de scripts).
 3. **Cálculo de Latencia de Composición:** Mantiene las últimas 30 muestras de $\Delta t$ para estabilizar la métrica de latencia (`engine.latency`) mediante media cuadrática ponderada.
 
@@ -46,9 +46,9 @@ Inicializa un observador dedicado con `{ cpu: true }` y clasifica el estrés té
 
 ### Protocolo de Mitigación de Emergencia (Estado `critical`)
 
-1. Inyecta la clase global `.buca-thermal-throttle` en `document.documentElement`.
-2. Invoca `engine.applyTier('eco')`, forzando transversalmente **`bene-perf="L0"`**.
-3. Despacha el evento `buca:perf_critical_network_pause` para que la capa de red congele el tráfico secundario de fondo.
+1. Establece `document.documentElement.dataset.bneThermal = 'critical'`.
+2. Invoca `engine.applyTier('eco')`, forzando transversalmente **`data-bne-perf="L0"`**.
+3. Emite `engine:drp_pause_polling` en `eventBus` para congelar tráfico secundario.
 
 > [!NOTE]
 > `(new)` **Fallback Térmico por Batería:** En navegadores sin soporte para `ComputePressureObserver`, el guardián recurre a la `Battery Status API` (`navigator.getBattery`). Si el dispositivo entra en modo de ahorro de energía o la batería cae por debajo del 20%, conmuta automáticamente al perfil `L0 Eco`.
@@ -64,7 +64,10 @@ Administra el uso de memoria física asignado al proceso del ERP para prevenir c
 - **Intervalo Prolongado de 30 Segundos:** Reduce los despertares lógicos de CPU en un 83% frente a implementaciones tradicionales de 5 segundos.
 - **Verificación Reactiva por Evento `modal:closed`:** Rompe el letargo de forma proactiva al cerrarse modales masivos o tablas extensas, forzando una inspección inmediata para verificar que el recolector de basura nativo libere texturas.
 
-### Umbral de Saturación del Montón (*JS Heap Size*)
+### Umbral de Saturación del Montón (*JS Heap Size*) con Fallback Multi-Navegador
+
+> [!NOTE]
+> `performance.memory` es exclusivo de Chromium y `undefined` en Firefox/Safari. `MemoryGuard` debe validar `if (!performance?.memory)` y usar como fallback `navigator.deviceMemory` + conteo de nodos DOM + escucha de `modal:closed`.
 
 $$\text{Uso de Heap } (\%) = \left( \frac{\text{performance.memory.usedJSHeapSize}}{\text{performance.memory.jsHeapSizeLimit}} \right) \times 100$$
 
@@ -77,9 +80,9 @@ $$\text{Uso de Heap } (\%) = \left( \frac{\text{performance.memory.usedJSHeapSiz
 
 | Parámetro | L0: Eco (Supervivencia) | L1: Balanced (Estándar ERP) | L2: Pro (Fidelidad Completa) | L3: Ultra (Post-Procesado) |
 |---|:---:|:---:|:---:|:---:|
-| **Atributo DOM** | `bene-perf="L0"` | `bene-perf="L1"` | `bene-perf="L2"` | `bene-perf="L3"` |
-| **Motion** | `bene-motion="static"` | `bene-motion="eco"` | `bene-motion="fluid"` | `bene-motion="fluid"` |
-| **FPS Mode** | `bene-fps-mode="half"` | `bene-fps-mode="normal"` | `bene-fps-mode="normal"` | `bene-fps-mode="normal"` |
+| **Atributo DOM** | `data-bne-perf="L0"` | `data-bne-perf="L1"` | `data-bne-perf="L2"` | `data-bne-perf="L3"` |
+| **Motion** | `data-bne-motion="static"` | `data-bne-motion="eco"` | `data-bne-motion="fluid"` | `data-bne-motion="fluid"` |
+| **FPS Mode** | `data-bne-fps-mode="half"` | `data-bne-fps-mode="normal"` | `data-bne-fps-mode="normal"` | `data-bne-fps-mode="normal"` |
 | **`backdrop-filter`** | **0px (Desactivado)** | 6px - 8px | 12px - 16px | 20px+ Multicapa |
 | **Fondo** | `var(--surface-solid)` | `var(--surface-glass)` | `var(--surface-glass)` | `var(--surface-glass-ultra)` |
 | **Sombras** | Desactivadas | Reducidas (1 nivel) | Dinámicas suaves | Oclusión ambiental 3D |

@@ -97,8 +97,11 @@ export const WorkspacePage = {
     },
     destroy() {
         Logger.debug({ layer: 'UI', role: 'CLASS', target: 'WorkspacePage', message: 'Desmontando componentes del Workspace.' });
+        if (typeof BannerComponent.destroy === 'function') BannerComponent.destroy();
+        if (typeof TelemetryComponent.destroy === 'function') TelemetryComponent.destroy();
         if (typeof BusinessHub.destroy === 'function') BusinessHub.destroy();
         if (typeof RecentActivity.destroy === 'function') RecentActivity.destroy();
+        if (typeof WorkspaceNavRibbon.destroy === 'function') WorkspaceNavRibbon.destroy();
         if (typeof WorkspaceNavRibbon.unmount === 'function') WorkspaceNavRibbon.unmount();
     }
 };

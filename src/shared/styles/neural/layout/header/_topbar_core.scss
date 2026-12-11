@@ -14,11 +14,9 @@
     right: 0;
     z-index: 1000;
     box-sizing: border-box !important;
-    background: var(--surface-glass, rgba(255, 255, 255, 0.92));
-    -webkit-backdrop-filter: blur(var(--ui-glass-blur, 16px));
-    backdrop-filter: blur(var(--ui-glass-blur, 16px));
+    background: var(--surface-solid);
     border: none;
-    border-bottom: 1px solid var(--border-glass, rgba(0, 0, 0, 0.08));
+    border-bottom: 1px solid var(--border-subtle);
     border-radius: 0 !important;
     height: 52px;
     display: flex;
@@ -67,7 +65,12 @@
 .header-left-identity {
     display: flex;
     align-items: center;
+    flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
+}
+
+.header-right {
     flex-shrink: 0;
 }
 
