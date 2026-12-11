@@ -67,8 +67,7 @@
 }
 
 /* ── Fallback L0 Eco Performance ────────────────────────────────────────── */
-[data-buca-perf="L0"] .buca-tooltip,
-[bne-perf="L0"] .buca-tooltip {
+[data-bne-perf="L0"] .buca-tooltip {
     transition: none !important;
     transform: none !important;
     box-shadow: none !important;

@@ -26,7 +26,6 @@ const disabledEngine = {
     async init() {
         if (isBrowser() && document.documentElement) {
             document.documentElement.dataset.bnePerf = 'L0';
-            document.documentElement.setAttribute('data-buca-perf', 'L0');
         }
         uiState.updateGraphics({
             tier: 'eco',

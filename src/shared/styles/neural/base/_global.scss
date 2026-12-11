@@ -55,13 +55,13 @@ body {
 }
 
 /* Tipografía Adaptativa (Fase 3): Fuente de sistema en modo ECO */
-[data-buca-perf="L0"] body {
+[data-bne-perf="L0"] body {
     --buca-font-family: -apple-system, blinkmacsystemfont, "Segoe UI", roboto, helvetica, arial, sans-serif;
 }
 
 /* Elusión de degradación (Excepción para elementos críticos) */
-[data-buca-perf="L0"] [data-bne-ignore="true"],
-[data-buca-perf="L0"] [data-bne-ignore="true"] * {
+[data-bne-perf="L0"] [data-bne-ignore="true"],
+[data-bne-perf="L0"] [data-bne-ignore="true"] * {
     --buca-font-family: 'Outfit', 'Inter', sans-serif !important;
 
     animation: inherit !important; /* Permitir animaciones manuales */

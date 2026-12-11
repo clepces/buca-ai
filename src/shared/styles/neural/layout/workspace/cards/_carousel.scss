@@ -151,9 +151,9 @@
         gap: 20px;
         overflow-x: visible;
 
-        [data-buca-perf="L0"] & { gap: 12px; }
-        [data-buca-perf="L2"] & { gap: 28px; }
-        [data-buca-perf="L3"] & { gap: 36px; }
+        [data-bne-perf="L0"] & { gap: 12px; }
+        [data-bne-perf="L2"] & { gap: 28px; }
+        [data-bne-perf="L3"] & { gap: 36px; }
 
         scroll-snap-type: none;
         clip-path: none;

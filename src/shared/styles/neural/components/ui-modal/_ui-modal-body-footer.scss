@@ -267,8 +267,7 @@
     &--sm { width: 45%; }
 }
 
-[bne-perf="L0"] .ui-modal__skeleton-line,
-[data-buca-perf="L0"] .ui-modal__skeleton-line {
+[data-bne-perf="L0"] .ui-modal__skeleton-line {
     animation: none;
 }
 

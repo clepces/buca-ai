@@ -49,8 +49,7 @@
     }
 }
 
-[bne-perf="L0"] .buca-floating-calc,
-[data-buca-perf="L0"] .buca-floating-calc {
+[data-bne-perf="L0"] .buca-floating-calc {
     backdrop-filter: none;
     background: var(--surface-solid, #fff);
 }

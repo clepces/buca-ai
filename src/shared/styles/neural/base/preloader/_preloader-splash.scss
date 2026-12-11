@@ -174,23 +174,19 @@ html[data-theme="dark"] #global-preloader {
 }
 
 /* Efectos BENE V6 por tier (sin glass en el preloader) */
-[bene-perf="L2"] #global-preloader .buca-brand-loader,
-[data-buca-perf="L2"] #global-preloader .buca-brand-loader {
+[data-bne-perf="L2"] #global-preloader .buca-brand-loader {
     filter: drop-shadow(0 0 10px rgba(96, 165, 250, 0.25));
 }
 
-[bene-perf="L3"] #global-preloader .buca-brand-loader,
-[data-buca-perf="L3"] #global-preloader .buca-brand-loader {
+[data-bne-perf="L3"] #global-preloader .buca-brand-loader {
     filter: drop-shadow(0 0 18px rgba(129, 140, 248, 0.42));
 }
 
-[bene-perf="L3"] #global-preloader #splash-progress,
-[data-buca-perf="L3"] #global-preloader #splash-progress {
+[data-bne-perf="L3"] #global-preloader #splash-progress {
     box-shadow: 0 0 12px var(--preloader-accent);
 }
 
-[bene-perf="L0"] #global-preloader,
-[data-buca-perf="L0"] #global-preloader {
+[data-bne-perf="L0"] #global-preloader {
     .buca-brand-loader {
         filter: none;
     }

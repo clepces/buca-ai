@@ -32,12 +32,11 @@
                 const theme = localStorage.getItem('buca-theme') || 'light';
                 document.documentElement.setAttribute('data-theme', theme);
 
-                const perfData = JSON.parse(localStorage.getItem('buca_performance_config') || '{"profile":"balanced","isManualMode":false}');
+                const perfData = JSON.parse(localStorage.getItem('buca_performance_config') || '{"profile":"eco","isManualMode":false}');
                 const tiers = { 'eco': 'L0', 'balanced': 'L1', 'pro': 'L2', 'ultra': 'L3' };
-                const resolvedTier = tiers[perfData.profile] || 'L1';
-                document.documentElement.setAttribute('bene-perf', resolvedTier);
-                document.documentElement.setAttribute('data-buca-perf', resolvedTier);
-                document.documentElement.setAttribute('data-buca-manual', perfData.isManualMode ? 'true' : 'false');
+                const resolvedTier = tiers[perfData.profile] || 'L0';
+                document.documentElement.setAttribute('data-bne-perf', resolvedTier);
+                document.documentElement.setAttribute('data-bne-manual', perfData.isManualMode ? 'true' : 'false');
             } catch (e) {
                 console.warn('[Pre-init] Error cargando preferencias:', e);
             }
