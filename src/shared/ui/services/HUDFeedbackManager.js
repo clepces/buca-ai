@@ -134,9 +134,9 @@ class HUDFeedbackManager {
 
             // ¿El motor está en pánico?
             const safeType = VALID_TYPES.includes(options.type) ? options.type : 'info';
-            const isThermalThrottle = document.documentElement.classList.contains('buca-thermal-throttle');
+            const isEco = document.documentElement.dataset.bnePerf === 'L0';
             const toast = $create('div', {
-                className: `hud-toast hud-toast--${safeType} ${isThermalThrottle ? 'hud-toast--eco' : 'hud-toast--glass'}`
+                className: `hud-toast hud-toast--${safeType} ${isEco ? 'hud-toast--eco' : 'hud-toast--glass'}`
             });
 
             $mount(toast, `

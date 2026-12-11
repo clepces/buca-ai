@@ -5,7 +5,7 @@ import { eventBus } from '../src/core/eventBus/index.js';
 import { BaseState } from '../src/core/state/BaseState.js';
 import { ActionDispatcher } from '../src/core/services/ActionDispatcher.js';
 import { NotificationService } from '../src/core/services/NotificationService.js';
-import { ModalService } from '../src/shared/ui/services/ModalService.js';
+import { modalServiceV2 as ModalService } from '../src/shared/ui/services/modal/modal-service-v2.js';
 import { SearchService } from '../src/core/services/SearchService.js';
 
 // ---------------------------------------------------------------------------
@@ -105,12 +105,15 @@ describe('Event Ownership & Double-Effect Prevention', () => {
 
         let hideCount = 0;
         const origHide = ModalService.hideModal;
+        const origIsOpen = ModalService.isOpen;
+        ModalService.isOpen = () => true;
         ModalService.hideModal = () => { hideCount++; };
 
         try {
             eventBus.emit('ui:close_modal');
             assert.equal(hideCount, 1, 'Debe ejecutarse exactamente 1 vez');
         } finally {
+            ModalService.isOpen = origIsOpen;
             ModalService.hideModal = origHide;
             ActionDispatcher.destroy();
             ModalService.destroy();

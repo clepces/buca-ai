@@ -3,13 +3,13 @@
  */
 
 import { ExperimentalDock } from './components/ExperimentalDock.js';
-import ModalService from '@/shared/ui/services/ModalService.js';
+import modalServiceV2 from '@/shared/ui/services/modal/modal-service-v2.js';
 
 export class SandboxController {
     static async show() {
         const dock = new ExperimentalDock();
 
-        ModalService.showModal({
+        modalServiceV2.showModal({
             id: 'sandbox-test-area',
             scope: 'module',
             size: 'full',
@@ -38,7 +38,7 @@ export class SandboxController {
                 </div>
             `
             },
-            destroyCallback: () => {
+            onClose: () => {
                 dock.destroy();
             }
         });

@@ -14,7 +14,7 @@ import { SupabaseProvider } from './services/SupabaseProvider.js';
 import { sessionState } from '@/core/state/session.js';
 import { router } from '@/core/router/router.js';
 import { getSupabase, getRecoverySessionProof } from '@/core/config/supabase.js';
-import ModalService from '@/shared/ui/services/ModalService.js';
+import modalServiceV2 from '@/shared/ui/services/modal/modal-service-v2.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 export const AuthModule = {
@@ -188,7 +188,7 @@ export const AuthModule = {
         });
 
         eventBus.on('auth:logout', async () => {
-            ModalService.showModal({
+            modalServiceV2.showModal({
                 id: 'auth-logout-modal',
                 scope: 'global',
                 size: 'xs',
@@ -212,7 +212,7 @@ export const AuthModule = {
                 await AuthService.logout();
             } catch (err) {
                 Logger.error({ layer: 'MODULE', role: 'CLASS', target: 'Auth', message: 'Error ejecutando cierre de sesión.', data: err?.message || err });
-                ModalService.hideModal();
+                modalServiceV2.hideModal();
             }
         });
     },

@@ -1,5 +1,5 @@
 /** MFAEnrollmentModal - Enrolamiento MFA TOTP con máquina de estados segura. */
-import ModalService from '@/shared/ui/services/ModalService.js';
+import modalServiceV2 from '@/shared/ui/services/modal/modal-service-v2.js';
 import { AuthService } from '@/modules/auth/services/AuthService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
 import { CanvasQRRenderer } from '@/core/security/CanvasQRRenderer.js';
@@ -29,7 +29,7 @@ export class MFAEnrollmentModal {
         };
         this._currentAttempt = attempt;
 
-        ModalService.showModal({
+        modalServiceV2.showModal({
             id: 'mfa-enrollment-modal',
             scope: 'module',
             size: 'md',
@@ -156,7 +156,7 @@ export class MFAEnrollmentModal {
                 const activeUid = sessionState.get().user?.uid || loginData?.user?.id;
                 if (activeUid && attempt.ownerUid && activeUid !== attempt.ownerUid) {
                     Logger.warn({ layer: 'UI', role: 'CLASS', target: 'MFAEnrollmentModal', message: 'Cambio de identidad detectado durante reautenticación; cancelando.' });
-                    ModalService.hideModal();
+                    modalServiceV2.hideModal();
                     return;
                 }
 
@@ -187,7 +187,7 @@ export class MFAEnrollmentModal {
                 this._revokeFactor(enrollment.factorId, attempt.ownerUid);
             }
             if (attempt.isOpen && activeUid && attempt.ownerUid && activeUid !== attempt.ownerUid) {
-                ModalService.hideModal();
+                modalServiceV2.hideModal();
             }
             return;
         }
@@ -252,7 +252,7 @@ export class MFAEnrollmentModal {
                         attempt.pendingFactorId = null;
                     }
                     if (attempt.isOpen && postVerifyUid && attempt.ownerUid && postVerifyUid !== attempt.ownerUid) {
-                        ModalService.hideModal();
+                        modalServiceV2.hideModal();
                     }
                     return;
                 }
@@ -285,7 +285,7 @@ export class MFAEnrollmentModal {
         const finishBtn = $id('btn-mfa-finish');
         if (finishBtn) {
             $on(finishBtn, 'click', () => {
-                ModalService.hideModal();
+                modalServiceV2.hideModal();
                 eventBus.emit('profile:mfa-enrolled');
                 eventBus.emit('ui:notification_hud', {
                     title: 'Seguridad AAL2 Activada',

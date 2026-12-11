@@ -15,7 +15,7 @@ import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
 import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
 import { ProfileDevicesTab } from './parts/ProfileDevicesTab.js';
 import { ProfilePersonalizationTab } from './parts/profile-personalization-tab.js';
-import HUDFeedbackManager from '@/core/engine/services/HUDFeedbackManager.js';
+import HUDFeedbackManager from '@/shared/ui/services/HUDFeedbackManager.js';
 import { ProfileGeneralController } from '../logic/profile-general-controller.js';
 import { ProfileWorkerController } from '../logic/profile-worker-controller.js';
 import { ProfileSecurityController } from '../logic/profile-security-controller.js';

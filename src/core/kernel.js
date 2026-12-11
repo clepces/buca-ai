@@ -23,7 +23,7 @@ import { RouterGuards } from '@/core/router/guards.js';
 import { routes } from '@/core/router/routes.js';
 import { AuthService } from '@/modules/auth/services/AuthService.js';
 import { storage } from '@/core/storage/StorageAdapter.js';
-import ModalService from '@/shared/ui/services/ModalService.js';
+import modalServiceV2 from '@/shared/ui/services/modal/modal-service-v2.js';
 import SharedActions from '@/shared/ui/services/shared-actions.js';
 import TooltipService from '@/shared/ui/services/tooltip-service.js';
 import { PerformanceStorage } from '@/core/storage/PerformanceStorage.js';
@@ -127,7 +127,7 @@ class Kernel {
             }
 
             // 6. Servicios de Interfaz y Enrutamiento
-            ModalService.init();
+            modalServiceV2.init();
             SharedActions.init();
             ActionDispatcher.init();
             SearchService.init();
@@ -290,7 +290,7 @@ class Kernel {
             ['AdvisorService', AdvisorService], ['ActivityLogService', ActivityLogService],
             ['SearchService', SearchService], ['KeyboardShortcuts', KeyboardShortcuts],
             ['ActionDispatcher', ActionDispatcher], ['SharedActions', SharedActions],
-            ['ModalService', ModalService], ['TooltipService', TooltipService], ['ThemeManager', ThemeManager],
+            ['ModalService', modalServiceV2], ['TooltipService', TooltipService], ['ThemeManager', ThemeManager],
         ];
         for (const [name, svc] of services) {
             try {

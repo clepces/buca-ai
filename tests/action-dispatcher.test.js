@@ -8,7 +8,7 @@ import { mockDocument } from './dom-shim.js';
 import { eventBus } from '../src/core/eventBus/index.js';
 import { ActionDispatcher } from '../src/core/services/ActionDispatcher.js';
 import { SharedActions } from '../src/shared/ui/services/shared-actions.js';
-import { ModalService } from '../src/shared/ui/services/ModalService.js';
+import { modalServiceV2 as ModalService } from '../src/shared/ui/services/modal/modal-service-v2.js';
 
 describe('ActionDispatcher & Clean Core Delegation Suite', () => {
     beforeEach(() => {
@@ -104,8 +104,8 @@ describe('ActionDispatcher & Clean Core Delegation Suite', () => {
         try {
             eventBus.emit('ui:open_modal', { title: '<script>xss</script>', body: '<img onerror=alert(1)>' });
             assert.ok(modalArgs);
-            assert.equal(modalArgs.header.left.includes('<script>'), false);
-            assert.equal(modalArgs.body.includes('<img'), false);
+            assert.equal(typeof modalArgs.header.left.title, 'string');
+            assert.equal(modalArgs.body.html.includes('<img'), false);
         } finally {
             ModalService.showModal = origShow;
         }

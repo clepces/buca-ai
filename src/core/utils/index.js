@@ -5,4 +5,5 @@
 
 export * from './system-helper.js';
 export * from './async-helper.js';
+export * from './platform-helper.js';
 export * from './uuid.js';
