@@ -42,7 +42,7 @@ export const initTouchGestures = (onClose) => {
             return;
         }
 
-        const panel = e.target.closest('.glass-panel.active, .notification-tray-panel.active');
+        const panel = e.target.closest('.ui-panel.active, .notification-tray-panel.active');
         if (!panel) return;
 
         const scrollArea = panel.querySelector('.buca-scroll-area, .panel-scroll-area, [class*="scroll-area"]');
@@ -113,7 +113,7 @@ export const initTouchGestures = (onClose) => {
         const elapsed = Date.now() - startTime;
         const velocity = elapsed > 0 ? deltaY / elapsed : 0;
 
-        const isRich = activePanel.classList.contains('glass-panel--rich');
+        const isRich = activePanel.classList.contains('ui-panel--rich');
         const threshold = isRich ? THRESHOLD_RICH : THRESHOLD_SM;
         const shouldClose = deltaY >= threshold || velocity >= VELOCITY_THRESHOLD;
 

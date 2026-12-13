@@ -6,7 +6,7 @@
 export const LanguagePanel = {
     render: () => {
         return `
-            <div id="panel-language" class="glass-panel glass-panel--mini">
+            <div id="panel-language" class="ui-panel ui-panel--mini">
                 <div class="panel-header"><i class="bi bi-translate"></i> Idioma</div>
                 <button class="panel-item panel-item--lang active" data-action="ui:set_language" data-lang="es-ve">
                     <span class="lang-flag-sm" role="img" aria-label="Venezuela">🇻🇪</span>

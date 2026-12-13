@@ -237,7 +237,7 @@ $breakpoints: (
     }
 
     /* Fallback de color sólido para superficies que eran transparentes */
-    .glass-surface, .glass-panel, .app-header, .glass-modal {
+    .glass-surface, .ui-panel, .app-header, .glass-modal {
         background: var(--surface-solid) !important;
     }
 }

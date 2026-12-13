@@ -16,7 +16,7 @@ export const ProfilePanel = {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
 
         return `
-            <div id="panel-profile" class="glass-panel solid-dropdown-panel profile-dropdown-panel">
+            <div id="panel-profile" class="ui-panel solid-dropdown-panel profile-dropdown-panel">
                 <!-- 1. HEADER DE USUARIO -->
                 <div class="panel-profile-header p-3 border-bottom d-flex align-items-center gap-3">
                     <div class="user-avatar-circle large bg-primary text-white d-flex align-items-center justify-content-center rounded-circle flex-shrink-0">

@@ -10,7 +10,7 @@ export const NotificationsPanel = {
         const hasNotifications = notifications && notifications.length > 0;
 
         return `
-            <div id="panel-notifications" class="glass-panel glass-panel--standard">
+            <div id="panel-notifications" class="ui-panel ui-panel--standard">
                 <div class="panel-header">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-bell-fill text-primary"></i> 

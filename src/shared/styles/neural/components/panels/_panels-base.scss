@@ -41,7 +41,7 @@
    BASE DEL PANEL — Renderizado en body (portal).
    JS maneja el posicionamiento vía _positionPanel().
    ───────────────────────────────────────────────────────── */
-.glass-panel {
+.ui-panel {
     position: fixed;
 
     @include glass-surface(var(--surface-glass), var(--blur-intensity), 20px);
@@ -71,7 +71,7 @@
 /* ─────────────────────────────────────────────────────────
    VARIANTE MINI — Idioma, opciones simples
    ───────────────────────────────────────────────────────── */
-.glass-panel--mini {
+.ui-panel--mini {
     width: 220px;
     padding: 6px 0;
 }
@@ -79,7 +79,7 @@
 /* ─────────────────────────────────────────────────────────
    VARIANTE STANDARD — Notificaciones, listas
    ───────────────────────────────────────────────────────── */
-.glass-panel--standard {
+.ui-panel--standard {
     width: 320px;
     padding: 6px 0;
 }
@@ -88,7 +88,7 @@
    VARIANTE RICH — Perfil de usuario Enterprise
    Solo el panel tiene scroll (NO doble scrollbar)
    ───────────────────────────────────────────────────────── */
-.glass-panel--rich {
+.ui-panel--rich {
     width: 340px;
     max-height: 80vh;
     display: flex;
