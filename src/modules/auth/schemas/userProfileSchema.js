@@ -30,7 +30,11 @@ export const userProfileGeneralSchema = z.object({
     avatar_url: z.string().optional().default(''),
     timezone: z.string().optional().default('America/Caracas'),
     preferred_currency: z.string().optional().default('VES_BCV'),
-    language: z.string().optional().default('es_VE')
+    language: z.string().optional().default('es_VE'),
+    home_address: z.record(z.string(), z.string()).optional().default({}),
+    billing_address: z.record(z.string(), z.string()).optional().default({}),
+    recovery_email: z.string().email({ message: 'Correo de recuperación inválido.' }).or(z.literal('')).optional().default(''),
+    security_alerts_enabled: z.boolean().optional().default(true)
 });
 
 export const experienceCardSchema = z.object({
@@ -66,7 +70,9 @@ export const userProfileWorkerSchema = z.object({
     branch_name: z.string().optional().default('Sede Principal - Caja Central 01'),
     max_discount_grant_pct: z.number().optional().default(100),
     supervisor_name: z.string().optional().default('Dirección General Root'),
-    experience_cards: z.array(experienceCardSchema).optional().default([])
+    experience_cards: z.array(experienceCardSchema).optional().default([]),
+    certifications: z.array(z.string()).optional().default([]),
+    years_experience: z.number().min(0).max(80).optional().default(0)
 });
 
 /**
