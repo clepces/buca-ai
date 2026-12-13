@@ -149,7 +149,7 @@ export const AdvisorPanel = {
     render() {
         this._initEvents();
         return `
-            <div id="panel-advisor" class="glass-panel solid-dropdown-panel advisor-dropdown-panel">
+            <div id="panel-advisor" class="ui-panel solid-dropdown-panel advisor-dropdown-panel">
                 ${this._renderInner()}
             </div>
         `;

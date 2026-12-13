@@ -51,7 +51,7 @@ export const FloatingPanelManager = {
      * Extrae paneles al body para evitar problemas de stacking context.
      * @param {string} selector - Selector de los paneles.
      */
-    extractPanelsToBody(selector = '.app-header .glass-panel') {
+    extractPanelsToBody(selector = '.app-header .ui-panel') {
         const panels = $$(selector);
         panels.forEach(panel => {
             const wrapper = panel.closest('.dropdown-wrapper');
