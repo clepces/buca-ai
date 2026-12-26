@@ -4,6 +4,7 @@
  */
 import { escapeHTML } from '@/shared/utils/security.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
+import { renderTelemetrySparkline } from './ui-telemetry-sparkline.js';
 
 const TREND_META = {
     up: { icon: 'bi-graph-up-arrow', cls: 'bg-success-subtle text-success' },
@@ -12,11 +13,11 @@ const TREND_META = {
 };
 
 const TONE_MAP = {
-    primary: 'bg-primary-subtle text-primary',
-    success: 'bg-success-subtle text-success',
-    warning: 'bg-warning-subtle text-warning',
-    danger: 'bg-danger-subtle text-danger',
-    neutral: 'bg-secondary-subtle text-muted'
+    primary: 'bg-primary-subtle text-primary border-primary-subtle',
+    success: 'bg-success-subtle text-success border-success-subtle',
+    warning: 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
+    danger: 'bg-danger-subtle text-danger border-danger-subtle',
+    neutral: 'bg-secondary-subtle text-secondary border-secondary-subtle'
 };
 
 export function renderTelemetryCard(metric, { surface = 'workspace-strip', density = 'strip', showActions = true } = {}) {
@@ -25,26 +26,36 @@ export function renderTelemetryCard(metric, { surface = 'workspace-strip', densi
     const v = variants[idx];
     const hasMulti = variants.length > 1;
     const trend = TREND_META[v.trend] || TREND_META.stable;
-    const badgeCls = TONE_MAP[metric.badgeTone] || TONE_MAP.neutral;
+    const activeBadgeTone = v.badgeTone || metric.badgeTone || 'neutral';
+    const activeBadgeText = v.badgeText !== undefined ? v.badgeText : metric.badgeText;
+    const badgeCls = TONE_MAP[activeBadgeTone] || TONE_MAP.neutral;
     const action = (metric.actionsBySurface && metric.actionsBySurface[surface]) || metric.action || null;
 
     const actionHtml = (showActions && action)
         ? (density === 'compact-grid'
-            ? `<div class="mt-2">${renderButton({
+            ? renderButton({
                 variant: action.variant || 'outline',
                 size: 'xs',
                 pill: true,
-                iconLeft: action.icon || 'bi-arrow-up-right',
+                iconLeft: action.icon || 'bi-pin-angle',
+                ariaLabel: action.label,
+                className: 'ui-telemetry-card__icon-action',
+                attrs: { 'data-tel-action': metric.id, 'data-tooltip': action.label }
+            })
+            : renderButton({
+                variant: 'ghost',
+                size: 'xs',
                 label: action.label,
+                iconRight: action.icon || 'bi-arrow-up-right',
+                className: 'text-primary fw-semibold px-1',
                 attrs: { 'data-tel-action': metric.id }
-            })}</div>`
-            : `<button type="button" class="btn btn-link p-0 x-small text-primary fw-semibold text-decoration-none" data-tel-action="${escapeHTML(metric.id)}">${escapeHTML(action.label)} <i class="bi ${escapeHTML(action.icon || 'bi-arrow-up-right')}"></i></button>`)
+            }))
         : '';
 
     const navHtml = hasMulti ? `
         <div class="d-flex gap-1">
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1.5 rounded-2 tel-nav-btn" data-tel-dir="prev" data-tel-id="${escapeHTML(metric.id)}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1.5 rounded-2 tel-nav-btn" data-tel-dir="next" data-tel-id="${escapeHTML(metric.id)}" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+            ${renderButton({ variant: 'outline', size: 'xs', iconLeft: 'bi-chevron-left', ariaLabel: 'Anterior', className: 'tel-nav-btn', attrs: { 'data-tel-dir': 'prev', 'data-tel-id': metric.id } })}
+            ${renderButton({ variant: 'outline', size: 'xs', iconLeft: 'bi-chevron-right', ariaLabel: 'Siguiente', className: 'tel-nav-btn', attrs: { 'data-tel-dir': 'next', 'data-tel-id': metric.id } })}
         </div>` : '';
 
     const dotsHtml = hasMulti ? `
@@ -52,36 +63,69 @@ export function renderTelemetryCard(metric, { surface = 'workspace-strip', densi
             ${variants.map((_, vi) => `<span class="dot ${vi === idx ? 'active' : ''}"></span>`).join('')}
         </div>` : '';
 
-    const rightBadge = metric.badgeText
-        ? `<span class="badge rounded-pill ${badgeCls} px-2 py-0.5 x-small fw-semibold">${escapeHTML(metric.badgeText)}</span>`
-        : (v.trendText ? `<span class="badge rounded-pill ${trend.cls} px-2 py-0.5 x-small fw-bold"><i class="bi ${trend.icon} me-0.5"></i>${escapeHTML(v.trendText)}</span>` : '');
+    const vSpark = v.sparkline !== undefined ? v.sparkline : metric.sparkline;
+    const vSegs = v.segments !== undefined ? v.segments : metric.segments;
+    const vSplit = v.splitBar !== undefined ? v.splitBar : metric.splitBar;
+    const vProg = v.progress !== undefined ? v.progress : metric.progress;
+    const vLegend = v.legend !== undefined ? v.legend : metric.legend;
+    const vNote = v.footerNote !== undefined ? v.footerNote : metric.footerNote;
+    const vMeta = v.metaLine !== undefined ? v.metaLine : metric.metaLine;
+
+    const sparklineHtml = vSpark ? renderTelemetrySparkline(vSpark, `${metric.id}-${idx}`) : '';
+    const segmentsHtml = !sparklineHtml && Array.isArray(vSegs) && vSegs.length
+        ? `<div class="ui-telemetry-card__segments" aria-hidden="true">${vSegs.map((s) => `<span class="seg seg--${escapeHTML(s || 'neutral')}"></span>`).join('')}</div>`
+        : '';
+
+    const splitBarHtml = !sparklineHtml && !segmentsHtml && Array.isArray(vSplit) && vSplit.length
+        ? `<div class="ui-telemetry-card__split" aria-hidden="true">${vSplit.map((seg) => `<span class="split-seg split-seg--${escapeHTML(seg.tone || 'neutral')}" data-pct="${Math.min(100, Math.max(2, Math.round(Number(seg.pct) || 0)))}"></span>`).join('')}</div>`
+        : '';
+
+    const progressHtml = !sparklineHtml && !segmentsHtml && !splitBarHtml && typeof vProg === 'number'
+        ? `<div class="ui-telemetry-card__progress" aria-hidden="true"><span class="ui-telemetry-card__progress-fill ui-telemetry-card__progress-fill--${escapeHTML(v.progressTone || metric.progressTone || activeBadgeTone)}" data-pct="${Math.min(100, Math.max(4, Math.round(vProg)))}"></span></div>`
+        : '';
+
+    const rightBadge = activeBadgeText
+        ? `<span class="badge rounded-2 ${badgeCls} border px-2 py-0.5 x-small fw-semibold">${escapeHTML(activeBadgeText)}</span>`
+        : (v.trendText ? `<span class="badge rounded-2 ${trend.cls} border px-2 py-0.5 x-small fw-semibold"><i class="bi ${trend.icon} me-0.5"></i>${escapeHTML(v.trendText)}</span>` : '');
+
+    const legendHtml = Array.isArray(vLegend) && vLegend.length
+        ? `<div class="ui-telemetry-card__legend">${vLegend.map((l) => `<span class="ui-telemetry-card__legend-item"><span class="ui-telemetry-card__legend-bar ui-telemetry-card__legend-bar--${escapeHTML(l.tone || 'neutral')}"></span><span>${escapeHTML(l.label)}</span></span>`).join('')}</div>`
+        : '';
+
+    const footerLeft = legendHtml || (vNote
+        ? `<span class="ui-telemetry-card__note text-truncate">${(v.inProgress ?? metric.inProgress) ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>' : ''}${escapeHTML(vNote)}</span>`
+        : '');
 
     return `
         <article class="ui-telemetry-card" data-telemetry-id="${escapeHTML(metric.id)}" data-density="${escapeHTML(density)}">
-            <div class="ui-telemetry-card__head">
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                    ${metric.icon ? `<span class="ui-telemetry-card__icon"><i class="bi ${escapeHTML(metric.icon)}"></i></span>` : ''}
-                    <div class="min-w-0">
-                        <span class="d-block fw-bold text-main small text-truncate">${escapeHTML(metric.title)}</span>
-                        ${v.sub ? `<span class="d-block x-small text-muted text-truncate">${escapeHTML(v.sub)}</span>` : ''}
+            <div class="ui-telemetry-card__surface">
+                <div class="ui-telemetry-card__head">
+                    <div class="d-flex align-items-center gap-2.5 min-w-0">
+                        ${metric.icon ? `<span class="ui-telemetry-card__icon"><i class="bi ${escapeHTML(metric.icon)}"></i></span>` : ''}
+                        <div class="min-w-0">
+                            <span class="d-block fw-semibold text-main small lh-sm text-truncate">${escapeHTML(metric.title)}</span>
+                            ${v.sub ? `<span class="d-block x-small text-muted text-truncate">${escapeHTML(v.sub)}</span>` : ''}
+                        </div>
                     </div>
+                    ${navHtml ? `<div class="d-flex align-items-center gap-1 flex-shrink-0">${navHtml}</div>` : ''}
                 </div>
-                <div class="d-flex align-items-center gap-1 flex-shrink-0">${rightBadge}</div>
+
+                <div class="ui-telemetry-card__body">
+                    <div class="d-flex align-items-baseline justify-content-between gap-2 flex-wrap mb-2">
+                        <div class="ui-telemetry-card__value" data-tel-value="true">${escapeHTML(v.value)}</div>
+                        ${rightBadge}
+                    </div>
+                    ${vMeta ? `<div class="x-small text-muted mb-2 text-truncate">${escapeHTML(vMeta)}</div>` : ''}
+                    ${sparklineHtml}${segmentsHtml}${splitBarHtml}${progressHtml}
+                </div>
             </div>
 
-            <div class="ui-telemetry-card__body">
-                ${hasMulti || v.label !== metric.title ? `
-                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                        <span class="text-muted fw-bold text-uppercase x-small text-truncate">${escapeHTML(v.label || '')}</span>
-                        ${navHtml}
-                    </div>` : ''}
-                <div class="d-flex align-items-baseline justify-content-between gap-2 flex-wrap">
-                    <div class="ui-telemetry-card__value">${escapeHTML(v.value)}</div>
-                    ${density !== 'compact-grid' ? actionHtml : ''}
+            ${(footerLeft || dotsHtml || actionHtml) ? `
+                <div class="ui-telemetry-card__footer">
+                    <div class="d-flex align-items-center gap-2 min-w-0">${footerLeft}${dotsHtml}</div>
+                    <div class="flex-shrink-0">${actionHtml}</div>
                 </div>
-                ${density === 'compact-grid' ? actionHtml : ''}
-            </div>
-            ${dotsHtml}
+            ` : ''}
         </article>
     `;
 }

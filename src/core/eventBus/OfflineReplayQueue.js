@@ -7,6 +7,7 @@
  */
 
 import { $onWindow, generateUUID } from '../utils/index.js';
+import { sessionState } from '../state/session.js';
 import { Logger } from '../../shared/utils/logger.js';
 
 const DB_NAME = 'buca_eventbus_offline';
@@ -60,11 +61,14 @@ class OfflineReplayQueue {
         if (!this._isTransactional(event)) return false;
 
         const idempotencyKey = generateUUID();
+        const session = sessionState?.get?.() || {};
 
         const record = {
             idempotency_key: idempotencyKey,
             event,
             args,
+            user_id: session.user?.uid || null,
+            tenant_id: session.tenantId || null,
             timestamp: Date.now()
         };
 
@@ -110,24 +114,34 @@ class OfflineReplayQueue {
 
         this._isReplaying = true;
         let count = 0;
+        const currentUserId = sessionState?.get?.()?.user?.uid || null;
 
         try {
-            // 1. Drenar cola en memoria de manera resiliente e idempotente
+            // 1. Drenar cola en memoria de manera resiliente e idempotente (aislada por user_id)
             let inMemoryHalted = false;
-            while (this._inMemoryQueue.length > 0) {
-                const item = this._inMemoryQueue[0];
+            const retainedMemory = [];
+            for (let i = 0; i < this._inMemoryQueue.length; i++) {
+                const item = this._inMemoryQueue[i];
+                if (item.user_id && item.user_id !== currentUserId) {
+                    retainedMemory.push(item);
+                    continue;
+                }
+                if (inMemoryHalted) {
+                    retainedMemory.push(item);
+                    continue;
+                }
                 try {
                     const idempKey = item.idempotency_key || `mem_${generateUUID()}`;
                     item.idempotency_key = idempKey;
                     await targetEmitter(item.event, ...item.args, { idempotency_key: idempKey, timestamp: item.timestamp });
-                    this._inMemoryQueue.shift();
                     count++;
                 } catch (emitErr) {
                     Logger.warn({ layer: 'KERNEL', role: 'CLASS', target: 'OfflineReplayQueue', message: 'Fallo retransmitiendo evento en memoria; drenaje detenido para preservar orden.', data: emitErr });
+                    retainedMemory.push(item);
                     inMemoryHalted = true;
-                    break;
                 }
             }
+            this._inMemoryQueue = retainedMemory;
 
             if (inMemoryHalted) {
                 return count; // Preservar orden secuencial estricto
@@ -151,6 +165,9 @@ class OfflineReplayQueue {
 
             if (records.length > 0) {
                 for (const item of records) {
+                    if (item.user_id && item.user_id !== currentUserId) {
+                        continue;
+                    }
                     try {
                         const idempKey = item.idempotency_key || `legacy_${generateUUID()}`;
                         item.idempotency_key = idempKey;
@@ -183,6 +200,28 @@ class OfflineReplayQueue {
         } finally {
             this._isReplaying = false;
         }
+    }
+
+    /**
+     * Vacía la cola en memoria y el almacén events_queue en IndexedDB.
+     * Usado al cerrar sesión para evitar fuga de eventos entre cuentas.
+     */
+    async clear() {
+        this._inMemoryQueue = [];
+        const db = await this._openDB();
+        if (!db) return true;
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.clear();
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+                tx.onabort = () => resolve(false);
+            } catch {
+                resolve(false);
+            }
+        });
     }
 
     _initListener() {

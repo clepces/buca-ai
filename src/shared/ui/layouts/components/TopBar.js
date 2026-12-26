@@ -27,7 +27,7 @@ export const Header = {
         this.element = $('.app-header', container);
 
         this._createOverlay();
-        FloatingPanelManager.extractPanelsToBody('.app-header .glass-panel');
+        FloatingPanelManager.extractPanelsToBody('.app-header .ui-panel');
         
         this._destroyTouch = initTouchGestures(() => this.closeAllPanels());
 
@@ -46,7 +46,7 @@ export const Header = {
     _bindEvents() {
         // Clic fuera para cerrar paneles
         $on(document, 'click', (e) => {
-            const isInsidePanel = e.target.closest('.glass-panel');
+            const isInsidePanel = e.target.closest('.ui-panel');
             const isInsideWrapper = e.target.closest('.dropdown-wrapper');
             const isTrigger = e.target.closest('[data-action]');
             if (!isInsidePanel && !isInsideWrapper && !isTrigger) this.closeAllPanels();
@@ -59,7 +59,7 @@ export const Header = {
         });
 
         $onWindow('resize', () => {
-            const activePanel = $('.glass-panel.active');
+            const activePanel = $('.ui-panel.active');
             if (activePanel) {
                 const wrapperId = activePanel.getAttribute('data-anchor-wrapper');
                 const wrapper = $id(wrapperId);
@@ -188,7 +188,7 @@ export const Header = {
     },
 
     closeAllPanels() {
-        $$('.glass-panel.active').forEach(p => $removeClass(p, 'active'));
+        $$('.ui-panel.active').forEach(p => $removeClass(p, 'active'));
         $$('.dropdown-wrapper.panel-open').forEach(w => $removeClass(w, 'panel-open'));
         const overlay = $id('panel-overlay');
         if (overlay) $removeClass(overlay, 'active');

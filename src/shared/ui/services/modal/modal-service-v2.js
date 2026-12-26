@@ -203,26 +203,21 @@ export class ModalServiceV2 {
         ScrollManager.forceUnlock();
     }
 
-    setSize(size) {
-        const dialog = this._renderer.el('dialog');
-        if (dialog && MODAL_SIZES.some((s) => s.id === size)) dialog.dataset.modalSize = size;
-    }
+    setSize(size) { const d = this._renderer.el('dialog'); if (d && MODAL_SIZES.some((s) => s.id === size)) d.dataset.modalSize = size; }
     setLoading(flag) { this._renderer.setLoading(Boolean(flag)); }
     notifyHeader(type, message, durationMs) { this._renderer.notifyHeader(type, message, durationMs); }
-
     isOpen(modalId = null) {
         const root = this._renderer.el('root');
         const open = Boolean(root && (root.dataset?.modalState === 'open' || root.classList?.contains('active')));
-        if (!open) return false;
-        return modalId ? this._activeConfig?.id === modalId : true;
+        return open ? (modalId ? this._activeConfig?.id === modalId : true) : false;
     }
-
-    isShortcutLocked() {
-        return this.isOpen() && Boolean(this._activeConfig?.lockShortcuts);
-    }
+    isShortcutLocked() { return this.isOpen() && Boolean(this._activeConfig?.lockShortcuts); }
 
     destroy() {
+        if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = null; }
         this.hideModal('destroy');
+        if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = null; }
+        this._renderer.clearAll();
         while (this._cleanups.length > 0) {
             try { this._cleanups.pop()(); } catch { /* absorb */ }
         }
@@ -270,6 +265,9 @@ export class ModalServiceV2 {
     }
 
     _teardownInstance(reason) {
+        if (reason === 'replace') {
+            this._renderer.notifyHeader('', '', 0);
+        }
         if (this._resizeObserver) {
             this._resizeObserver.disconnect();
             this._resizeObserver = null;

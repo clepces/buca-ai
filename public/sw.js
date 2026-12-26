@@ -4,7 +4,7 @@
  * Estrategia: Stale-While-Revalidate para activos, Network-First para API.
  * =========================================================================
  */
-const CACHE_NAME = 'buca-cache-v1.1.25';
+const CACHE_NAME = 'buca-cache-v1.2.0-alpha';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html'

@@ -281,7 +281,6 @@ export const BusinessCommandCenterModal = {
                 }, { signal: ctx.signal });
 
                 KeyboardShortcuts.bindScope(ctx.modalEl, {
-                    1: () => ctx.setView('units'), 2: () => ctx.setView('detail'), 3: () => ctx.setView('fiscal'), 4: () => ctx.setView('team'), 5: () => ctx.setView('pos'), 6: () => ctx.setView('audit'), 7: () => ctx.setView('sync'),
                     '/': () => { $id('cc-search-input')?.focus(); }, n: () => eventBus.emit('business:open_create'), r: () => $id('cc-btn-refresh')?.click(), e: () => $id('cc-btn-export')?.click()
                 }, { signal: ctx.signal });
             },

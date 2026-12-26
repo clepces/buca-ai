@@ -110,6 +110,12 @@
     background: transparent;
 }
 
+.advisor-list--fixed {
+    height: 330px;
+    min-height: 330px;
+    max-height: 330px;
+}
+
 .advisor-card {
     &:hover {
         background: var(--hover-glass);

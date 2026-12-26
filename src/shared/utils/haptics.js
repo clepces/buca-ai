@@ -7,8 +7,12 @@ export const Haptics = {
      * Emite una pequeña vibración (si el hardware lo soporta)
      */
     vibrate(pattern = 10) {
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-            navigator.vibrate(pattern);
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try {
+                navigator.vibrate(pattern);
+            } catch {
+                // Ignorar bloqueo de vibración por política del navegador
+            }
         }
     },
 

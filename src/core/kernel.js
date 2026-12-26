@@ -32,12 +32,7 @@ import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
 import { getPath, replaceHistory, isBrowser } from '@/core/utils/index.js';
 import { $id, $mount, $attr, $addClass, $$, $text, $className, $on } from '@/shared/utils/dom.js';
 import preloaderController from '@/shared/ui/overlays/preloader-controller.js';
-
-const AUTH_SHELL_PATHS = new Set([
-    '/auth/login', '/auth/register', '/auth/recovery',
-    '/auth/recovery/reset-password', '/auth/two-factor',
-    '/auth/verify-email', '/auth/callback', '/auth/logout', '/auth/unauthorized'
-]);
+import { AUTH_SHELL_PATHS, flushKernelCleanups, destroyKernelServices } from './kernel-helpers.js';
 
 class Kernel {
     constructor() {
@@ -277,28 +272,14 @@ class Kernel {
         }
         preloaderController.destroy();
 
-        while (this._cleanups.length > 0) {
-            const cleanupFn = this._cleanups.pop();
-            try {
-                if (typeof cleanupFn === 'function') cleanupFn();
-            } catch (err) {
-                Logger.warn({ layer: 'KERNEL', role: 'CLASS', target: 'Kernel', icon: '⚠️', message: 'Error liberando suscripción registrada en Kernel.', data: err });
-            }
-        }
+        flushKernelCleanups(this._cleanups);
 
-        const services = [
+        destroyKernelServices([
             ['AdvisorService', AdvisorService], ['ActivityLogService', ActivityLogService],
             ['SearchService', SearchService], ['KeyboardShortcuts', KeyboardShortcuts],
             ['ActionDispatcher', ActionDispatcher], ['SharedActions', SharedActions],
             ['ModalService', modalServiceV2], ['TooltipService', TooltipService], ['ThemeManager', ThemeManager],
-        ];
-        for (const [name, svc] of services) {
-            try {
-                if (svc && typeof svc.destroy === 'function') svc.destroy();
-            } catch (e) {
-                Logger.warn({ layer: 'KERNEL', role: 'CLASS', target: 'Kernel', icon: '⚠️', message: `Error al desmontar el servicio ${name}.`, data: e });
-            }
-        }
+        ]);
 
         try { router?.destroy?.(); } catch (e) {
             Logger.warn({ layer: 'KERNEL', role: 'CLASS', target: 'Kernel', icon: '⚠️', message: 'Error al desmontar el enrutador SPA.', data: e });

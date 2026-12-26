@@ -24,7 +24,7 @@ export function resolveBreadcrumbData(state = sessionState.get()) {
 export function renderWsNavPanel(state = sessionState.get()) {
     const { bizCount } = resolveBreadcrumbData(state);
     return `
-        <div id="panel-ws-nav" class="glass-panel solid-dropdown-panel p-1" data-align="left" style="min-width:240px">
+        <div id="panel-ws-nav" class="ui-panel solid-dropdown-panel p-1" data-align="left" style="min-width:240px">
             <div class="d-flex flex-column gap-0.5 p-1">
                 <button type="button" class="dropdown-item rounded-2 px-2.5 py-2 d-flex align-items-center justify-content-between small" data-ws-crumb-action="overview">
                     <span><i class="bi bi-house-door me-2 text-primary"></i>Inicio del Workspace</span>
@@ -70,7 +70,7 @@ export function renderBizSelectorList(businesses = [], tenantId = '') {
 export function renderBizSelectorPanel(state = sessionState.get()) {
     const { businesses, tenantId } = resolveBreadcrumbData(state);
     return `
-        <div id="panel-biz-selector" class="glass-panel solid-dropdown-panel p-0 overflow-hidden" data-align="left" style="min-width:290px">
+        <div id="panel-biz-selector" class="ui-panel solid-dropdown-panel p-0 overflow-hidden" data-align="left" style="min-width:290px">
             <div class="d-flex align-items-center gap-2 px-2.5 py-2 border-bottom">
                 <i class="bi bi-search text-muted x-small"></i>
                 <input type="text" id="biz-selector-search" class="form-control form-control-sm border-0 shadow-none p-0 bg-transparent small" placeholder="Buscar unidad..." autocomplete="off">

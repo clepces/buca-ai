@@ -194,7 +194,7 @@ export class SupabaseDriver {
      * @param {string} prefix 
      * @returns {Promise<Array<{key: string, value: any}>>}
      */
-    async list(prefix = '') {
+    async list(prefix = '', options = {}) {
         try {
             const client = this._getClient();
             if (!client || typeof client.from !== 'function') return [];
@@ -208,6 +208,13 @@ export class SupabaseDriver {
 
             if (prefix) {
                 query = query.like('key', `${prefix}%`);
+            }
+
+            if (Array.isArray(options.range) && options.range.length === 2) {
+                query = query.range(options.range[0], options.range[1]);
+            } else {
+                const limit = Number(options.limit) > 0 ? Number(options.limit) : 100;
+                query = query.limit(limit);
             }
 
             const { data, error } = await query;

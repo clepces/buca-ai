@@ -40,6 +40,7 @@ export const $mount = (target, htmlString) => {
         return el;
     }
     const range = document.createRange();
+    range.selectNodeContents(el);
     const fragment = range.createContextualFragment(htmlString);
     el.replaceChildren(fragment);
     return el;

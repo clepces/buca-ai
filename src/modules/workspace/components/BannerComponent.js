@@ -114,7 +114,7 @@ export const BannerComponent = {
 
         const accordionHtml = ACCORDION_ITEMS.map((item) => `
             <div class="banner-accordion-item ${item.initiallyExpanded ? 'is-expanded' : ''}" data-accordion-id="${item.id}">
-                <button type="button" class="banner-accordion-header" data-action="accordion:toggle" aria-expanded="${item.initiallyExpanded}">
+                <button type="button" class="banner-accordion-header" data-action="accordion:toggle" data-status="in-development" aria-expanded="${item.initiallyExpanded}">
                     <div class="acc-header-info">
                         <div class="acc-icon-box acc-icon-box--${item.theme}">
                             <i class="bi ${item.icon}"></i>

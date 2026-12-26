@@ -10,6 +10,7 @@ import { eventBus } from '@/core/eventBus/index.js';
 import { businessService } from '@/modules/workspace/services/BusinessService.js';
 import { $id, $mount, $on } from '@/shared/utils/dom.js';
 import { Logger } from '@/shared/utils/logger.js';
+import { TelemetryService } from '@/core/services/telemetry-service.js';
 
 export const BusinessHub = {
     _items: [],
@@ -110,7 +111,7 @@ export const BusinessHub = {
                     <h3 class="card-name text-truncate h6 fw-bold" title="${escapeHTML(name)}">${escapeHTML(name)}</h3>
                     <div class="card-meta d-flex justify-content-between align-items-center mt-2">
                         <span class="x-small text-muted"><i class="bi bi-geo-alt me-1"></i>${escapeHTML(business.location || 'Venezuela')}</span>
-                        <span class="badge bg-success-subtle text-success font-monospace card-badge-status">Activo</span>
+                        <span class="badge ${isWarning ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'} font-monospace card-badge-status">${isWarning ? 'Alerta' : 'Activo'}</span>
                     </div>
                 </div>
             </div>
@@ -122,6 +123,27 @@ export const BusinessHub = {
             const res = await businessService.getUserBusinesses(null, this._currentFilter);
             if (res.success) {
                 this._items = res.data || [];
+                const total = this._items.length;
+                const activeCount = this._items.filter((b) => String(b.status || 'active').toLowerCase() === 'active').length;
+                const otherCount = Math.max(0, total - activeCount);
+                TelemetryService.publish({
+                    id: 'business.units',
+                    domain: 'business',
+                    title: 'Unidades Comerciales',
+                    icon: 'bi-buildings',
+                    badgeText: total > 0 ? `${activeCount} activas` : 'Sin unidades',
+                    badgeTone: activeCount > 0 ? 'success' : 'neutral',
+                    splitBar: total > 0
+                        ? [{ pct: Math.round((activeCount / total) * 100), tone: 'success' }, ...(otherCount ? [{ pct: Math.round((otherCount / total) * 100), tone: 'warning' }] : [])]
+                        : [{ pct: 100, tone: 'neutral' }],
+                    legend: [
+                        { tone: 'success', label: `${activeCount} Activas` },
+                        ...(otherCount ? [{ tone: 'warning', label: `${otherCount} Pausadas` }] : [])
+                    ],
+                    scope: { surfaces: ['workspace-strip', 'command-center'] },
+                    variants: [{ label: 'Unidades', value: `${activeCount} de ${total || 0}`, sub: 'Comercios vinculados' }],
+                    actionsBySurface: { 'workspace-strip': { label: 'Gestionar', event: 'business:open_command_center', icon: 'bi-arrow-up-right' } }
+                });
             }
         } catch (err) {
             Logger.error({ layer: 'UI', role: 'CLASS', target: 'BusinessHub', message: 'Error cargando negocios del usuario.', data: err?.message || err });
@@ -184,10 +206,20 @@ export const BusinessHub = {
     },
 
     toggleView() {
-        const container = this._sectionEl?.querySelector('#hub-scroll-container');
+        const container = this._sectionEl?.querySelector('#hub-scroll-container') || document.getElementById('hub-scroll-container');
         if (!container) return;
         this._isGridMode = !this._isGridMode;
         container.classList.toggle('hub-grid-mode', this._isGridMode);
+        try { localStorage.setItem('buca_ws_hub_grid_v1', String(this._isGridMode)); } catch { /* absorb */ }
+        document.querySelectorAll('[data-action="workspace:toggle_view_mode"]').forEach((btn) => {
+            btn.classList.toggle('active', this._isGridMode);
+            btn.setAttribute('aria-pressed', String(this._isGridMode));
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('bi-grid-fill', !this._isGridMode);
+                icon.classList.toggle('bi-layout-three-columns', this._isGridMode);
+            }
+        });
     },
 
     /**

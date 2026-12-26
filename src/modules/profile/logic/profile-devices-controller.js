@@ -1,72 +1,77 @@
 /**
- * @fileoverview profile-devices-controller - Sesiones reales (signOut others) y activity_log paginado
+ * @fileoverview profile-devices-controller - Sesiones activas (signOut others) y dispositivos confiables.
  * @module modules/profile/logic/profile-devices-controller
  */
-import { getSupabase } from '@/core/config/supabase.js';
+import { getSupabase, supabase } from '@/core/config/supabase.js';
 import { sessionState } from '@/core/state/session.js';
-import { $id, $on, $mount, $text, setButtonLoading } from '@/shared/utils/dom.js';
+import { bindSubtabs } from '@/shared/ui/templates/ui-subtabs.js';
+import { renderModalEmptyState } from '@/shared/ui/templates/modals/modal-empty-state.js';
+import { $id, $on, $mount, setButtonLoading } from '@/shared/utils/dom.js';
 import { escapeHTML } from '@/shared/utils/security.js';
-import { Logger } from '@/shared/utils/logger.js';
 
-const PAGE_SIZE = 5;
+function getCurrentDeviceMeta() {
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    const os = /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'macOS' : /Android/i.test(ua) ? 'Android' : /Linux/i.test(ua) ? 'Linux' : 'Dispositivo';
+    const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : 'Navegador';
+    return { id: `${browser}-${os}`.toLowerCase(), label: `${browser} en ${os}`, added_at: new Date().toISOString() };
+}
+
+function renderTrustedRows(list) {
+    if (!list.length) {
+        return renderModalEmptyState({
+            icon: 'bi-laptop',
+            title: 'Sin dispositivos confiables guardados',
+            description: 'Los equipos que marques como confiables al iniciar sesión aparecerán aquí.'
+        });
+    }
+    return list.map((dev, idx) => `
+        <div class="p-3 rounded-3 border bg-body-tertiary d-flex align-items-center justify-content-between gap-3" data-trusted-idx="${idx}">
+            <div class="min-w-0">
+                <div class="fw-semibold small text-main text-truncate">${escapeHTML(dev.label || dev.name || 'Equipo autorizado')}</div>
+                <div class="x-small text-muted">${escapeHTML(dev.added_at ? new Date(dev.added_at).toLocaleDateString() : 'Autorizado')}</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 flex-shrink-0 btn-revoke-trusted" data-device-idx="${idx}">
+                Revocar confianza
+            </button>
+        </div>
+    `).join('');
+}
 
 export const ProfileDevicesController = {
-    bind({ signal, notify }) {
-        let page = 0;
+    bind({ signal, notify, trustedDevices = [] }) {
+        bindSubtabs($id('devices-subtabs'), { signal });
+        let currentList = Array.isArray(trustedDevices) ? [...trustedDevices] : [];
+        const trustedList = $id('trusted-devices-list');
 
-        const loadAudit = async (targetPage = 0) => {
-            const tbody = $id('security-audit-table-body');
-            const infoEl = $id('audit-page-info');
-            const prevBtn = $id('btn-audit-prev');
-            const nextBtn = $id('btn-audit-next');
-            const uid = sessionState.get().user?.uid;
-            if (!tbody || !uid) return;
-
-            const from = targetPage * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
-
-            try {
-                const client = getSupabase();
-                const { data, error, count } = await client
-                    .from('activity_log')
-                    .select('id, action, title, category, created_at', { count: 'exact' })
-                    .eq('user_id', uid)
-                    .order('created_at', { ascending: false })
-                    .range(from, to);
-
-                if (error) throw error;
-                const rows = Array.isArray(data) ? data : [];
-
-                if (rows.length === 0) {
-                    $mount(tbody, '<tr><td colspan="3" class="text-center text-muted small py-3">Sin eventos de seguridad registrados aún.</td></tr>');
-                    if (infoEl) $text(infoEl, '0 registros');
-                    if (prevBtn) prevBtn.disabled = true;
-                    if (nextBtn) nextBtn.disabled = true;
+        const btnTrust = $id('btn-trust-current-device');
+        if (btnTrust) {
+            $on(btnTrust, 'click', async () => {
+                const uid = sessionState.get().user?.uid;
+                if (!uid) return;
+                const dev = getCurrentDeviceMeta();
+                if (currentList.some((d) => d.id === dev.id || d.label === dev.label)) {
+                    notify?.('info', 'Este dispositivo ya está registrado como confiable.', 3000);
                     return;
                 }
-
-                const html = rows.map((row) => {
-                    const dt = row.created_at ? new Date(row.created_at).toLocaleString() : '—';
-                    return `
-                        <tr>
-                            <td class="fw-semibold text-main small">${escapeHTML(row.title || row.action || 'Evento')}</td>
-                            <td><span class="badge bg-secondary-subtle text-secondary border rounded-pill profile-badge-micro">${escapeHTML(row.category || row.action || 'sistema')}</span></td>
-                            <td class="text-end text-muted font-monospace small">${escapeHTML(dt)}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                $mount(tbody, html);
-                const total = Number(count ?? rows.length);
-                if (infoEl) $text(infoEl, `Mostrando ${from + 1}-${from + rows.length} de ${total}`);
-                if (prevBtn) prevBtn.disabled = targetPage === 0;
-                if (nextBtn) nextBtn.disabled = from + rows.length >= total;
-                page = targetPage;
-            } catch (err) {
-                Logger.warn({ layer: 'UI', role: 'CLASS', target: 'ProfileDevicesController', message: 'No se pudo cargar activity_log.', data: err?.message });
-                $mount(tbody, '<tr><td colspan="3" class="text-center text-muted small py-3">No fue posible consultar el historial en este momento.</td></tr>');
-            }
-        };
+                btnTrust.disabled = true;
+                const nextList = [dev, ...currentList];
+                try {
+                    const client = getSupabase() || supabase;
+                    const { error } = await client
+                        .from('profiles')
+                        .update({ trusted_devices: nextList, updated_at: new Date().toISOString() })
+                        .eq('id', uid);
+                    if (error) throw error;
+                    currentList = nextList;
+                    if (trustedList) $mount(trustedList, renderTrustedRows(currentList));
+                    notify?.('success', 'Dispositivo guardado como confiable.', 3000);
+                } catch (err) {
+                    notify?.('danger', err?.message || 'No se pudo registrar el dispositivo.', 3500);
+                } finally {
+                    btnTrust.disabled = false;
+                }
+            }, { signal });
+        }
 
         const btnRevokeAll = $id('btn-revoke-all-sessions');
         if (btnRevokeAll) {
@@ -74,7 +79,7 @@ export const ProfileDevicesController = {
                 const step = btnRevokeAll.getAttribute('data-confirm-step');
                 if (step !== '1') {
                     btnRevokeAll.setAttribute('data-confirm-step', '1');
-                    $mount(btnRevokeAll, '<i class="bi bi-exclamation-triangle-fill me-1"></i>Confirmar Revocación');
+                    $mount(btnRevokeAll, '<i class="bi bi-exclamation-triangle-fill me-1 flex-shrink-0" aria-hidden="true"></i><span>Confirmar cierre</span>');
                     notify?.('warning', 'Pulsa nuevamente para cerrar todas las demás sesiones activas.', 3500);
                     return;
                 }
@@ -82,7 +87,8 @@ export const ProfileDevicesController = {
                 btnRevokeAll.disabled = true;
                 setButtonLoading(btnRevokeAll, true, 'Cerrando...');
                 try {
-                    const { error } = await getSupabase().auth.signOut({ scope: 'others' });
+                    const client = getSupabase() || supabase;
+                    const { error } = await client.auth.signOut({ scope: 'others' });
                     if (error) throw error;
                     notify?.('success', 'Todas las demás sesiones fueron cerradas.', 3500);
                 } catch (err) {
@@ -95,14 +101,39 @@ export const ProfileDevicesController = {
             }, { signal });
         }
 
-        const prevBtn = $id('btn-audit-prev');
-        const nextBtn = $id('btn-audit-next');
-        const refreshBtn = $id('btn-refresh-audit');
-        if (prevBtn) $on(prevBtn, 'click', () => page > 0 && loadAudit(page - 1), { signal });
-        if (nextBtn) $on(nextBtn, 'click', () => loadAudit(page + 1), { signal });
-        if (refreshBtn) $on(refreshBtn, 'click', () => loadAudit(0), { signal });
+        if (trustedList) {
+            $on(trustedList, 'click', async (e) => {
+                const btn = e.target.closest('.btn-revoke-trusted');
+                if (!btn) return;
+                const idx = parseInt(btn.getAttribute('data-device-idx'), 10);
+                const uid = sessionState.get().user?.uid;
+                if (Number.isNaN(idx) || !uid) return;
 
-        loadAudit(0);
+                btn.disabled = true;
+                const nextList = currentList.filter((_, i) => i !== idx);
+                try {
+                    const client = getSupabase() || supabase;
+                    const { error } = await client
+                        .from('profiles')
+                        .update({ trusted_devices: nextList, updated_at: new Date().toISOString() })
+                        .eq('id', uid);
+                    if (error) throw error;
+                    currentList = nextList;
+                    btn.closest('[data-trusted-idx]')?.remove();
+                    if (currentList.length === 0) {
+                        $mount(trustedList, renderModalEmptyState({
+                            icon: 'bi-laptop',
+                            title: 'Sin dispositivos confiables guardados',
+                            description: 'Los equipos que marques como confiables al iniciar sesión aparecerán aquí.'
+                        }));
+                    }
+                    notify?.('success', 'Confianza del dispositivo revocada.', 3000);
+                } catch (err) {
+                    btn.disabled = false;
+                    notify?.('danger', err?.message || 'No se pudo revocar el dispositivo.', 3500);
+                }
+            }, { signal });
+        }
     }
 };
 

@@ -72,14 +72,23 @@ export const BusinessRepository = {
         return getSupabase();
     },
 
-    async getBusinessesForUser(uid) {
+    async getBusinessesForUser(uid, options = {}) {
         if (!uid) return [];
         try {
             const client = this._getClient();
-            const { data, error } = await client
+            let query = client
                 .from('businesses')
                 .select('*')
                 .eq('owner_id', uid);
+
+            if (Array.isArray(options.range) && options.range.length === 2) {
+                query = query.range(options.range[0], options.range[1]);
+            } else {
+                const limit = Number(options.limit) > 0 ? Number(options.limit) : 100;
+                query = query.limit(limit);
+            }
+
+            const { data, error } = await query;
 
             if (error) {
                 Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'BusinessRepository', message: 'Error al consultar comercios del usuario.', data: error.message });

@@ -106,7 +106,12 @@ function readLiveRateTelemetry() {
         if (!raw) return { label: 'Pendiente de lectura', sub: 'Abre Gestión de Tasas para sincronizar', ok: false };
         const parsed = JSON.parse(raw);
         const mins = parsed?.date ? Math.max(0, Math.round((Date.now() - new Date(parsed.date).getTime()) / 60000)) : null;
-        return { label: `Conectada · Bs. ${Number(parsed?.rate || 0).toFixed(2)}`, sub: mins !== null ? `Sincronizada hace ${mins} min` : 'Tasa oficial BCV vigente', ok: true };
+        const stale = mins !== null && mins > 60;
+        return {
+            label: `${stale ? 'Desactualizada' : 'Conectada'} · Bs. ${Number(parsed?.rate || 0).toFixed(2)}`,
+            sub: stale ? `Hace ${mins} min · Requiere sincronización` : (mins !== null ? `Sincronizada hace ${mins} min` : 'Tasa oficial BCV vigente'),
+            ok: !stale
+        };
     } catch {
         return { label: 'Sin lectura', sub: 'Caché no disponible', ok: false };
     }

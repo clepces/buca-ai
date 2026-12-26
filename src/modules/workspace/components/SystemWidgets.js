@@ -217,7 +217,7 @@ export const SystemWidgets = {
 
         // External control support via EventBus (Single registration via guard)
         if (!this._eventBusBound) {
-            eventBus.on('ui:accordion:set_state', ({ id, open }) => {
+            this._accordionUnsub = eventBus.on('ui:accordion:set_state', ({ id, open }) => {
                 const item = $(`.system-accordion-item[data-accordion-id="${id}"]`);
                 if (!item) return;
                 const content = $('.accordion-body-content', item);
@@ -236,6 +236,16 @@ export const SystemWidgets = {
             });
             this._eventBusBound = true;
         }
+    },
+
+    destroy() {
+        if (typeof this._accordionUnsub === 'function') {
+            this._accordionUnsub();
+            this._accordionUnsub = null;
+        }
+        this._eventBusBound = false;
+        const section = $id('system-widgets-section');
+        if (section) delete section._bucaInit;
     }
 };
 export default SystemWidgets;

@@ -5,18 +5,19 @@
  * en 'public.notifications' con respaldo local en LocalDriver si el RPC no está desplegado.
  * =========================================================================
  */
-import { BaseClient } from '../api/BaseClient.js';
-import { ENDPOINTS } from '../api/endpoint.js';
 import { sessionState } from '../state/session.js';
 import { eventBus } from '../eventBus/index.js';
 import { getSupabase, supabase } from '../config/supabase.js';
-import { ENV } from '../config/environment.js';
-import { LocalDriver } from '../storage/drivers/LocalDriver.js';
 import { Logger } from '../../shared/utils/logger.js';
 import { subscribeAdvisorRealtime } from './advisor-realtime.js';
+import {
+    loadAdvisorLocalReadSet,
+    persistAdvisorLocalReadId,
+    mapRemoteNotificationRow,
+    sendAdvisorEmail,
+    sendAdvisorOTP
+} from './advisor-helpers.js';
 
-const EMAIL_CONFIG = { SERVICE_ID: ENV.EMAILJS.SERVICE_ID, TEMPLATE_ID: ENV.EMAILJS.TEMPLATE_ID, PUBLIC_KEY: ENV.EMAILJS.PUBLIC_KEY };
-const emailClient = new BaseClient(ENDPOINTS.SERVICES.NOTIFICATIONS.EMAILJS);
 const PAGE_SIZE = 30;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -89,40 +90,15 @@ export const AdvisorService = {
     },
 
     async _loadLocalReadSet(uid) {
-        if (!uid) return;
-        try {
-            const stored = await new LocalDriver().get(`advisors_read_${uid}`);
-            if (Array.isArray(stored)) {
-                stored.forEach(id => this._localReadIds.add(String(id)));
-            }
-        } catch { /* absorb */ }
+        return loadAdvisorLocalReadSet(uid, this._localReadIds);
     },
 
     async _persistLocalReadId(uid, id) {
-        if (!uid || !id) return;
-        this._localReadIds.add(String(id));
-        try {
-            await new LocalDriver().set(`advisors_read_${uid}`, Array.from(this._localReadIds).slice(-200));
-        } catch { /* absorb */ }
+        return persistAdvisorLocalReadId(uid, id, this._localReadIds);
     },
 
     _mapRemoteRow(item, uid) {
-        const readBy = Array.isArray(item.read_by) ? [...item.read_by] : [];
-        if (uid && this._localReadIds.has(String(item.id)) && !readBy.includes(uid)) {
-            readBy.push(uid);
-        }
-        return {
-            id: item.id,
-            title: item.title,
-            message: item.message,
-            type: item.type || 'info',
-            timestamp: item.created_at || null,
-            time: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            read_by: readBy,
-            metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {},
-            author_id: item.user_id || 'system',
-            target_tenant: item.tenant_id || null
-        };
+        return mapRemoteNotificationRow(item, uid, this._localReadIds);
     },
 
     async loadRemoteNotifications(epoch = this._epoch) {
@@ -280,37 +256,11 @@ export const AdvisorService = {
     },
 
     async sendEmail(templateParams) {
-        try {
-            await emailClient.post('/email/send', {
-                service_id: EMAIL_CONFIG.SERVICE_ID,
-                template_id: EMAIL_CONFIG.TEMPLATE_ID,
-                user_id: EMAIL_CONFIG.PUBLIC_KEY,
-                template_params: templateParams
-            }, { silent: true });
-            return true;
-        } catch {
-            return false;
-        }
+        return sendAdvisorEmail(templateParams);
     },
 
     async sendOTP(email, name, otpCode) {
-        Logger.info({ layer: 'SERVICE', role: 'CLASS', target: 'AdvisorService', message: `Enviando código OTP a ${email}` });
-        try {
-            await this.sendEmail({
-                to_email: email,
-                to_name: name || 'Usuario',
-                otp_code: otpCode,
-                message: `Su código de verificación BUSA-I es: ${otpCode}`
-            });
-        } catch (e) {
-            Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'AdvisorService', message: 'Aviso en entrega de correo OTP', data: e?.message || e });
-        }
-        eventBus.emit('advisors:push', {
-            title: 'Código OTP Generado',
-            message: `Código de acceso para ${email}: ${otpCode}`,
-            type: 'info'
-        });
-        return true;
+        return sendAdvisorOTP(email, name, otpCode, (payload) => eventBus.emit('advisors:push', payload));
     }
 };
 

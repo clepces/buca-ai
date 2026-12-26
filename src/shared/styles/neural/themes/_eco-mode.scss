@@ -69,7 +69,7 @@ html[data-theme="dark"][data-bne-perf="L0"] {
    pero se mitiga la duración para reducir carga CPU.
    ───────────────────────────────────────────────────────── */
 [data-bne-perf="L0"] .glass-pill,
-[data-bne-perf="L0"] .glass-panel,
+[data-bne-perf="L0"] .ui-panel,
 [data-bne-perf="L0"] .header-actions-capsule {
     transition-duration: 0.1s;
 }
@@ -96,7 +96,7 @@ html[data-theme="dark"][data-bne-perf="L0"] {
    ───────────────────────────────────────────────────────── */
 
 /* Asegurar que los paneles tengan fondo suficientemente opaco */
-[data-bne-perf="L0"] .glass-panel {
+[data-bne-perf="L0"] .ui-panel {
     /* Superficie más sólida en eco: sin transparencia que dependa del blur */
     background: var(--surface-glass);
     -webkit-backdrop-filter: none;

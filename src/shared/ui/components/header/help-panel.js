@@ -56,7 +56,7 @@ export const HelpPanel = {
         ];
 
         return `
-            <div id="panel-help" class="glass-panel solid-dropdown-panel help-dropdown-panel">
+            <div id="panel-help" class="ui-panel solid-dropdown-panel help-dropdown-panel">
                 <div class="px-3.5 py-3 border-bottom d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2">
                         <span class="fw-bold small text-main">Ayuda y Soporte</span>

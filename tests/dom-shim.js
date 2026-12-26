@@ -67,6 +67,7 @@ const mockDocument = {
     createElement: createMockElement,
     createTextNode: (text = '') => ({ nodeType: 3, textContent: String(text) }),
     createRange: () => ({
+        selectNodeContents: () => {},
         createContextualFragment: () => ({ childNodes: [] }),
     }),
     body: createMockElement(),

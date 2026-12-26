@@ -59,7 +59,7 @@ export const CreateBusinessInputSchema = z.object({
     timezone: z.string().optional().default('America/Caracas'),
     branch_code: z.string().optional().default('SEDE-01'),
     invoice_footer_note: z.string().optional().default(''),
-    legal_representative: z.record(z.any()).optional().default({}),
+    legal_representative: z.record(z.string(), z.any()).optional().default({}),
     payment_methods: z.record(z.any()).optional()
 });
 
@@ -159,7 +159,7 @@ class BusinessService {
 
         const validation = CreateBusinessInputSchema.safeParse(rawData);
         if (!validation.success) {
-            const firstError = validation.error.errors[0]?.message || 'Datos de empresa inválidos.';
+            const firstError = validation.error.issues[0]?.message || 'Datos de empresa inválidos.';
             return { success: false, error: firstError };
         }
 

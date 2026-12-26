@@ -113,7 +113,6 @@ export const FinanceModule = {
                         isAnchored: true,
                         date: anchoredData.updated_at || anchoredData.created_at || new Date().toISOString()
                     });
-                    return;
                 }
             }
 

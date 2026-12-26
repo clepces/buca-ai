@@ -10,7 +10,7 @@ import { AdvisorService } from '@/core/services/AdvisorService.js';
 import { sessionState } from '@/core/state/session.js';
 import { eventBus } from '@/core/eventBus/index.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
-import { $id, $mount, $on } from '@/shared/utils/dom.js';
+import { $id, $mount, $on, downloadBlob } from '@/shared/utils/dom.js';
 import { buildLiveAdvisors } from '@/shared/ui/components/header/advisor-data.js';
 import { renderAdvisorsView, renderAdvisorsInfoView, mapSeverityBucket } from './advisors-table-view.js';
 
@@ -21,16 +21,6 @@ const NAV_VIEWS = [
     { id: 'performance', label: 'Asesor de Rendimiento', icon: 'bi-speedometer2', filterFn: (a) => a.categoryKey === 'Performance' },
     { id: 'ai_predict', label: 'Diagnóstico IA', icon: 'bi-stars', badge: 'IA', disabled: true, dividerBefore: true, filterFn: () => false }
 ];
-
-function downloadBlob(filename, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export const AdvisorsModal = {
     show(initialView = 'all') {
@@ -209,6 +199,7 @@ export const AdvisorsModal = {
             body: {
                 activeView: state.viewId,
                 preserveState: false,
+                enableNumericShortcuts: false,
                 navTitle: 'Asesores',
                 whatsNew: {
                     label: 'Novedades',

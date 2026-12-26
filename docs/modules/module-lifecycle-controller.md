@@ -1,201 +1,337 @@
-# 🔄 Ciclo de Vida del Controlador Universal y Gestión de Memoria
-## Especificación Canónica de Controladores, Fases de Carga, Skills IA y Destrucción
+# 🔄 Arquitectura Modular Universal y Ciclo de Vida (`UMCL v4.0`)
+## Guía Completa con Grafos Visuales, Base/Types/Extends, Hooks `Module*` y Contratos Plug-and-Play
 
-> **Módulo:** `docs/modules/module-lifecycle-controller.md`  
-> **Patrón:** Universal Module Controller Lifecycle (`UMCL v2.0`)  
-> **Estado:** `[Especificación de Ingeniería Actualizada]`
+> **Archivo:** `docs/modules/module-lifecycle-controller.md`  
+> **Patrón:** Universal Module Controller Lifecycle (`UMCL v4.0`)  
+> **Estado:** `[Especificación Arquitectónica de Referencia — Sin migrar código aún]`  
+> **Aplica a:** `src/modules/*` y su comunicación con `src/core/` y `src/shared/`
+
+> [!NOTE]
+> **Guía amigable (sin jerga innecesaria):** Este documento está escrito para que cualquier persona —incluso si está empezando— entienda **cómo se arma un módulo como una pieza de rompecabezas**. Cada sección incluye notas de colores:
+> - **NOTE (azul):** explicación sencilla de un concepto.
+> - **TIP (verde):** recomendación o mejora futura.
+> - **IMPORTANT (morado):** regla estricta que no se debe romper.
+> - **WARNING (amarillo):** error común o corrección importante.
 
 ---
 
-## 1. Identidad Canónica y Metadatos en `constants/`
+## 1. Panorama General: ¿Cómo se conectan `Core`, `Shared` y `Modules`?
 
-Todo módulo de **B.U.C.A. AI** debe declarar sus metadatos en `constants/` (p.ej. `constants/[modulo].constants.js`) para desacoplar su contrato de arranque, permisos y capacidades de IA:
+> [!WARNING]
+> **Corrección amigable sobre `core` y `shared`:**  
+> Es **correcto** que `core` (el motor/kernel) **nunca** debe importar pantallas, botones ni lógica de negocio de `modules/*` o `shared/ui/*`.  
+> **Matiz importante:** en cualquier app limpia, las herramientas técnicas puras (como `logger`, `uuid`, `async-helper`) viven en **`core/`** (o en la base). Hoy en B.U.C.A. AI `logger.js` y `dom.js` están en `shared/utils/`, lo que obliga a `core` a mirar hacia `shared`. **Regla correcta a futuro:** mover utilidades puras a `core/utils/` y mantener una sola dirección de flechas: **`modules` → `shared` → `core`**.
 
-```javascript
-export const MODULE_METADATA = {
-    name: 'finance',
-    serialId: 'buca:mod:finance:9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
-    version: '1.2.0',
-    contractVersion: '2.0',
-    bootPolicy: 'lazy', // 'eager' para módulos críticos de arranque (ej. 'auth') | 'lazy' para negocio
-    security: {
-        requiresAuth: true,
-        requiresAAL2: true,
-        allowedRoles: []
-    },
-    dependencies: ['buca:mod:auth']
-};
+```mermaid
+flowchart TB
+    subgraph Core["⚙️ CORE / KERNEL (src/core/) — El esqueleto y las pistas"]
+        Kernel["Kernel (Arranque y Orden)"]
+        Bus["EventBus (Mensajes entre módulos)"]
+        CapReg["CapabilityRegistry (Servicios prestados)"]
+        WidReg["WidgetRegistry (Huecos de UI en pantalla)"]
+        ModBase["BaseModule (Esqueleto común)"]
+        CoreUtils["core/utils (uuid, async, logger*)"]
+    end
+
+    subgraph Shared["🎨 SHARED (src/shared/) — Piezas visuales reutilizables"]
+        UI["ui/primitives & templates (Botones, Modales, Cards)"]
+        Layouts["ui/layouts (TopBar, Dock, MainLayout)"]
+        Styles["styles/neural (Colores, tokens, L0 solid)"]
+        ShUtils["shared/utils (formatters, haptics, security)"]
+    end
+
+    subgraph Modules["🧩 MODULES (src/modules/) — Cada negocio aislado"]
+        Auth["auth (kind: view)"]
+        Workspace["workspace (kind: hub)"]
+        Business["business (kind: modal)"]
+        Finance["finance (kind: modal)"]
+        Profile["profile (kind: modal)"]
+        Future["ia-connector (kind: service)"]
+    end
+
+    Modules --> Shared
+    Modules --> Core
+    Shared --> Core
+    Core -.->|"❌ PROHIBIDO: importar negocio o vistas UI"| Modules
+    Business -.->|"❌ PROHIBIDO: importar archivos de finance/auth"| Finance
 ```
 
-* **`name`:** Nombre canónico en `kebab-case`.
-* **`serialId`:** Identificador serial único e inmutable del módulo con formato `buca:mod:<name>:<uuid-v4>`.
-  * **Cómo se gestiona:** Se genera **una sola vez** al crear el módulo (p.ej. con `crypto.randomUUID()`) y se fija en `constants/[modulo].constants.js`. **No** se genera en tiempo de ejecución ni cambia al subir `version`.
-  * **Para qué sirve:** Trazabilidad inmutable en `activity_log`, telemetría, prevención de colisiones en `ModuleLoader` / `SkillRegistry` y referencia estable en `dependencies`.
-* **`version`:** Versionado semántico independiente (`MAJOR.MINOR.PATCH`).
-* **`contractVersion`:** Versión del contrato `UMCL` que implementa el controlador (`'2.0'`), permitiendo evolución incremental sin romper módulos existentes.
-* **`bootPolicy`:**
-  * `'eager'`: Carga inmediata durante `Kernel.boot()`. Obligatorio para **`auth`** (validación Auth-First y captura temprana de eventos del SDK como `PASSWORD_RECOVERY`).
-  * `'lazy'`: Carga diferida bajo demanda al navegar al módulo o en períodos ociosos (`runOnIdle`).
-* **`security`:** Contrato declarativo de acceso a la UI y navegación del módulo (evaluado *Fail-Closed* por `RouterGuards`):
-  * `requiresAuth` (`boolean`): Exige sesión activa (`isAuthenticated === true`) para acceder a las rutas del módulo. En vistas públicas de `auth` es `false`.
-  * `requiresAAL2` (`boolean`): Exige verificación de segundo factor TOTP (`RouterGuards.requiresAAL2()`) antes de montar vistas protegidas.
-  * `allowedRoles` (`string[]`): Lista blanca de roles de plataforma autorizados (`['user', 'admin', 'super_admin']`; `[]` permite cualquier usuario autenticado).
-  * > **Nota de Seguridad:** `MODULE_METADATA.security` protege únicamente la navegación y el renderizado en el cliente. La autorización real de datos y operaciones reside siempre en **Supabase Auth y políticas RLS / RPCs** en el servidor.
-* **`dependencies`:** Lista de módulos requeridos previamente (p.ej. `['buca:mod:auth']`).
+> [!TIP]
+> **¿Por qué existe `Base` + `Types` + `Extends`?**  
+> Para **no repetir código**. Imagina construir casas:
+> - **`Base` (`BaseModule`)**: son los **cimientos y tuberías** iguales para todas las casas (apagar timers, limpiar memoria, registrar eventos).
+> - **`Types` (contratos / JSDoc + Zod)**: es el **plano oficial** que dice qué forma deben tener los datos y parámetros (`MODULE_METADATA`, `ModuleKind`, `ModuleStatus`).
+> - **`Extends` (extensiones opcionales)**: son los **módulos extra** que solo enchufas si una casa los necesita (ej. `withCache` para guardar en IndexedDB, `withModal` si se abre en ventana flotante, `withSkills` si expone herramientas a IA, `withOffline` si soporta sin internet).
 
-### Tabla de Referencia Rápida (`MODULE_METADATA`)
-
-| Campo | Tipo | Obligatorio | Consumidor Principal |
-| :--- | :--- | :--- | :--- |
-| `name` | `string` | Sí | `ModuleLoader`, `Router`, `Logger` |
-| `serialId` | `string` | Sí | `ActivityLogService`, `SkillRegistry`, RBAC |
-| `version` | `string` | Sí | Telemetría, auditoría |
-| `contractVersion` | `string` | Sí | `ModuleLoader` |
-| `bootPolicy` | `'eager' \| 'lazy'` | Sí | `BucaKernel`, `ModuleLoader` |
-| `security` | `object` | Sí | `RouterGuards`, `Router` |
-| `dependencies` | `string[]` | No | `ModuleLoader` |
-
----
-
-## 2. Anatomía Canónica del Directorio (8 Partes)
-
-```text
-[modulo]/
-  ├── index.js          # Registro, bootstrap y ciclo de vida del módulo
-  ├── routes.js         # Definición de rutas específicas, layout y guardias
-  ├── components/       # Componentes visuales UI locales (kebab-case)
-  ├── logic/            # Controladores de dominio, validadores y skills IA
-  ├── pages/            # Orquestadores de vista por ruta (kebab-case)
-  ├── styles/           # Archivos SCSS locales desacoplados
-  ├── services/         # Clientes de persistencia, Supabase y APIs
-  └── constants/        # Enums, constantes, esquemas y MODULE_METADATA
+```mermaid
+flowchart LR
+    Base["🧱 BaseModule<br/>(Cimientos comunes:<br/>clear, abort, events, logs)"] --> ModA["auth (view)<br/>+ withRoutes"]
+    Base --> ModB["finance (modal)<br/>+ withModal + withCache + withSkills"]
+    Base --> ModC["workspace (hub)<br/>+ withRoutes + withWidgets"]
+    Base --> ModD["connector (service)<br/>+ withCache + withOffline"]
+    Types["📐 Types & Schemas<br/>(Contratos Zod + JSDoc)"] -.-> Base
+    Ext["🔌 Extends<br/>(withModal / withCache /<br/>withSkills / withOffline)"] -.-> ModB
+    Ext -.-> ModD
 ```
 
 ---
 
-## 3. Las Seis Fases del Ciclo de Vida Universal (`UMCL v2`)
+## 2. Tipos de Módulo (`kind`): Mejorando el concepto de "Satélite"
 
-Para evitar bloqueos de renderizado (*waterfall*), prevenir montajes fantasma y garantizar cero fugas de memoria en la SPA:
+Antes usábamos la palabra *satélite* para `workspace`, pero resulta ambigua. En **UMCL v4.0** usamos **5 tipos cortos y claros**:
+
+| `kind` | Qué es (explicado simple) | Ejemplo | ¿Tiene página/URL? | ¿Tiene modal? | ¿Expone herramientas? |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| **`view`** | Pantalla completa con dirección URL propia (History API). | `auth` (`/auth/login`) | Sí | Opcional | Sí |
+| **`hub`** | *(Antes "satélite")* Centro que **reúne y muestra** tarjetas/accesos de otros módulos **sin importarlos a la fuerza**. | `workspace` (`/workspace`) | Sí | Opcional | Sí |
+| **`modal`** | Módulo que se abre en una **ventana flotante** (`ModalServiceV2`) encima de cualquier pantalla sin perder lo que hacías. | `profile`, `finance`, `business` | Opcional | Sí | Sí |
+| **`widget`** | Pieza visual pequeña y enchufable que vive dentro de un `hub` (no tiene ruta ni modal propio). | futuros mini-paneles | No | No | Opcional |
+| **`service`** | Módulo **invisible** (sin HTML propio) que solo procesa datos, conecta APIs o da herramientas a otros módulos/IA. | futuros conectores/IA | No | No | Sí |
+
+> [!NOTE]
+> **¿Una página (`page`) y un modal (`modal`) son lo mismo?**  
+> **No.** Una **página** reemplaza el contenido principal y cambia la URL del navegador (`/workspace`, `/auth/login`). Un **modal** es una capa flotante encima de la página actual.  
+> **Lo que SÍ comparten:** ambos usan el **mismo ciclo de vida** (`ModuleMount`, `ModuleBind`, `ModuleClear`) y deben liberar memoria al cerrarse o salir.
+
+---
+
+## 3. ¿Para qué sirve cada carpeta y archivo? (`services/` vs `logic/` y demás)
+
+No todos los módulos necesitan las mismas carpetas vacías. La tabla distingue **obligatorio vs opcional** y explica en una frase **qué va dentro y qué NO va dentro**:
+
+| Ruta dentro de `src/modules/[nombre]/` | ¿Qué va aquí? (Regla fácil) | ¿Qué **NO** va aquí? | `view` | `hub` | `modal` | `widget` | `service` |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `index.js` | **Puerta principal.** Exporta `MODULE_METADATA` y el controlador que conecta el módulo al Kernel. | HTML largo ni consultas SQL directas. | Oblig. | Oblig. | Oblig. | Oblig. | Oblig. |
+| `constants/` | **Datos fijos:** `MODULE_METADATA`, enums, claves de caché y mensajes constantes. | Lógica ni funciones que llamen a red. | Oblig. | Oblig. | Oblig. | Oblig. | Oblig. |
+| `types/` | **Contratos:** tipos JSDoc y formas de entrada/salida (evita suposiciones). | Implementaciones pesadas. | Recom. | Recom. | Recom. | Opc. | Oblig. |
+| `schemas/` | **Validadores Zod v4** para revisar que los datos lleguen bien (ej. tasa > 0, RIF válido). | Manipulación del DOM. | Opc. | Opc. | Recom. | Opc. | Recom. |
+| `services/` | **Mensajeros hacia afuera:** hablan con Supabase, APIs externas, IndexedDB, localStorage o RPCs. | HTML, CSS ni reglas de UI. | Oblig. | Opc. | Oblig. | Opc. | Oblig. |
+| `logic/` | **El cerebro interno:** cálculos, reglas de negocio, controladores y máquinas de estado. | Llamadas `fetch` crudas (eso va en `services/`). | Oblig. | Oblig. | Oblig. | Opc. | Oblig. |
+| `components/` | **Piezas visuales reutilizables** del propio módulo (tarjetas, formularios, subtabs). | Estilos inline ni lógica de base de datos. | Opc. | Oblig. | Oblig. | Oblig. | No |
+| `pages/` | **Pantallas completas** conectadas a una URL del `Router`. | Lógica de otro módulo. | Oblig. | Oblig. | No | No | No |
+| `templates/` | **Moldes HTML puros** (funciones que devuelven strings HTML seguros usando `escapeHTML`). | `addEventListener` ni `fetch`. | Opc. | Opc. | Opc. | Opc. | No |
+| `styles/` | **SCSS local** del módulo usando tokens (`var(--...)`) y respeto a `[data-bne-perf="L0"]`. | Colores hex fijos sin token. | Opc. | Oblig. | Oblig. | Oblig. | No |
+| `routes.js` | **Direcciones URL** del módulo y sus guardias (`requiresAuth`, `allowedRoles`). | Renderizado directo. | Oblig. | Oblig. | No | No | No |
+| `extends/` | **Extensiones propias** opcionales cuando el módulo adapta un comportamiento de `BaseModule`. | Código duplicado del core. | Opc. | Opc. | Opc. | Opc. | Opc. |
+
+> [!TIP]
+> **`services/` vs `logic/` en una frase:**
+> - **`services/`** = **trae y guarda datos** (Supabase, API BCV, IndexedDB). Si mañana cambias Supabase por otra base de datos, solo tocas `services/`.
+> - **`logic/`** = **piensa y decide** (calcula impuestos, valida si puedes pulsar "Guardar", decide qué mostrar). No le importa de dónde vienen los datos.
+
+---
+
+## 4. Grafo de Ejemplo: Anatomía Interna de un Módulo (`finance`)
 
 ```mermaid
 flowchart TD
-    Phase1["1. load-file<br/>(Carga Eager o Lazy según bootPolicy)"] --> Phase2["2. load-data<br/>(Zod, Caché TTL & AbortSignal)"]
-    Phase1 --> Phase3["3. load-content<br/>(Shell / Skeleton & Hidratación Segura)"]
-    Phase2 --> Phase3
-    Phase3 --> Phase4["4. load-tools<br/>(EventBus, ActionDispatcher & Observers)"]
-    Phase4 --> Phase5["5. load-skills<br/>(Registro Diferido de Capacidades IA)"]
-    Phase5 --> ActiveState["🟢 MÓDULO ACTIVO EN PANTALLA"]
-    ActiveState -->|Navegación / Salida| Phase6["6. load-clear<br/>(Abort + Purga Quirúrgica de RAM)"]
+    Kernel["⚙️ Kernel / ModuleLoader"] --> Index["finance/index.js<br/>(Puerta oficial)"]
+    Index --> Meta["constants/finance.meta.js<br/>(MODULE_METADATA + estados)"]
+    Index --> Ctrl["logic/rate-controller.js<br/>(Extiende BaseModule)"]
+    Ctrl --> Ext["extends/ (withModal, withCache, withSkills)"]
+    Ctrl --> Svc["services/finance-repository.js<br/>(Habla con Supabase / Forex)"]
+    Svc --> Schema["schemas/rate-schema.js<br/>(Valida datos con Zod v4)"]
+    Ctrl --> Comp["components/rate-modal/*<br/>(Interfaz visual)"]
+    Comp --> Tpl["templates/*<br/>(HTML limpio con escapeHTML)"]
+    Comp --> Css["styles/*<br/>(SCSS con tokens y L0)"]
+    Ctrl --> Types["types/finance.types.js<br/>(Contratos JSDoc)"]
+    Svc --> CoreApi["src/core/config/supabase.js"]
+    Ctrl --> Bus["src/core/eventBus/"]
 ```
-
-### Fase 1: `load-file` (Importación Controlada)
-* **Módulos `lazy`:** Se importan dinámicamente al navegar hacia sus rutas mediante `ModuleLoader.load(...)`.
-* **Módulos `eager` (`auth`):** Se inicializan en `Kernel.boot()` antes de montar rutas protegidas; los listeners críticos de sesión se registran síncronamente al instanciar Supabase.
-
-### Fase 2: `load-data` (Estado, Esquemas y Red Cancelable)
-* Ejecuta validaciones **Zod** y consultas con el `AbortSignal` de la instancia del controlador (`this.abortController.signal`).
-* Usa caché con TTL en `IndexedDB` (`StorageAdapter`) cuando aplica para evitar llamadas redundantes.
-* **Regla anti-fantasma:** Antes de hidratar resultados asíncronos en el DOM, verificar `!this._isDestroyed`.
-
-### Fase 3: `load-content` (Renderizado Rápido y Montaje Condicional)
-* Pinta el cascarón/skeleton inmediatamente con `$mount()` (nunca `innerHTML` directo) en paralelo a `load-data`, minimizando el tiempo hasta el primer pintado.
-* **Seguridad de UI:** Los formularios o vistas privilegiadas se montan **condicionalmente** solo tras validar el estado autorizado (nunca pre-inyectados ocultos con `d-none`).
-
-### Fase 4: `load-tools` (Herramientas Globales, Modulares y Frontera con `ActionDispatcher`)
-* Vincula suscripciones en `eventBus`, delegación en `ActionDispatcher`, `MutationObserver` / `IntersectionObserver` y servicios transversales.
-* **Regla de Frontera (`Core` vs `Modules`):** `ActionDispatcher` (en `src/core/services/`) **solo** intercepta clics `[data-action]` en el DOM y emite eventos al `eventBus`. Cada módulo es responsable de suscribirse a sus propias acciones (`modulo:accion`) dentro de `loadTools()` y limpiarlas en `load-clear` (`destroy()`). El Core nunca debe importar componentes o servicios de `src/modules/*`.
-* Toda función de desuscripción debe registrarse en `this.subscriptions`.
-
-### Fase 5: `load-skills` (Capacidades para Inteligencia Artificial)
-* Registra de forma diferida (`runOnIdle`, sin bloquear el primer pintado) las habilidades declarativas que el módulo expone a agentes o asistentes de IA:
-  ```javascript
-  {
-      name: 'finance:get_exchange_rate',
-      description: 'Consulta la tasa oficial vigente.',
-      inputSchema: z.object({ currency: z.enum(['USD', 'EUR']) }),
-      sideEffects: 'read', // 'read' | 'write'
-      requiredRole: 'user'
-  }
-  ```
-* **Restricciones de seguridad para `load-skills`:**
-  1. **Cero skills en estado pre-autenticado:** `auth` (en login, recovery o MFA pendiente) **no** registra ni expone skills de negocio.
-  2. **Doble validación:** Los argumentos de entrada se validan con **Zod** en cliente y la autorización final se impone siempre en **Supabase RLS / RPCs**.
-  3. **Desregistro automático:** Todas las skills registradas por el módulo se desregistran en `load-clear` al salir del módulo.
-
-### Fase 6: `load-clear` (`destroy()`)
-* Al desmontar la vista o salir del módulo:
-  1. Marca `this._isDestroyed = true` y ejecuta `this.abortController.abort()`.
-  2. Detiene `setInterval`, `setTimeout` y `requestAnimationFrame` registrados.
-  3. Desconecta observadores (`disconnect()`) y ejecuta cada `unsub()` dentro de `try/catch` individual.
-  4. Desregistra las `skills` activas del módulo.
-  5. Limpia el contenedor DOM (`replaceChildren()`) y registra vía `Logger.info(...)` (prohibido `console.log`).
 
 ---
 
-## 4. Estructura Canónica del Controlador Modular (`BaseModuleController`)
+## 5. Hooks Globales del Ciclo de Vida: Prefijo Corto `Module*`
+
+> [!NOTE]
+> **¿Por qué `Module*` en vez de `onModule*` o `load-*`?**
+> - `load-clear` contradice el significado de "cargar".
+> - `onModuleRegisterSkills` es demasiado largo.
+> - **`ModuleLoad`, `ModuleInit`, `ModuleData`, `ModuleRender`, `ModuleBind`, `ModuleSkills`, `ModulePause`, `ModuleResume`, `ModuleClear`** son **cortos, fáciles de leer y distintos** de cualquier función local (`render()`, `data()`, `clear()`).  
+> - *(Nota técnica de estilo: aunque JS normalmente usa `camelCase` para métodos, el prefijo `Module*` en `PascalCase` se reserva **exclusivamente** para estos hooks universales del contrato `UMCL`, así cualquier humano o IA los reconoce al instante.)*
+
+| # | Hook Global | ¿Obligatorio? | Dónde **SÍ** se usa | Dónde **NO** se usa | Ejemplo corto |
+| :-: | :--- | :---: | :--- | :--- | :--- |
+| 1 | `ModuleLoad()` | Sí | Importar el código del módulo (`eager` o `lazy`). | Hacer `fetch` de datos o tocar el DOM. | `await ModuleLoader.load('finance')` |
+| 2 | `ModuleInit()` | Sí | Validar `MODULE_METADATA`, comprobar piezas compatibles y registrar `provides` (rutas / capacidades). | Renderizar HTML pesado. | `router.addRoutes(routes)` |
+| 3 | `ModuleData(signal)` | Opc. | Traer datos con `AbortSignal`, validar con Zod y leer/guardar caché TTL. | Colgar `addEventListener`. | `await repo.getLatest(signal)` |
+| 4 | `ModuleRender(target)` | Opc. | Pintar cascarón/HTML con `$mount` (no-op en `kind: 'service'`). | Llamar a Supabase directamente. | `$mount(target, html)` |
+| 5 | `ModuleBind(signal)` | Sí | Conectar eventos `EventBus`, clicks `{ signal }`, observers y publicar widgets. | Duplicar lógica de cálculo. | `eventBus.on('finance:sync', fn)` |
+| 6 | `ModuleSkills()` | Opc. | Publicar habilidades IA declarativas (solo si autenticado y `features.skills === 'active'`). | Exponer skills en login o sin Zod/RLS. | `SkillRegistry.add(def)` |
+| 7 | `ModulePause()` | Opc. | Pausar timers/polling cuando la pestaña se oculta (`visibilitychange`). | Borrar los datos en pantalla. | `clearInterval(this._pollId)` |
+| 8 | `ModuleResume()` | Opc. | Reactivar polling y revalidar caché TTL al volver a la pestaña. | Re-registrar listeners duplicados. | `this.ModuleData(signal)` |
+| 9 | `ModuleClear()` | Sí | **Apagar todo:** `abort()`, timers, observers, `EventBus`, skills, widgets y DOM. | Dejar suscripciones vivas. | `this.abortController.abort()` |
+
+---
+
+## 6. Sistema "Puzzle": Activar/Desactivar Piezas sin Romper el Módulo (`features` y `compat`)
+
+Para responder a tu idea de que un módulo nuevo pueda **existir aunque una pieza (como `ModuleSkills`) aún no esté lista o sea incompatible**, cada módulo declara sus piezas con un **estado explícito**:
+
+| Estado | Significado | Qué hace el Kernel automáticamente |
+| :--- | :--- | :--- |
+| **`active`** | Listo y encendido. | Ejecuta el hook normalmente. |
+| **`pending`** | Existe el hueco, aún en desarrollo. | Omite el hook **sin lanzar error** y registra aviso en `Logger.info`. |
+| **`disabled`** | Apagado temporalmente (por config o flag). | No lo ejecuta; el resto del módulo funciona normal. |
+| **`deprecated`** | Antiguo, será reemplazado. | Funciona, pero emite `Logger.warn` para planificar migración. |
+
+### `MODULE_METADATA` Organizado por Áreas (preparado para crecer a futuro)
+
+```javascript
+export const MODULE_METADATA = {
+    // 1. IDENTIDAD (Obligatorio hoy)
+    id: {
+        name: 'finance',
+        serial: 'buca:mod:finance:9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+        version: '1.2.0',
+        contract: '4.0'
+    },
+
+    // 2. CLASIFICACIÓN Y ARRANQUE (Obligatorio hoy)
+    runtime: {
+        kind: 'modal',         // 'view' | 'hub' | 'modal' | 'widget' | 'service'
+        boot: 'lazy',          // 'eager' | 'lazy' | 'idle'
+        exposure: 'internal',  // 'private' | 'internal' | 'public' | 'ai'
+        status: 'active'       // 'active' | 'pending' | 'disabled' | 'deprecated'
+    },
+
+    // 3. INTERRUPTORES POR PIEZA — El "Puzzle" (Opcional hoy, clave a futuro)
+    features: {
+        data: 'active',
+        render: 'active',
+        skills: 'pending',     // El Kernel lo salta sin romper el módulo
+        offline: 'disabled',
+        realtime: 'pending'
+    },
+
+    // 4. COMPATIBILIDAD (Opcional hoy, evita choques entre versiones)
+    compat: {
+        minCore: '1.2.0',
+        deps: ['buca:mod:auth'],
+        conflicts: []          // seriales o nombres incompatibles
+    },
+
+    // 5. SEGURIDAD DE NAVEGACIÓN (Obligatorio hoy — la real está en Supabase RLS)
+    access: {
+        auth: true,
+        aal2: true,
+        roles: []              // [] = cualquier usuario autenticado
+    },
+
+    // 6. PUERTOS — Qué ofrece y qué pide SIN imports cruzados (Obligatorio hoy)
+    ports: {
+        provides: {
+            events: ['finance:rate_updated'],
+            tools: ['finance.getCurrentRate', 'finance.calculateGap'],
+            widgets: ['workspace:telemetry-strip'],
+            skills: []         // vacío mientras features.skills === 'pending'
+        },
+        consumes: {
+            events: ['auth:logout-success', 'business:selected'],
+            tools: ['core.storage', 'core.telemetry']
+        }
+    },
+
+    // 7. EXTENSIONES ENCHUFABLES (Opcional hoy — evita repetir código)
+    extends: ['withModal', 'withCache'],
+
+    // 8. ÁREAS FUTURAS (Reservadas para no romper módulos antiguos)
+    future: {
+        ai: { agentPolicy: 'read-only', maxCallsPerMin: 10 },
+        telemetry: { sampleRate: 1, surface: 'rate-modal' },
+        i18n: { namespace: 'finance', ready: false }
+    }
+};
+```
+
+> [!IMPORTANT]
+> **Regla de oro para el futuro:** Si dentro de 1 año agregamos un área nueva (ej. `future.billing` o `future.workers`), los módulos viejos **no se rompen** porque el Kernel solo exige los bloques `id`, `runtime`, `access` y `ports`.
+
+---
+
+## 7. Grafo de Comunicación Real: Cómo `workspace` (`hub`) se conecta con los demás sin imports forzados
+
+```mermaid
+sequenceDiagram
+    participant K as Kernel
+    participant W as workspace (hub)
+    participant B as EventBus / Registries (Core)
+    participant F as finance (modal)
+    participant Biz as business (modal)
+
+    Note over K,Biz: Arranque: cada módulo se registra sin conocer a sus hermanos
+    F->>B: ModuleInit(): registra widget 'workspace:telemetry-strip' y tool 'finance.getCurrentRate'
+    Biz->>B: ModuleInit(): registra widget 'workspace:business-hub'
+
+    Note over W,Biz: El usuario entra a /workspace
+    W->>B: Solicita widgets para el slot 'workspace:telemetry-strip'
+    B-->>W: Entrega descriptor del widget (sin import directo)
+    W->>B: Emite evento 'finance:sync-rates'
+    B->>F: Despacha a finance (ModuleData)
+    F->>B: Emite 'finance:rate_updated'
+    B-->>W: Actualiza tarjeta en pantalla
+
+    Note over W,F: El usuario cambia de ruta (salir de /workspace)
+    K->>W: ModuleClear()
+    W->>B: Limpia listeners y desmonta widgets del hub
+```
+
+---
+
+## 8. Qué cosas NUEVAS podríamos agregar en futuras fases (sin tocar nada todavía)
+
+1. **`src/core/module/base-module.js`:** clase base oficial con los 9 hooks `Module*` + verificación automática de `features` (`active` / `pending` / `disabled`).
+2. **`src/core/module/capability-registry.js`:** agenda central para llamar herramientas (`tools`) entre módulos sin imports cruzados.
+3. **`src/core/module/widget-registry.js`:** agenda central para que `business` y `finance` publiquen tarjetas dentro de `workspace` (`hub`).
+4. **`src/core/module/extensions/`:** piezas reutilizables (`withModal`, `withCache`, `withSkills`, `withOffline`, `withTelemetry`).
+5. **Validador de arranque (`validateModuleMeta` con Zod v4):** si alguien crea un módulo nuevo con una carpeta mal puesta o sin `MODULE_METADATA`, el Kernel avisa claramente qué falta en consola de desarrollo.
+6. **Compatibilidad de versiones:** impedir que un módulo con `minCore: '2.0.0'` se active en un Core `1.2.0`, dejándolo en modo seguro (`pending`/`disabled`) sin tumbar toda la app.
+
+---
+
+## 9. Plantilla Base Conceptual (`BaseModule` v4.0)
 
 ```javascript
 import { Logger } from '@/shared/utils/logger.js';
 
-export class BaseModuleController {
-    constructor(metadata) {
-        this.metadata = metadata;
-        this.subscriptions = [];
-        this.intervals = new Set();
-        this.timeouts = new Set();
-        this.observers = [];
-        this.registeredSkills = [];
+export class BaseModule {
+    constructor(meta) {
+        this.meta = meta;
         this.abortController = new AbortController();
-        this.container = null;
-        this._isDestroyed = false;
-    }
-
-    trackTimeout(fn, ms) {
-        const id = setTimeout(() => {
-            this.timeouts.delete(id);
-            if (!this._isDestroyed) fn();
-        }, ms);
-        this.timeouts.add(id);
-        return id;
-    }
-
-    trackInterval(fn, ms) {
-        const id = setInterval(() => {
-            if (!this._isDestroyed) fn();
-        }, ms);
-        this.intervals.add(id);
-        return id;
-    }
-
-    async loadFile() { /* Importación dinámica según bootPolicy */ }
-    async loadData(_signal) { /* Validación Zod y carga de datos */ }
-    async loadContent(container) { this.container = container; }
-    async loadTools() { /* Suscripciones EventBus y observers */ }
-    async loadSkills() { /* Registro diferido de skills IA si autenticado */ }
-
-    destroy() {
-        this._isDestroyed = true;
-        this.abortController.abort();
-
-        for (const id of this.timeouts) clearTimeout(id);
-        for (const id of this.intervals) clearInterval(id);
-        this.timeouts.clear();
-        this.intervals.clear();
-
-        for (const obs of this.observers) {
-            try { obs?.disconnect?.(); } catch { /* ignore */ }
-        }
+        this.subs = [];
+        this.timers = new Set();
         this.observers = [];
+        this.container = null;
+        this._destroyed = false;
+        this._paused = false;
+    }
 
-        for (const unsub of this.subscriptions) {
-            try { if (typeof unsub === 'function') unsub(); } catch { /* ignore */ }
-        }
-        this.subscriptions = [];
-        this.registeredSkills = [];
+    isFeatureActive(name) {
+        const state = this.meta?.features?.[name] ?? 'active';
+        return state === 'active' || state === 'deprecated';
+    }
 
+    async ModuleLoad() {}
+    async ModuleInit() {}
+    async ModuleData(_signal) {}
+    async ModuleRender(container) { this.container = container; }
+    async ModuleBind(_signal) {}
+    async ModuleSkills() {}
+    ModulePause() { this._paused = true; }
+    ModuleResume() { this._paused = false; }
+
+    ModuleClear() {
+        this._destroyed = true;
+        this.abortController.abort();
+        for (const id of this.timers) { clearTimeout(id); clearInterval(id); }
+        this.timers.clear();
+        for (const obs of this.observers) { try { obs?.disconnect?.(); } catch { /* ignore */ } }
+        this.observers = [];
+        for (const unsub of this.subs) { try { unsub?.(); } catch { /* ignore */ } }
+        this.subs = [];
         this.container?.replaceChildren();
         this.container = null;
-        Logger.info('ModuleLoader', `Memoria liberada: ${this.metadata.name}`);
+        Logger.info({ layer: 'MODULE', role: 'CLASS', target: this.meta.id.name, message: 'ModuleClear completado.' });
     }
 }
 ```

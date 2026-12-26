@@ -1,0 +1,211 @@
+/* =========================================================================
+   COMPONENTS: UI MODAL v2 NAV ITEMS, CAROUSEL & VIEW HEADERS
+   (Extraído de _ui-modal-body-footer.scss para cumplir límite <= 300 líneas)
+   ========================================================================= */
+
+.ui-modal__nav-quick-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+
+    &--side {
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 0.25rem;
+
+        .ui-modal__nav-quick {
+            flex: 1 1 0;
+            min-width: 0;
+            justify-content: center;
+            padding: 0.3rem 0.35rem;
+
+            .ui-btn__label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+    }
+}
+
+.ui-modal__view-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+}
+
+.ui-modal__view-header-meta {
+    min-width: 0;
+    flex: 1 1 220px;
+}
+
+.ui-modal__view-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.ui-modal__view-desc {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.ui-modal__view-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+}
+
+.ui-modal__nav[data-nav-collapsed="true"] .ui-modal__nav-quick-group--side {
+    flex-direction: column;
+
+    .ui-modal__nav-quick .ui-btn__label {
+        display: none;
+    }
+}
+
+.ui-modal__nav-quick.is-active {
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--buca-blue);
+}
+
+.ui-modal__nav-divider {
+    width: 1px;
+    height: 18px;
+    margin: 0 0.25rem;
+    background: var(--border-subtle, rgba(148, 163, 184, 0.28));
+    flex-shrink: 0;
+}
+
+.ui-modal__nav-collapsed-quick {
+    display: none;
+}
+
+.ui-modal__nav[data-nav-collapsed="false"] .ui-modal__nav-collapsed-quick + .ui-modal__nav-hdivider { display: none; }
+
+.ui-modal__nav-hdivider { height: 1px; width: 100%; margin: 0.25rem 0; background: var(--border-subtle, rgba(148, 163, 184, 0.24)); flex-shrink: 0; }
+
+.ui-modal__nav-collapsed-promo {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px dashed var(--border-subtle, rgba(148, 163, 184, 0.35));
+    border-radius: 8px;
+    background: rgba(37, 99, 235, 0.06);
+    cursor: pointer;
+}
+
+.ui-modal__nav-carousel {
+    padding: 0.75rem;
+    margin-bottom: 0.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    background: var(--surface-solid, #fff);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.ui-modal__nav-carousel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.ui-modal__nav-carousel-arrows {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.ui-modal__nav-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.15rem 0.25rem 0.35rem;
+}
+
+.ui-modal__nav-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ui-modal__nav-section {
+    padding: 0.5rem 0.55rem 0.2rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.ui-modal__nav-list {
+    display: flex;
+    flex-direction: inherit;
+    gap: 0.25rem;
+}
+
+.ui-modal__nav-item,
+.ui-modal__nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+
+    .ui-modal__nav-icon {
+        color: var(--text-muted);
+        transition: color 0.14s ease;
+    }
+
+    &:hover {
+        background: rgba(37, 99, 235, 0.06);
+        color: var(--text-main);
+
+        .ui-modal__nav-icon {
+            color: var(--buca-blue);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--buca-blue);
+        outline-offset: -2px;
+    }
+
+    &.is-active {
+        background: rgba(37, 99, 235, 0.12);
+        border-color: rgba(37, 99, 235, 0.22);
+        color: var(--buca-blue);
+
+        .ui-modal__nav-icon {
+            color: var(--buca-blue);
+        }
+    }
+}

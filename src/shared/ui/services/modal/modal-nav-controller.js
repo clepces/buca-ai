@@ -7,6 +7,7 @@ import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { $mount, $on } from '@/shared/utils/dom.js';
 import { renderCarouselCard, renderCollapsedQuickIcon, bindCarouselInteractions } from './modal-nav-carousel.js';
 import { renderNavAvatar, bindNavAvatarFallback } from './modal-nav-avatar.js';
+import { bindHorizontalNavScroll } from './modal-nav-scroll.js';
 
 export class ModalNavController {
     constructor(renderer) {
@@ -82,51 +83,40 @@ export class ModalNavController {
         const toggleBtn = !isTop ? `
             <div class="ui-modal__nav-top">
                 ${navTitle}
-                <button type="button" class="ui-modal__nav-toggle" data-modal-nav-toggle="true" data-tooltip="Colapsar menú" aria-label="Colapsar navegación">
+                <button type="button" class="ui-modal__nav-toggle" data-modal-nav-toggle="true" data-tooltip="Colapsar menú (Ctrl+B)" aria-label="Colapsar navegación">
                     <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
                 </button>
             </div>
         ` : '';
 
-        const navCards = !isTop && Array.isArray(body.navCards) ? body.navCards : [];
-        const quickItems = [];
-        if (!isTop && body.whatsNew) {
-            quickItems.push({
-                icon: 'bi-megaphone-fill',
-                toneClass: 'text-primary',
-                label: body.whatsNew.label || 'Novedades',
-                tooltip: body.whatsNew.tooltip || 'Ver novedades',
-                targetView: 'whats-new'
-            });
-        }
-        if (!isTop && body.docs) {
-            quickItems.push({
-                icon: 'bi-book',
-                toneClass: '',
-                label: body.docs.label || 'Documentación',
-                tooltip: body.docs.tooltip || 'Documentación',
-                targetView: 'docs'
-            });
-        }
-
-        const collapsedStrip = quickItems.length > 0
-            ? `<div class="ui-modal__nav-collapsed-quick" data-nav-collapsed-quick="true">${renderCollapsedQuickIcon(quickItems, 0)}</div><span class="ui-modal__nav-hdivider" role="separator"></span>`
-            : '';
-        const navCarouselHtml = navCards.length > 0
-            ? `<div class="ui-modal__nav-carousel" data-nav-carousel="true" tabindex="0" aria-label="Novedades y documentación">${renderCarouselCard(navCards, 0)}</div>`
-            : '';
+        const navCards = Array.isArray(body.navCards) ? body.navCards : [];
+        const quickItems = navCards.map((c, idx) => ({
+            id: c.id || String(idx),
+            icon: c.icon || 'bi-stars',
+            label: c.title || c.badge || 'Destacado',
+            tooltip: c.title || c.badge || 'Destacado',
+            targetView: c.targetView || null
+        }));
+        const navCarouselHtml = !isTop && navCards.length > 0
+            ? `<div class="ui-modal__nav-carousel" data-nav-carousel="true" tabindex="0" aria-label="Novedades y documentación">${renderCarouselCard(navCards, 0)}</div><div class="ui-modal__nav-collapsed-quick" data-nav-collapsed-quick="true">${renderCollapsedQuickIcon(quickItems, 0)}</div><span class="ui-modal__nav-hdivider" role="separator"></span>`
+            : (isTop && navCards.length > 0
+                ? `<button type="button" class="ui-modal__nav-item ui-modal__nav-item--promo" ${navCards[0].targetView ? `data-modal-view-id="${escapeHTML(navCards[0].targetView)}"` : `data-nav-card-action="${escapeHTML(navCards[0].id || '0')}"`}><i class="bi ${escapeHTML(navCards[0].icon || 'bi-stars')} ui-modal__nav-icon" aria-hidden="true"></i><span class="ui-modal__nav-label">${escapeHTML(navCards[0].title || '')}</span>${navCards[0].badge ? `<span class="badge badge--primary">${escapeHTML(String(navCards[0].badge))}</span>` : ''}</button><span class="ui-modal__nav-divider" aria-hidden="true"></span>`
+                : '');
         const navHeaderHtml = body.navHeaderHtml
             ? `<div class="ui-modal__nav-header">${body.navHeaderHtml}</div>`
             : '';
-        const navAvatarHtml = body.navAvatar ? renderNavAvatar(body.navAvatar) : '';
-        const navSectionLabel = body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
+        const navAvatarHtml = body.navAvatar
+            ? `${renderNavAvatar(body.navAvatar)}${isTop ? '<span class="ui-modal__nav-divider" aria-hidden="true"></span>' : '<span class="ui-modal__nav-hdivider" role="separator"></span>'}`
+            : '';
+        const navSectionLabel = !isTop && body.navSectionLabel ? `<div class="ui-modal__nav-section">${escapeHTML(body.navSectionLabel)}</div>` : '';
 
         const quickButtons = [];
-        if (isTop && body.whatsNew) {
+        if (body.whatsNew) {
             quickButtons.push(renderButton({
                 variant: 'ghost',
                 size: 'xs',
                 iconLeft: 'bi-megaphone-fill',
+                label: isTop ? '' : (body.whatsNew.label || 'Novedades'),
                 className: 'ui-modal__nav-quick text-primary',
                 ariaLabel: body.whatsNew.label || 'Novedades',
                 attrs: {
@@ -137,11 +127,12 @@ export class ModalNavController {
                 }
             }));
         }
-        if (isTop && body.docs) {
+        if (body.docs) {
             quickButtons.push(renderButton({
                 variant: 'ghost',
                 size: 'xs',
                 iconLeft: 'bi-book',
+                label: isTop ? '' : (body.docs.shortLabel || body.docs.label || 'Ayuda'),
                 className: 'ui-modal__nav-quick',
                 ariaLabel: body.docs.label || 'Documentación',
                 attrs: {
@@ -153,7 +144,7 @@ export class ModalNavController {
             }));
         }
         const quickStripHtml = quickButtons.length > 0
-            ? `<div class="ui-modal__nav-quick-group">${quickButtons.join('')}</div><span class="ui-modal__nav-divider" aria-hidden="true"></span>`
+            ? `<div class="ui-modal__nav-quick-group ${isTop ? '' : 'ui-modal__nav-quick-group--side'}">${quickButtons.join('')}</div>${isTop ? '<span class="ui-modal__nav-divider" aria-hidden="true"></span>' : '<span class="ui-modal__nav-hdivider" role="separator"></span>'}`
             : '';
 
         const itemsHtml = navItems.map((item) => `
@@ -163,6 +154,7 @@ export class ModalNavController {
                 class="ui-modal__nav-item"
                 role="${isTop ? 'tab' : 'button'}"
                 data-modal-view-id="${escapeHTML(item.id)}"
+                data-tooltip="${escapeHTML(item.label || item.id)}"
                 aria-selected="false"
                 ${item.disabled ? 'disabled' : ''}
             >
@@ -172,15 +164,36 @@ export class ModalNavController {
             </button>
         `).join('');
 
-        $mount(navEl, `${!isTop ? `${toggleBtn}<span class="ui-modal__nav-hdivider" role="separator"></span>` : ''}${navAvatarHtml}${navCarouselHtml}${navHeaderHtml}${collapsedStrip}${navSectionLabel}${quickStripHtml}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
+        $mount(navEl, `${!isTop ? `${toggleBtn}<span class="ui-modal__nav-hdivider" role="separator"></span>` : ''}${navAvatarHtml}${navCarouselHtml}${navHeaderHtml}${quickStripHtml}${navSectionLabel}<div class="ui-modal__nav-list" role="${isTop ? 'tablist' : 'navigation'}">${itemsHtml}</div>`);
 
         if (body.navAvatar) bindNavAvatarFallback(navEl, signal);
 
         if (!isTop && (navCards.length > 0 || quickItems.length > 0)) {
-            bindCarouselInteractions({ navEl, cards: navCards, quickItems, signal });
+            bindCarouselInteractions({ navEl, cards: navCards, quickItems, signal, autoplay: body.navCarouselMode || 'auto' });
         }
 
+        bindHorizontalNavScroll(navEl, signal);
+
+        $on(document, 'keydown', (e) => {
+            if (e.defaultPrevented || !navEl.isConnected || navEl.hidden) return;
+            const tag = e.target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+            if (!isTop && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                e.preventDefault();
+                navEl.dataset.navCollapsed = navEl.dataset.navCollapsed === 'true' ? 'false' : 'true';
+                return;
+            }
+            if (body.enableNumericShortcuts !== false && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+                const targetItem = navItems[Number(e.key) - 1];
+                if (targetItem && !targetItem.disabled) {
+                    e.preventDefault();
+                    this.setView(targetItem.id, signal);
+                }
+            }
+        }, { signal });
+
         $on(navEl, 'click', (e) => {
+            if (navEl.dataset.dragging === 'true') return;
             const toggle = e.target.closest('[data-modal-nav-toggle]');
             if (toggle) {
                 const collapsed = navEl.dataset.navCollapsed === 'true';
@@ -219,8 +232,28 @@ export class ModalNavController {
             });
         }
 
+        const buildViewHtml = (v) => {
+            const rawHtml = typeof v.render === 'function' ? v.render() : (v.html || '');
+            const h = v.header;
+            if (!h || (!h.title && !h.description && !h.actionsHtml)) return rawHtml;
+            const titleHtml = h.title ? `<h4 class="ui-modal__view-title">${escapeHTML(h.title)}</h4>` : '';
+            const descHtml = h.description ? `<p class="ui-modal__view-desc">${escapeHTML(h.description)}</p>` : '';
+            const actionsHtml = h.actionsHtml ? `<div class="ui-modal__view-actions">${h.actionsHtml}</div>` : '';
+            return `
+                <div class="ui-modal__view-header">
+                    <div class="ui-modal__view-header-meta">${titleHtml}${descHtml}</div>
+                    ${actionsHtml}
+                </div>
+                ${rawHtml}
+            `;
+        };
+
         if (this._preserveState) {
             this._viewNodes.forEach((panel, id) => {
+                if (!panel.isConnected) {
+                    this._viewNodes.delete(id);
+                    return;
+                }
                 const isTarget = id === viewId;
                 panel.hidden = !isTarget;
                 if (isTarget) panel.removeAttribute('inert');
@@ -231,15 +264,13 @@ export class ModalNavController {
                 const panel = document.createElement('div');
                 panel.className = 'ui-modal__view-panel';
                 panel.dataset.viewId = viewId;
-                const html = typeof view.render === 'function' ? view.render() : (view.html || '');
-                $mount(panel, html);
+                $mount(panel, buildViewHtml(view));
                 contentEl.appendChild(panel);
                 this._viewNodes.set(viewId, panel);
                 if (typeof view.onEnter === 'function') view.onEnter({ panel, signal });
             }
         } else {
-            const html = typeof view.render === 'function' ? view.render() : (view.html || '');
-            $mount(contentEl, html);
+            $mount(contentEl, buildViewHtml(view));
             if (typeof view.onEnter === 'function') view.onEnter({ panel: contentEl, signal });
         }
 

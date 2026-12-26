@@ -157,7 +157,7 @@ export const FeedbackPanel = {
 
     render() {
         this._initEvents();
-        return `<div id="panel-feedback" class="glass-panel solid-dropdown-panel feedback-dropdown-panel">${this._renderInner()}</div>`;
+        return `<div id="panel-feedback" class="ui-panel solid-dropdown-panel feedback-dropdown-panel">${this._renderInner()}</div>`;
     }
 };
 

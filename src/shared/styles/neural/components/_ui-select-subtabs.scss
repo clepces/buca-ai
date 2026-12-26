@@ -1,0 +1,210 @@
+/* =========================================================================
+   COMPONENTS: UI SELECT (Rich Dropdown) & UI SUBTABS (Unified Nav Style)
+   ========================================================================= */
+
+.ui-field__box {
+    select.ui-field__control {
+        padding: 0.42rem 2rem 0.42rem 0.25rem;
+        cursor: pointer;
+
+        option {
+            background: var(--surface-solid, #fff);
+            color: var(--text-main);
+        }
+    }
+
+    &--rich-select {
+        padding: 0;
+        overflow: visible;
+        position: relative;
+    }
+}
+
+.ui-select {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.ui-select__trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.48rem 0.75rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
+}
+
+.ui-select__value {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ui-select__icon {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.ui-select__chevron {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    transition: transform 0.15s ease;
+}
+
+.ui-select.is-open .ui-select__chevron {
+    transform: rotate(180deg);
+}
+
+.ui-select__menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 1200;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 0.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+    background: var(--surface-solid, #fff);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.ui-select__option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.83rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+        background: var(--hover-glass, rgba(148, 163, 184, 0.12));
+    }
+
+    &.is-selected {
+        background: rgba(37, 99, 235, 0.12);
+        color: var(--buca-blue);
+        font-weight: 600;
+
+        .ui-select__icon {
+            color: var(--buca-blue);
+        }
+    }
+}
+
+.ui-field__label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.ui-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    background: var(--surface-solid, #fff);
+
+    kbd {
+        padding: 0.2rem 0.45rem;
+        border-radius: 6px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.35));
+        background: var(--hover-glass, rgba(148, 163, 184, 0.12));
+        color: var(--text-main);
+    }
+}
+
+.ui-subtabs__tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.75rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+
+    &:hover {
+        background: var(--hover-glass, rgba(148, 163, 184, 0.12));
+        color: var(--text-main);
+    }
+
+    &.is-active {
+        background: rgba(37, 99, 235, 0.12);
+        color: var(--buca-blue);
+        font-weight: 600;
+    }
+
+    &--has-badge {
+        margin-top: 4px;
+    }
+}
+
+.ui-subtabs__corner-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    font-size: 0.56rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--surface-solid, #fff);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.35));
+    color: var(--text-muted);
+    pointer-events: none;
+
+    &--primary {
+        background: var(--buca-blue);
+        border-color: var(--buca-blue);
+        color: #fff;
+    }
+
+    &--warning {
+        background: #f59e0b;
+        border-color: #f59e0b;
+        color: #fff;
+    }
+}
