@@ -43,6 +43,7 @@ const setupResetPageDom = () => {
     stateSlot._mountedHtml = '';
     const origCreateRange = mockDocument.createRange;
     mockDocument.createRange = () => ({
+        selectNodeContents: () => {},
         createContextualFragment: (html) => {
             stateSlot._lastFragmentHtml = html;
             return { childNodes: [] };

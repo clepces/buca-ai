@@ -31,7 +31,7 @@ export class MontosVeAdapter extends BaseForexAdapter {
             return this._cache.data;
         }
 
-        const res = await fetch(`${this.apiBase}/fx/rates`, {
+        const res = await this.fetchWithTimeout(`${this.apiBase}/fx/rates`, {
             headers: {
                 'X-API-Key': this.apiKey,
                 'Accept': 'application/json'
@@ -133,7 +133,7 @@ export class MontosVeAdapter extends BaseForexAdapter {
     async getAccountUsage() {
         if (!this.isAvailable()) return null;
         try {
-            const res = await fetch(`${this.apiBase}/account/usage`, {
+            const res = await this.fetchWithTimeout(`${this.apiBase}/account/usage`, {
                 headers: {
                     'X-API-Key': this.apiKey,
                     'Accept': 'application/json'

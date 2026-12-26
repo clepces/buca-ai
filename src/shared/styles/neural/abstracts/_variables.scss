@@ -58,6 +58,7 @@ $breakpoints: (
 :root {
     /* Marca */
     --buca-blue: #2563eb;
+    --primary-color: var(--buca-blue);
     --buca-blue-dark: #1d4ed8;
     --buca-blue-glow: rgba(37, 99, 235, 0.4);
     
@@ -145,6 +146,7 @@ $breakpoints: (
     --surface-dock: rgba(255, 255, 255, 0.65);
     --bg-glass-heavy: rgba(255, 255, 255, 0.45);
     --border-glass: rgba(0, 0, 0, 0.08);
+    --border-subtle: rgba(148, 163, 184, 0.24);
     --border-glass-bright: rgba(255, 255, 255, 0.6);
     --border-highlight: rgba(255, 255, 255, 0.9);
     --hover-glass: rgba(37, 99, 235, 0.05);
@@ -176,6 +178,7 @@ $breakpoints: (
     --surface-dock: rgba(15, 23, 42, 0.75);
     --bg-glass-heavy: rgba(15, 23, 42, 0.6);
     --border-glass: rgba(255, 255, 255, 0.1);
+    --border-subtle: rgba(148, 163, 184, 0.22);
     --border-glass-bright: rgba(255, 255, 255, 0.25);
     --border-highlight: rgba(255, 255, 255, 0.14);
     --hover-glass: rgba(255, 255, 255, 0.05);
@@ -265,6 +268,18 @@ $breakpoints: (
     --buca-blue-glow: rgba(37, 99, 235, 0.6);
     --interaction-scale: 1.05;
     --glow-opacity: 0.2;
+}
+
+/* ── ACCESIBILIDAD: TRANSPARENCIA REDUCIDA ──────────────── */
+@media (prefers-reduced-transparency: reduce) {
+    *:not(#global-preloader, #global-preloader *) {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    .glass-surface, .ui-panel, .app-header, .glass-modal {
+        background: var(--surface-solid) !important;
+    }
 }
 
 /* ── ANIMACIONES DE MOTOR ─────────────────────────────── */

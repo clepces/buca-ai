@@ -123,7 +123,7 @@ export const AICopilotModal = {
                 return `Sesión activa para <strong>${escapeHTML(userEmail)}</strong> en tenant <code>${escapeHTML(tenant)}</code> (Rol: ${escapeHTML(sess.role || 'user')}).`;
             }
             if (p.includes('bene') || p.includes('gráfico') || p.includes('conectividad')) {
-                const lvl = document.documentElement.getAttribute('bne-perf') || 'L2';
+                const lvl = document.documentElement.getAttribute('data-bne-perf') || 'L2';
                 return `Motor gráfico BENE en nivel <strong>${escapeHTML(lvl)}</strong> · Red: <strong>${navigator.onLine ? 'Online' : 'Offline'}</strong>.`;
             }
             if (p.includes('asesor') || p.includes('alerta')) {

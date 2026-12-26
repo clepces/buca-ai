@@ -20,7 +20,7 @@ export const MONTOS_VE_API = ENV.FOREX?.MONTOS_VE?.API || 'https://api.montosve.
  */
 export function safeRound2(val) {
     const num = Number(val);
-    if (isNaN(num)) return 0;
+    if (isNaN(num) || !Number.isFinite(num)) return 0;
     return Math.round((num + Number.EPSILON) * 100) / 100;
 }
 
@@ -31,7 +31,7 @@ export function safeRound2(val) {
  */
 export function safeRound4(val) {
     const num = Number(val);
-    if (isNaN(num)) return 0;
+    if (isNaN(num) || !Number.isFinite(num)) return 0;
     return Math.round((num + Number.EPSILON) * 10000) / 10000;
 }
 

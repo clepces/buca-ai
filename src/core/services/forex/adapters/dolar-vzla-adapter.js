@@ -20,7 +20,7 @@ export class DolarVzlaAdapter extends BaseForexAdapter {
 
     async fetchBCV() {
         if (!this.cdnBase) throw new Error('DolarVzla CDN no configurado');
-        const res = await fetch(`${this.cdnBase}/bcv/current.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await this.fetchWithTimeout(`${this.cdnBase}/bcv/current.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`DolarVzla HTTP: ${res.status}`);
         const data = await res.json();
 
@@ -50,7 +50,7 @@ export class DolarVzlaAdapter extends BaseForexAdapter {
     async fetchParallel() {
         let res = null;
         if (this.apiKey && this.apiBase) {
-            res = await fetch(`${this.apiBase}/public/usdt/exchange-rate?t=${Date.now()}`, {
+            res = await this.fetchWithTimeout(`${this.apiBase}/public/usdt/exchange-rate?t=${Date.now()}`, {
                 method: 'GET',
                 headers: {
                     'x-dolarvzla-key': this.apiKey,
@@ -60,7 +60,7 @@ export class DolarVzlaAdapter extends BaseForexAdapter {
         }
 
         if (!res || !res.ok) {
-            res = await fetch(`${this.cdnBase}/bcv/usdt.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+            res = await this.fetchWithTimeout(`${this.cdnBase}/bcv/usdt.json?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         }
 
         if (!res || !res.ok) throw new Error(`DolarVzla HTTP: ${res ? res.status : 'Network'}`);
@@ -95,8 +95,8 @@ export class DolarVzlaAdapter extends BaseForexAdapter {
         if (!this.cdnBase) return { current: null, list: [] };
 
         const [currRes, listRes] = await Promise.allSettled([
-            fetch(`${this.cdnBase}/interventions/current.json?t=${Date.now()}`, { cache: 'no-store' }),
-            fetch(`${this.cdnBase}/interventions/list.json?t=${Date.now()}`, { cache: 'no-store' })
+            this.fetchWithTimeout(`${this.cdnBase}/interventions/current.json?t=${Date.now()}`, { cache: 'no-store' }),
+            this.fetchWithTimeout(`${this.cdnBase}/interventions/list.json?t=${Date.now()}`, { cache: 'no-store' })
         ]);
 
         let current = null;
@@ -129,7 +129,7 @@ export class DolarVzlaAdapter extends BaseForexAdapter {
 
     async fetchHistory(year = new Date().getFullYear()) {
         if (!this.cdnBase) return [];
-        const res = await fetch(`${this.cdnBase}/bcv/${year}/list.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await this.fetchWithTimeout(`${this.cdnBase}/bcv/${year}/list.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`DolarVzla History HTTP: ${res.status}`);
         const data = await res.json();
 

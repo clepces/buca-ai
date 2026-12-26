@@ -3,13 +3,12 @@
  * @module modules/finance/controllers/RateController
  */
 import { eventBus } from '@/core/eventBus/index.js';
-import { Validators as Validator } from '@/shared/utils/validators.js';
+import { sessionState } from '@/core/state/session.js';
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { ForexManager } from '@/core/services/forex/forex-manager.js';
 import { DOLAR_VZLA_KEY, CDN_BASE, API_BASE } from '@/core/services/forex/forex-types.js';
-import { FinanceRepository } from '../services/FinanceRepository.js';
-import { sessionState } from '@/core/state/session.js';
+import { applyManualErpRate, bindRateContentInputs } from './rate-controller-actions.js';
 import { RateCalculatorHelper } from './RateCalculatorHelper.js';
 import { renderRateWhatsNew, renderRateDocs } from '../components/rate-modal/rate-config-tab.js';
 import { RATE_VIEW_DEFS, renderRateViewHtml } from '../components/rate-modal/rate-views-registry.js';
@@ -100,7 +99,7 @@ export const RateController = {
         modalServiceV2.showModal({
             id: 'finance-rate-modal',
             scope: 'module',
-            size: 'lg',
+            size: 'xl',
             layout: 'nav-left',
             mobileMode: 'fullscreen',
             loading: true,
@@ -115,14 +114,17 @@ export const RateController = {
                 navTitle: 'Finanzas',
                 navSectionLabel: 'Mercado',
                 navCards: [
-                    { id: 'rate-docs', badge: 'GUÍA', badgeTone: 'info', title: 'Protección Cambiaria', desc: 'Fórmula anti-depreciación, ventana BCV 5–8 PM y modo contingencia.', actionLabel: 'Ver guía', targetView: 'docs' }
+                    { id: 'rate-docs', icon: 'bi-shield-check', badge: 'GUÍA', badgeTone: 'info', title: 'Protección Cambiaria', desc: 'Fórmula anti-depreciación, ventana BCV 5–8 PM y modo contingencia.', actionLabel: 'Ver guía', targetView: 'docs' },
+                    { id: 'rate-news', icon: 'bi-megaphone-fill', badge: 'NUEVO', badgeTone: 'primary', title: 'Novedades de Tasas', desc: 'Calculadora flotante arrastrable y detección de fines de semana.', actionLabel: 'Ver novedades', targetView: 'whats-new' },
+                    { id: 'rate-formula', icon: 'bi-book', badge: 'DOCS', badgeTone: 'secondary', title: 'Documentación', desc: 'Criterios de redondeo, margen de protección y fuentes BCV/P2P.', actionLabel: 'Leer docs', targetView: 'docs' }
                 ],
                 whatsNew: { label: 'Novedades', tooltip: 'Novedades de Gestión de Tasas', render: renderRateWhatsNew },
-                docs: { label: 'Documentación', tooltip: 'Seguridad y Fórmula Cambiaria', render: renderRateDocs },
+                docs: { label: 'Documentación', shortLabel: 'Docs', tooltip: 'Seguridad y Fórmula Cambiaria', render: renderRateDocs },
                 views: RATE_VIEW_DEFS.map((v) => ({
                     ...v,
                     render: () => '<div class="rate-mount"></div>',
                     onEnter: ({ panel, signal }) => {
+                        activeModalSignal = signal;
                         this.activeTab = v.id;
                         renderActiveView(panel, v.id);
                         if (v.id === 'calculator') RateCalculatorHelper.bind(this.financialData, this.currentRate, { signal });
@@ -130,7 +132,7 @@ export const RateController = {
                 }))
             },
             footer: {
-                left: '<span class="x-small text-muted"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Persistencia validada en <code>public.finance_rates</code></span>',
+                left: '<span class="x-small text-muted"><i class="bi bi-cloud-check me-1" aria-hidden="true"></i>Tasas guardadas y sincronizadas con tu cuenta</span>',
                 right: `${renderButton({ variant: 'ghost', size: 'sm', pill: true, label: 'Cerrar', action: 'ui:close_modal' })}${applyBtn}`
             },
             onHelp: () => modalCtx?.notifyHeader('info', 'Atajos: 1–6 Vistas · R Sincronizar · F Calc. Flotante · Esc Cerrar', 3500),
@@ -170,10 +172,14 @@ export const RateController = {
                 await syncAll();
 
                 const offAnchorUsd = eventBus.on('finance:anchor_usd', () => {
-                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0));
+                    const usd = String(this.financialData?.bcv?.current?.usd || this.currentRate || 0);
+                    $val('#manual-rate-input', usd);
+                    ctx.notifyHeader('info', `USD BCV (Bs. ${fmtMoney(usd)}) cargado. Pulsa Aplicar Tasa a ERP para guardar.`, 2800);
                 });
                 const offAnchorEur = eventBus.on('finance:anchor_eur', () => {
-                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0));
+                    const eur = String(this.financialData?.bcv?.current?.eur || 0);
+                    $val('#manual-rate-input', eur);
+                    ctx.notifyHeader('info', `EUR BCV (Bs. ${fmtMoney(eur)}) cargado. Pulsa Aplicar Tasa a ERP para guardar.`, 2800);
                 });
                 ctx.signal?.addEventListener('abort', () => {
                     offAnchorUsd();
@@ -220,19 +226,6 @@ export const RateController = {
                         this.apiConfig.apiKey = key;
                         ForexManager.updateConfig({ apiKey: key });
                         ctx.notifyHeader('success', 'Configuración de proveedores guardada.', 2200);
-                        activeModalSignal = ctx.signal;
-                await syncAll();
-
-                const offAnchorUsd = eventBus.on('finance:anchor_usd', () => {
-                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.usd || this.currentRate || 0));
-                });
-                const offAnchorEur = eventBus.on('finance:anchor_eur', () => {
-                    $val('#manual-rate-input', String(this.financialData?.bcv?.current?.eur || 0));
-                });
-                ctx.signal?.addEventListener('abort', () => {
-                    offAnchorUsd();
-                    offAnchorEur();
-                }, { once: true });
                         return;
                     }
                     if (e.target.closest('#btn-reset-api-config') && this._isSuperAdmin()) {
@@ -256,62 +249,21 @@ export const RateController = {
                         downloadBlob(`buca-historial-tasas-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
                         return;
                     }
-                    if (e.target.closest('#btn-apply-rate')) {
-                        const val = parseFloat($val('#manual-rate-input') || String(this.currentRate));
-                        if (!Validator.isValidRate(val) || val <= 0 || val >= 1000000) {
-                            ctx.notifyHeader('danger', 'Ingresa una tasa válida (> 0 y < 1.000.000).', 2500);
-                            return;
-                        }
-                        const tenantId = sessionState.get().tenantId || 'default';
-                        const parallelRate = this.financialData?.usdt?.current?.average || null;
-                        await FinanceRepository.saveRateSnapshot(tenantId, { rate: val, rateParallel: parallelRate, currency: 'USD', source: 'Manual/ERP' });
-                        this.currentRate = val;
-                        this._syncDomDisplays(val);
-                        eventBus.emit('finance:rate_updated', { rate: val, isManual: true, timestamp: new Date().toISOString() });
-                        ctx.notifyHeader('success', `Tasa ERP anclada a Bs. ${val.toFixed(2)}.`, 2500);
+                    const applyBtnEl = e.target.closest('#btn-apply-rate');
+                    if (applyBtnEl) {
+                        await applyManualErpRate({ controller: this, applyBtnEl, ctx });
                     }
                 }, { signal: ctx.signal });
 
-                $on(ctx.contentEl, 'input', (e) => {
-                    if (e.target.id === 'rate-protection-pct') {
-                        this.protectionPct = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0));
-                        const usdVal = Number(this.financialData?.bcv?.current?.usd || this.currentRate || 0);
-                        const usdtAvg = Number(this.financialData?.usdt?.current?.average || usdVal || 0);
-                        const prot = usdVal * (1 + this.protectionPct / 100);
-                        $text('rate-formula-preview', `Fórmula: ${fmtMoney(usdVal)} × (1 + ${this.protectionPct.toFixed(2)}%) = Bs. ${fmtMoney(prot)}`);
-                        $mount('rate-impact-preview', `BCV: <strong class="text-main">Bs. ${fmtMoney(100 * usdVal)}</strong> · Protegida: <strong class="text-primary">Bs. ${fmtMoney(100 * prot)}</strong> · P2P: <strong class="text-warning">Bs. ${fmtMoney(100 * usdtAvg)}</strong>`);
-                    }
-                }, { signal: ctx.signal });
-
-                $on(ctx.contentEl, 'change', (e) => {
-                    if (e.target.id === 'rate-intervention-date') {
-                        this.interventionFilterDate = e.target.value || '';
-                        renderActiveView(ctx.contentEl, 'interventions');
-                    } else if (e.target.id === 'floating-calc-size-select' && FloatingCalculator.isOpen()) {
-                        const bcv = this.financialData?.bcv?.current || {};
-                        const usdt = this.financialData?.usdt?.current || {};
-                        FloatingCalculator.open({ usd: bcv.usd || this.currentRate, eur: bcv.eur, usdt: usdt.average, size: e.target.value });
-                    } else if (e.target.id === 'cfg-default-buffer') {
-                        this.protectionPct = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0));
-                        try { localStorage.setItem(BUFFER_PREF_KEY, String(this.protectionPct)); } catch { /* absorb */ }
-                        ctx.notifyHeader('info', `Margen base guardado: ${this.protectionPct}%`, 1800);
-                    } else if (e.target.id === 'cfg-ws-currency') {
-                        try { localStorage.setItem(WS_CURRENCY_KEY, e.target.value); } catch { /* absorb */ }
-                        ctx.notifyHeader('info', `Divisa Workspace: ${e.target.value}`, 1800);
-                    } else if (e.target.id === 'cfg-sync-interval') {
-                        try { localStorage.setItem(SYNC_MIN_KEY, e.target.value); } catch { /* absorb */ }
-                        eventBus.emit('finance:settings_updated');
-                        ctx.notifyHeader('info', `Intervalo BCV: cada ${e.target.value} min`, 1800);
-                    }
-                }, { signal: ctx.signal });
+                bindRateContentInputs({
+                    controller: this,
+                    ctx,
+                    renderActiveView,
+                    fmtMoney,
+                    keys: { BUFFER_PREF_KEY, WS_CURRENCY_KEY, SYNC_MIN_KEY }
+                });
 
                 KeyboardShortcuts.bindScope(ctx.modalEl, {
-                    1: () => ctx.setView('overview'),
-                    2: () => ctx.setView('calculator'),
-                    3: () => ctx.setView('interventions'),
-                    4: () => ctx.setView('history'),
-                    5: () => ctx.setView('providers'),
-                    6: () => ctx.setView('config'),
                     r: () => $id('btn-refresh-rate-header')?.click(),
                     f: () => $id('btn-toggle-floating-calc')?.click()
                 }, { signal: ctx.signal });

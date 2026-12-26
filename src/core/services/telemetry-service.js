@@ -7,6 +7,8 @@ import { sessionState } from '@/core/state/session.js';
 import { LocalDriver } from '@/core/storage/drivers/LocalDriver.js';
 import { $mount, $on, $ } from '@/shared/utils/dom.js';
 import { renderTelemetryCard, renderTelemetrySlot } from '@/shared/ui/templates/ui-telemetry-card.js';
+import { bindTelemetrySparklines } from '@/shared/ui/templates/ui-telemetry-sparkline.js';
+import { animateCounterText } from '@/shared/utils/counter-animator.js';
 import { renderButton } from '@/shared/ui/primitives/ui-button.js';
 import { escapeHTML } from '@/shared/utils/security.js';
 
@@ -51,7 +53,9 @@ class TelemetryServiceImpl {
         for (const item of list) {
             if (!item?.id) continue;
             const prev = this._metrics.get(item.id);
-            const activeIdx = typeof item.activeIdx === 'number' ? item.activeIdx : (prev?.activeIdx || 0);
+            const activeIdx = typeof prev?.activeIdx === 'number'
+                ? prev.activeIdx
+                : (typeof item.defaultIdx === 'number' ? item.defaultIdx : (typeof item.activeIdx === 'number' ? item.activeIdx : 0));
             this._metrics.set(item.id, { ...item, activeIdx });
             if (item.domain) touchedDomains.add(item.domain);
         }
@@ -135,6 +139,8 @@ class TelemetryServiceImpl {
                 }
             }
         }, { signal });
+
+        bindTelemetrySparklines(container, signal);
     }
 
     cycleVariant(metricId, dir = 'next', slotCfg = null) {
@@ -148,9 +154,19 @@ class TelemetryServiceImpl {
         if (slotCfg?.container) {
             const cardEl = $(`[data-telemetry-id="${metricId}"]`, slotCfg.container);
             if (cardEl) {
+                const prevText = cardEl.querySelector('[data-tel-value]')?.textContent || '';
                 const wrapper = document.createElement('div');
                 $mount(wrapper, renderTelemetryCard(metric, slotCfg));
-                if (wrapper.firstElementChild) cardEl.replaceWith(wrapper.firstElementChild);
+                const nextCard = wrapper.firstElementChild;
+                if (nextCard) {
+                    cardEl.replaceWith(nextCard);
+                    const valEl = nextCard.querySelector('[data-tel-value]');
+                    if (valEl && prevText) {
+                        const finalText = valEl.textContent;
+                        valEl.textContent = prevText;
+                        animateCounterText(valEl, finalText);
+                    }
+                }
                 return;
             }
         }

@@ -1,5 +1,5 @@
 /**
- * ProfileModal - Orquestador v2 con ModalServiceV2 (layout nav-left, header.center, footer dinámico)
+ * ProfileModal - Orquestador v2 con 8 vistas, carrusel de estado, atajos Ctrl+1..8 y manejo de errores.
  * @module modules/profile/components/profile-modal
  */
 import { modalServiceV2 } from '@/shared/ui/services/modal/modal-service-v2.js';
@@ -7,165 +7,146 @@ import { sessionState } from '@/core/state/session.js';
 import { userService } from '@/modules/auth/services/UserService.js';
 import { SupabaseProvider } from '@/modules/auth/services/SupabaseProvider.js';
 import { SupabaseDriver } from '@/core/storage/drivers/SupabaseDriver.js';
-import { $id, $mount, $on, $text } from '@/shared/utils/dom.js';
+import { LocalDriver } from '@/core/storage/drivers/LocalDriver.js';
+import { $id, $$, $on } from '@/shared/utils/dom.js';
+import { escapeHTML } from '@/shared/utils/security.js';
 import { KeyboardShortcuts } from '@/core/services/KeyboardShortcuts.js';
-import { VIEW_HELP, makeProfileFooter as makeFooter, buildProfileTabPayload as buildTabPayload } from '../logic/profile-modal-payload.js';
-import { ProfileGeneralTab } from './parts/ProfileGeneralTab.js';
-import { ProfileAddressesTab } from './parts/profile-addresses-tab.js';
-import { ProfileWorkerTab } from './parts/ProfileWorkerTab.js';
-import { ProfileSecurityTab } from './parts/ProfileSecurityTab.js';
-import { ProfileDevicesTab } from './parts/ProfileDevicesTab.js';
-import { ProfilePersonalizationTab } from './parts/profile-personalization-tab.js';
+import { renderModalEmptyState } from '@/shared/ui/templates/modals/modal-empty-state.js';
 import HUDFeedbackManager from '@/shared/ui/services/HUDFeedbackManager.js';
-import { ProfileGeneralController } from '../logic/profile-general-controller.js';
-import { ProfileAddressesController } from '../logic/profile-addresses-controller.js';
-import { ProfileWorkerController } from '../logic/profile-worker-controller.js';
-import { ProfileSecurityController } from '../logic/profile-security-controller.js';
-import { ProfileDevicesController } from '../logic/profile-devices-controller.js';
-import { ProfilePersonalizationController } from '../logic/profile-personalization-controller.js';
+import {
+    VIEW_HELP,
+    makeProfileFooter as makeFooter,
+    buildProfileTabPayload as buildTabPayload,
+    buildHeaderStatusPills,
+    bindProfileHeaderControls
+} from '../logic/profile-modal-payload.js';
+import { buildProfileViews } from './profile-modal-views.js';
+
+const NAV_VIEW_IDS = ['general', 'addresses', 'worker', 'businesses', 'billing', 'security', 'devices', 'activity', 'personalization'];
+const ALL_VIEW_IDS = ['get-started', ...NAV_VIEW_IDS, 'avatar-options'];
 
 export const ProfileModal = {
-    async show(initialTab = 'general') {
+    async show(initialTab = 'get-started') {
         const sessionUser = sessionState.get().user || {};
         const uid = sessionUser.uid || '';
         const dirtyTabs = new Set();
         let warnDiscardOnce = false;
-        let activeViewId = ['general', 'addresses', 'worker', 'security', 'devices', 'personalization'].includes(initialTab) ? initialTab : 'general';
+        let activeViewId = ALL_VIEW_IDS.includes(initialTab) ? initialTab : 'get-started';
         let modalCtx = null;
 
-        const openShell = (payload = null) => {
-            const name = payload?.fullName || sessionUser.displayName || 'Perfil de Operador';
+        const openShell = (payload = null, loadError = false) => {
+            const name = payload?.fullName || sessionUser.displayName || 'Mi Cuenta';
             const sub = payload ? `@${payload.username} · ${payload.email}` : (sessionUser.email || 'Cargando perfil...');
             const aalTone = payload?.securityData?.twoFactor ? 'success' : 'warning';
-            const aalText = payload?.securityData?.twoFactor ? 'AAL2' : 'AAL1';
-            const pct = payload?.completenessPct ?? 0;
-            const centerHtml = payload
-                ? `<button type="button" class="badge bg-${pct === 100 ? 'success' : 'warning'}-subtle text-${pct === 100 ? 'success' : 'warning-emphasis'} border rounded-pill px-2.5 py-1 x-small" id="btn-header-completeness" title="Ir a Identidad General">Perfil ${pct}%</button>`
-                : '';
+            const aalText = payload?.securityData?.twoFactor ? '2FA Activo' : '2FA Pendiente';
 
-            const refreshBtn = '<button type="button" class="ui-modal__icon-btn" id="btn-profile-refresh" title="Sincronizar datos" aria-label="Sincronizar datos"><i class="bi bi-arrow-clockwise"></i></button>';
+            const pills = buildHeaderStatusPills(payload);
+            const firstPill = pills[0];
+            const firstToneCls = firstPill?.tone === 'success'
+                ? 'bg-success-subtle text-success border-success-subtle'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-subtle';
 
-            const views = payload ? [
-                {
-                    id: 'general',
-                    label: 'Identidad General',
-                    icon: 'bi-person-vcard-fill',
-                    footer: makeFooter(dirtyTabs, 'general'),
-                    render: () => ProfileGeneralTab(payload.generalData),
-                    onEnter: ({ signal }) => ProfileGeneralController.bind({
-                        signal,
-                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
-                        markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
-                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); },
-                        onSaved: (saved) => {
-                            if (!saved) return;
-                            const newName = `${saved.firstName || ''} ${saved.lastName || ''}`.trim() || saved.username;
-                            const titleEl = $id('ui-modal-title');
-                            const subEl = $id('ui-modal-subtitle');
-                            const heroTitle = document.querySelector('.profile-hero-title');
-                            const compEl = $id('btn-header-completeness');
-                            if (titleEl && newName) $text(titleEl, newName);
-                            if (subEl) $text(subEl, `@${saved.username} · ${saved.mail}`);
-                            if (heroTitle && newName) $text(heroTitle, newName);
-                            if (compEl) {
-                                const filled = [saved.username, saved.firstName, saved.lastName, saved.phone, saved.tax_id, saved.fiscal_address].filter(Boolean).length;
-                                $text(compEl, `Perfil ${Math.round((filled / 6) * 100)}%`);
-                            }
-                        }
-                    })
-                },
-                {
-                    id: 'addresses',
-                    label: 'Direcciones',
-                    icon: 'bi-geo-alt-fill',
-                    footer: makeFooter(dirtyTabs, 'addresses'),
-                    render: () => ProfileAddressesTab(payload.generalData),
-                    onEnter: ({ signal }) => ProfileAddressesController.bind({
-                        signal,
-                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
-                        markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
-                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); }
-                    })
-                },
-                {
-                    id: 'worker',
-                    label: 'Talento & Ficha',
-                    icon: 'bi-briefcase-fill',
-                    footer: makeFooter(dirtyTabs, 'worker'),
-                    render: () => ProfileWorkerTab(payload.workerData),
-                    onEnter: ({ signal }) => ProfileWorkerController.bind({
-                        signal,
-                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms),
-                        markDirty: (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); },
-                        clearDirty: (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); }
-                    })
-                },
-                {
-                    id: 'security',
-                    label: 'Seguridad & 2FA',
-                    icon: 'bi-shield-lock-fill',
-                    footer: makeFooter(dirtyTabs, 'security'),
-                    render: () => ProfileSecurityTab(payload.securityData),
-                    onEnter: ({ signal }) => ProfileSecurityController.bind({
-                        signal,
-                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms)
-                    })
-                },
-                {
-                    id: 'devices',
-                    label: 'Dispositivos & Sesiones',
-                    icon: 'bi-laptop-fill',
-                    footer: makeFooter(dirtyTabs, 'devices'),
-                    render: () => ProfileDevicesTab(payload.devicesData),
-                    onEnter: ({ signal }) => ProfileDevicesController.bind({
-                        signal,
-                        notify: (t, m, ms) => modalCtx?.notifyHeader(t, m, ms)
-                    })
-                },
-                {
-                    id: 'personalization',
-                    label: 'Personalización',
-                    icon: 'bi-sliders',
-                    footer: makeFooter(dirtyTabs, 'personalization'),
-                    render: () => ProfilePersonalizationTab(HUDFeedbackManager.position),
-                    onEnter: ({ signal }) => ProfilePersonalizationController.bind({ signal })
-                }
-            ] : [];
+            const centerHtml = payload && firstPill ? `
+                <div class="profile-header-carousel">
+                    <button type="button" class="ui-modal__icon-btn" id="btn-header-pill-prev" aria-label="Estado anterior" title="Anterior">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" id="btn-header-completeness" class="badge ${firstToneCls} border rounded-pill px-2.5 py-1 x-small profile-header-carousel__pill d-inline-flex align-items-center gap-1" title="Ir a resolver o revisar">
+                        <i class="bi ${escapeHTML(firstPill.icon)} flex-shrink-0" aria-hidden="true"></i>
+                        <span>${escapeHTML(firstPill.label)}</span>
+                    </button>
+                    <button type="button" class="ui-modal__icon-btn" id="btn-header-pill-next" aria-label="Siguiente estado" title="Siguiente">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            ` : '';
 
-            function updateFooter() {
+            const rightHtml = `
+                <button type="button" class="ui-modal__icon-btn" id="btn-copy-alias" title="Copiar mi @alias" aria-label="Copiar mi alias">
+                    <i class="bi bi-at" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="ui-modal__icon-btn" id="btn-profile-shortcuts" title="Atajos de teclado" aria-label="Ver atajos de teclado">
+                    <i class="bi bi-keyboard" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="ui-modal__icon-btn" id="btn-profile-refresh" title="Actualizar datos" aria-label="Actualizar datos">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                </button>
+            `;
+
+            const syncDirtyNavDots = () => {
+                if (!modalCtx?.modalEl) return;
+                $$('.ui-modal__nav-item[data-modal-view-id]', modalCtx.modalEl).forEach((btn) => {
+                    const id = btn.getAttribute('data-modal-view-id');
+                    btn.setAttribute('data-dirty', dirtyTabs.has(id) ? 'true' : 'false');
+                });
+            };
+
+            const updateFooter = () => {
                 if (!modalCtx) return;
                 modalCtx.setFooter(makeFooter(dirtyTabs, activeViewId));
-            }
+                syncDirtyNavDots();
+            };
+
+            const notify = (t, m, ms) => modalCtx?.notifyHeader(t, m, ms);
+            const markDirty = (tab) => { dirtyTabs.add(tab); warnDiscardOnce = false; updateFooter(); };
+            const clearDirty = (tab) => { dirtyTabs.delete(tab); warnDiscardOnce = false; updateFooter(); };
+
+            const errorHtml = loadError ? `
+                <div class="p-4">
+                    ${renderModalEmptyState({
+                        icon: 'bi-wifi-off',
+                        title: 'No pudimos cargar tu perfil',
+                        description: 'Ocurrió un problema de conexión al consultar tus datos. Intenta nuevamente.',
+                        action: { id: 'btn-retry-profile-load', label: 'Reintentar', icon: 'bi-arrow-clockwise', variant: 'primary' }
+                    })}
+                </div>
+            ` : '';
+
+            const views = buildProfileViews({ payload, dirtyTabs, notify, markDirty, clearDirty });
+            const navItems = views.filter((v) => NAV_VIEW_IDS.includes(v.id));
 
             modalServiceV2.showModal({
                 id: 'profile-modal',
                 scope: 'module',
                 size: 'full',
-                layout: 'nav-left',
+                layout: loadError ? 'plain' : 'nav-left',
                 mobileMode: 'sheet',
-                loading: !payload,
+                loading: !payload && !loadError,
                 header: {
-                    left: {
-                        icon: 'bi-person-badge',
-                        title: name,
-                        subtitle: sub,
-                        badge: { text: aalText, tone: aalTone }
-                    },
+                    left: { icon: 'bi-person-badge', title: name, subtitle: sub, badge: { text: aalText, tone: aalTone } },
                     center: { html: centerHtml },
-                    right: {
-                        html: refreshBtn,
-                        showGlobalControls: { ai: true, help: true, resize: true, more: false }
-                    }
+                    right: { html: rightHtml, showGlobalControls: { ai: true, help: true, resize: true, more: false } }
                 },
                 body: {
+                    navTitle: 'Mi Cuenta',
+                    navWidth: '236px',
                     activeView: activeViewId,
                     preserveState: true,
+                    html: errorHtml,
                     navAvatar: payload ? {
                         src: payload.generalData.avatar_url || '',
                         name: payload.fullName,
+                        username: payload.username,
+                        subtitle: payload.username ? `@${payload.username}` : (payload.generalData?.email || ''),
                         initials: payload.generalData.heroData.initials,
-                        badge: payload.generalData.heroData.platformRole
+                        cornerBadge: payload.generalData?.heroData?.completeness ? `${payload.generalData.heroData.completeness}%` : 'Activo',
+                        online: true,
+                        grayscale: false,
+                        targetView: 'get-started',
+                        moreView: 'avatar-options'
                     } : null,
+                    whatsNew: {
+                        label: 'Novedades',
+                        tooltip: 'Mejoras recientes de Mi Cuenta',
+                        render: () => '<div class="p-3 d-flex flex-column gap-2"><h6 class="fw-bold mb-1">Novedades de Mi Cuenta</h6><p class="small text-muted mb-0">Ahora puedes navegar desde la vista inicial en mosaico, consultar tus comercios vinculados, historial de actividad, densidad visual y estado de seguridad.</p></div>'
+                    },
+                    docs: {
+                        label: 'Documentación',
+                        shortLabel: 'Ayuda',
+                        tooltip: 'Ayuda sobre tu cuenta',
+                        render: () => `<div class="p-3 d-flex flex-column gap-2"><h6 class="fw-bold mb-1">Guía de Mi Cuenta</h6><p class="small text-muted mb-0">${escapeHTML(VIEW_HELP[activeViewId] || VIEW_HELP['get-started'])}</p></div>`
+                    },
+                    nav: navItems,
                     views
                 },
                 footer: makeFooter(dirtyTabs),
@@ -173,55 +154,75 @@ export const ProfileModal = {
                     activeViewId = viewId;
                     updateFooter();
                 },
-                onHelp: () => modalCtx?.notifyHeader('info', VIEW_HELP[activeViewId] || VIEW_HELP.general, 5000),
+                onHelp: () => notify('info', VIEW_HELP[activeViewId] || VIEW_HELP.general, 5000),
                 beforeClose: () => {
                     if (dirtyTabs.size > 0 && !warnDiscardOnce) {
                         warnDiscardOnce = true;
-                        modalCtx?.notifyHeader('warning', 'Tienes cambios sin guardar. Pulsa Guardar o vuelve a cerrar para descartar.', 4000);
+                        notify('warning', 'Tienes cambios sin guardar. Pulsa Guardar o vuelve a cerrar para descartar.', 4000);
                         return false;
                     }
                     return true;
                 },
                 onOpen: (ctx) => {
                     modalCtx = ctx;
-                    const compBtn = $id('btn-header-completeness');
-                    if (compBtn) $on(compBtn, 'click', () => ctx.setView('general'), { signal: ctx.signal });
+                    syncDirtyNavDots();
 
-                    const refBtn = $id('btn-profile-refresh');
-                    if (refBtn) {
-                        $on(refBtn, 'click', () => {
-                            $mount(refBtn, '<span class="spinner-border spinner-border-sm"></span>');
-                            this.show(activeViewId);
-                        }, { signal: ctx.signal });
-                    }
+                    const retryBtn = $id('btn-retry-profile-load');
+                    if (retryBtn) $on(retryBtn, 'click', () => this.show(activeViewId), { signal: ctx.signal });
 
-                    KeyboardShortcuts.bindScope(ctx.modalEl, {
-                        'ctrl+s': () => {
-                            const submitBtn = ctx.modalEl.querySelector('.ui-modal__footer button[type="submit"]');
-                            submitBtn?.click();
-                        }
+                    $on(ctx.modalEl, 'click', (e) => {
+                        const navBtn = e.target.closest('[data-nav-target]');
+                        if (!navBtn || navBtn.disabled) return;
+                        const targetId = navBtn.getAttribute('data-nav-target');
+                        if (targetId) ctx.setView(targetId);
                     }, { signal: ctx.signal });
+
+                    bindProfileHeaderControls(ctx, {
+                        pills,
+                        payload,
+                        notify,
+                        onRefresh: () => this.show(activeViewId)
+                    });
+
+                    const shortcutBindings = {
+                        'ctrl+s': () => ctx.modalEl.querySelector('.ui-modal__footer button[type="submit"]')?.click()
+                    };
+                    NAV_VIEW_IDS.slice(0, 8).forEach((vId, idx) => {
+                        shortcutBindings[`ctrl+${idx + 1}`] = () => ctx.setView(vId);
+                    });
+                    KeyboardShortcuts.bindScope(ctx.modalEl, shortcutBindings, { signal: ctx.signal });
                 }
             });
         };
 
-        openShell(null);
+        openShell(null, false);
 
-        const [profileRes, factors, pinRecord] = await Promise.all([
-            userService.getUserFullProfile(uid),
+        const localDriver = new LocalDriver();
+        const [profileRes, factors, pinRecord, localPrefs] = await Promise.all([
+            userService.getUserFullProfile(uid).catch(() => ({ success: false })),
             SupabaseProvider.mfaListFactors().catch(() => null),
-            uid ? new SupabaseDriver().get(`operator_pin_${uid}`).catch(() => null) : null
+            uid ? new SupabaseDriver().get(`operator_pin_${uid}`).catch(() => null) : null,
+            uid ? localDriver.get(`user_prefs_${uid}`).catch(() => ({})) : {}
         ]);
 
         if (!modalServiceV2.isOpen()) return;
+        if (!profileRes?.success) {
+            openShell(null, true);
+            return;
+        }
 
-        const userData = profileRes?.success
-            ? profileRes.data
-            : { uid, email: sessionUser.email || '', profile: {}, worker_profile: {} };
         const mfaVerified = (factors?.totp || factors?.all || []).some((f) => f.status === 'verified');
         const hasPin = Boolean(pinRecord?.hash);
-
-        openShell(buildTabPayload(userData, mfaVerified, hasPin));
+        const prefs = localPrefs || {};
+        openShell(buildTabPayload(profileRes.data, mfaVerified, hasPin, {
+            pinUpdatedAt: pinRecord?.updated_at || null,
+            sessionTimeoutMins: prefs.session_timeout_mins,
+            language: prefs.language,
+            hudPosition: HUDFeedbackManager.position || 'bottom-right',
+            hudDuration: prefs.hudDuration || 4000,
+            theme: prefs.themeMode || document.documentElement.getAttribute('data-theme') || 'light',
+            density: prefs.uiDensity || document.documentElement.dataset.uiDensity || 'standard'
+        }), false);
     }
 };
 

@@ -19,8 +19,8 @@ export class DolarApiAdapter extends BaseForexAdapter {
 
     async fetchBCV() {
         const [usdRes, eurRes] = await Promise.all([
-            fetch(`${this.baseUrl}/dolares/oficial`, { cache: 'no-store' }),
-            fetch(`${this.baseUrl}/euros/oficial`, { cache: 'no-store' })
+            this.fetchWithTimeout(`${this.baseUrl}/dolares/oficial`, { cache: 'no-store' }),
+            this.fetchWithTimeout(`${this.baseUrl}/euros/oficial`, { cache: 'no-store' })
         ]);
 
         if (!usdRes.ok) {
@@ -47,7 +47,7 @@ export class DolarApiAdapter extends BaseForexAdapter {
     }
 
     async fetchParallel() {
-        const res = await fetch(`${this.baseUrl}/dolares`, { cache: 'no-store' });
+        const res = await this.fetchWithTimeout(`${this.baseUrl}/dolares`, { cache: 'no-store' });
         if (!res.ok) {
             throw new Error(`DolarApi HTTP Error (Paralelo): ${res.status}`);
         }

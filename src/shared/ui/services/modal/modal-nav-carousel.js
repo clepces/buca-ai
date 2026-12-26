@@ -10,11 +10,9 @@ export function renderCarouselCard(cards, idx) {
     const card = cards[idx] || cards[0];
     if (!card) return '';
     const tone = escapeHTML(card.badgeTone || 'primary');
-    const prevBtn = cards.length > 1
-        ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-left', ariaLabel: 'Tarjeta anterior', className: 'p-1', attrs: { 'data-nav-carousel-dir': '-1', 'data-tooltip': 'Anterior' } })
-        : '';
-    const nextBtn = cards.length > 1
-        ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-right', ariaLabel: 'Siguiente tarjeta', className: 'p-1', attrs: { 'data-nav-carousel-dir': '1', 'data-tooltip': 'Siguiente' } })
+    const iconHtml = card.icon ? `<i class="bi ${escapeHTML(card.icon)} text-${tone}" aria-hidden="true"></i>` : '';
+    const arrowsHtml = cards.length > 1
+        ? `<div class="ui-modal__nav-carousel-arrows">${renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-left', ariaLabel: 'Tarjeta anterior', className: 'p-1', attrs: { 'data-nav-carousel-dir': '-1', 'data-tooltip': 'Anterior' } })}${renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-right', ariaLabel: 'Siguiente tarjeta', className: 'p-1', attrs: { 'data-nav-carousel-dir': '1', 'data-tooltip': 'Siguiente' } })}</div>`
         : '';
     const ctaBtn = renderButton({
         variant: 'outline',
@@ -25,11 +23,11 @@ export function renderCarouselCard(cards, idx) {
     });
     return `
         <div class="ui-modal__nav-carousel-top">
-            <span class="badge bg-${tone}-subtle text-${tone} border border-${tone}-subtle rounded-pill x-small">${escapeHTML(card.badge || 'INFO')}</span>
-            <div class="ui-modal__nav-carousel-arrows">${prevBtn}${nextBtn}</div>
+            <span class="d-inline-flex align-items-center gap-1 min-w-0">${iconHtml}<span class="badge bg-${tone}-subtle text-${tone} border border-${tone}-subtle rounded-pill x-small">${escapeHTML(card.badge || 'INFO')}</span></span>
+            ${arrowsHtml}
         </div>
         <div class="fw-bold x-small text-main lh-sm">${escapeHTML(card.title || '')}</div>
-        <p class="x-small text-muted mb-0 lh-sm">${escapeHTML(card.desc || '')}</p>
+        ${card.desc ? `<p class="x-small text-muted mb-0 lh-sm">${escapeHTML(card.desc)}</p>` : ''}
         ${ctaBtn}
     `;
 }
@@ -37,37 +35,46 @@ export function renderCarouselCard(cards, idx) {
 export function renderCollapsedQuickIcon(quickItems, idx) {
     const item = quickItems[idx] || quickItems[0];
     if (!item) return '';
-    return renderButton({
+    const attrs = item.targetView
+        ? { 'data-modal-view-id': item.targetView, 'data-tooltip': item.tooltip || item.label || '' }
+        : { 'data-nav-card-action': item.id || '0', 'data-tooltip': item.tooltip || item.label || '' };
+    const upBtn = quickItems.length > 1
+        ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-up', ariaLabel: 'Slide anterior', className: 'p-0 ui-modal__nav-collapsed-step', attrs: { 'data-nav-carousel-dir': '-1', 'data-tooltip': 'Anterior' } })
+        : '';
+    const downBtn = quickItems.length > 1
+        ? renderButton({ variant: 'ghost', size: 'xs', iconLeft: 'bi-chevron-down', ariaLabel: 'Siguiente slide', className: 'p-0 ui-modal__nav-collapsed-step', attrs: { 'data-nav-carousel-dir': '1', 'data-tooltip': 'Siguiente' } })
+        : '';
+    const mainBtn = renderButton({
         variant: 'ghost',
         size: 'sm',
-        iconLeft: item.icon,
+        iconLeft: item.icon || 'bi-stars',
         className: `ui-modal__nav-collapsed-promo ${item.toneClass || ''}`.trim(),
-        ariaLabel: item.label,
-        attrs: { 'data-modal-view-id': item.targetView, 'data-tooltip': item.tooltip }
+        ariaLabel: item.label || item.tooltip || 'Acceso rápido',
+        attrs
     });
+    return `${upBtn}${mainBtn}${downBtn}`;
 }
 
-export function bindCarouselInteractions({ navEl, cards, quickItems, signal }) {
+export function bindCarouselInteractions({ navEl, cards, quickItems, signal, autoplay = 'auto' }) {
     let cardIdx = 0;
     let quickIdx = 0;
     let startX = null;
 
     const stepCard = (delta) => {
-        if (cards.length <= 1) return;
-        cardIdx = (cardIdx + delta + cards.length) % cards.length;
-        const box = navEl.querySelector('[data-nav-carousel]');
-        if (box) $mount(box, renderCarouselCard(cards, cardIdx));
+        if (cards.length > 1) {
+            cardIdx = (cardIdx + delta + cards.length) % cards.length;
+            const box = navEl.querySelector('[data-nav-carousel]');
+            if (box) $mount(box, renderCarouselCard(cards, cardIdx));
+        }
+        if (quickItems.length > 1) {
+            quickIdx = (quickIdx + delta + quickItems.length) % quickItems.length;
+            const qBox = navEl.querySelector('[data-nav-collapsed-quick]');
+            if (qBox) $mount(qBox, renderCollapsedQuickIcon(quickItems, quickIdx));
+        }
     };
 
-    if (cards.length > 1 || quickItems.length > 1) {
-        const timer = setInterval(() => {
-            if (cards.length > 1) stepCard(1);
-            if (quickItems.length > 1) {
-                quickIdx = (quickIdx + 1) % quickItems.length;
-                const qBox = navEl.querySelector('[data-nav-collapsed-quick]');
-                if (qBox) $mount(qBox, renderCollapsedQuickIcon(quickItems, quickIdx));
-            }
-        }, 6000);
+    if (autoplay !== 'manual' && autoplay !== false && (cards.length > 1 || quickItems.length > 1)) {
+        const timer = setInterval(() => stepCard(1), 6000);
         signal?.addEventListener('abort', () => clearInterval(timer), { once: true });
     }
 

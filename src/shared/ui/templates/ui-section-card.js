@@ -20,15 +20,17 @@ export function renderSectionCard({
     badge = null,
     headerActions = '',
     content = '',
+    disabled = false,
     className = ''
 } = {}) {
-    const badgeCls = badge ? (BADGE_TONES[badge.tone] || BADGE_TONES.neutral) : '';
-    const badgeHtml = badge?.text
-        ? `<span class="badge ${badgeCls} rounded-pill x-small">${escapeHTML(badge.text)}</span>`
+    const resolvedBadge = badge || (disabled ? { text: 'En desarrollo', tone: 'neutral' } : null);
+    const badgeCls = resolvedBadge ? (BADGE_TONES[resolvedBadge.tone] || BADGE_TONES.neutral) : '';
+    const badgeHtml = resolvedBadge?.text
+        ? `<span class="badge ${badgeCls} rounded-pill x-small">${escapeHTML(resolvedBadge.text)}</span>`
         : '';
 
     return `
-        <section ${id ? `id="${escapeHTML(id)}"` : ''} class="p-3 p-md-3.5 rounded-3 border bg-body ${escapeHTML(className)}">
+        <section ${id ? `id="${escapeHTML(id)}"` : ''} ${disabled ? 'aria-disabled="true"' : ''} class="p-3 p-md-3.5 rounded-3 border bg-body ${disabled ? 'profile-grayscale-block' : ''} ${escapeHTML(className)}">
             ${(title || description || badgeHtml || headerActions) ? `
                 <div class="d-flex align-items-start justify-content-between gap-2 pb-2 mb-2.5 border-bottom">
                     <div class="d-flex align-items-start gap-2 min-w-0">

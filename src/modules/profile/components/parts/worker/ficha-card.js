@@ -53,9 +53,9 @@ export const renderFichaCardHtml = (card, idx = 0) => {
     const cardJson = escapeHTML(JSON.stringify({ ...card, id: cardId, roles: roleList, shifts: shiftList }));
 
     return `
-        <div class="p-3 rounded-4 experience-card-item mb-3 shadow-xs position-relative collapsed" data-card-id="${escapeHTML(cardId)}" data-ficha-json="${cardJson}">
+        <div class="p-3 rounded-4 experience-card-item border bg-body mb-0 shadow-xs position-relative collapsed" data-card-id="${escapeHTML(cardId)}" data-ficha-json="${cardJson}">
             <!-- HEADER (SIEMPRE VISIBLE) -->
-            <div class="d-flex align-items-center justify-content-between cursor-pointer ficha-header-toggle" data-action="worker:toggle_ficha">
+            <div class="d-flex align-items-center justify-content-between gap-2 cursor-pointer ficha-header-toggle" data-ficha-toggle="true" role="button" tabindex="0" aria-expanded="false">
                 <div class="d-flex align-items-center gap-2.5 min-w-0">
                     <div class="profile-icon-box-sm rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0">
                         <i class="bi bi-building-check"></i>
@@ -72,13 +72,13 @@ export const renderFichaCardHtml = (card, idx = 0) => {
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
-                    <button type="button" class="btn btn-sm text-primary p-0 border-0 btn-edit-experience-card" title="Editar Ficha" data-card-id="${escapeHTML(cardId)}">
-                        <i class="bi bi-pencil-square fs-6"></i>
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 btn-edit-experience-card" title="Editar Ficha" aria-label="Editar Ficha" data-card-id="${escapeHTML(cardId)}">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-sm text-danger p-0 border-0 btn-delete-experience-card" title="Eliminar Ficha">
-                        <i class="bi bi-trash3-fill fs-6"></i>
+                    <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 btn-delete-experience-card" title="Eliminar Ficha" aria-label="Eliminar Ficha">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
                     </button>
-                    <i class="bi bi-chevron-down text-muted fs-6 ms-2 transition-transform"></i>
+                    <i class="bi bi-chevron-down text-muted fs-6 ms-1" aria-hidden="true"></i>
                 </div>
             </div>
 

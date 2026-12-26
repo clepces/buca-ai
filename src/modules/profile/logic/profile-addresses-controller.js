@@ -5,6 +5,7 @@
 import { $id, $val, $on, setButtonLoading } from '@/shared/utils/dom.js';
 import { sessionState } from '@/core/state/session.js';
 import { getSupabase, supabase } from '@/core/config/supabase.js';
+import { formatDocId, formatPhone } from './profile-field-parsers.js';
 
 export const ProfileAddressesController = {
     bind({ signal, notify, markDirty, clearDirty } = {}) {
@@ -41,13 +42,14 @@ export const ProfileAddressesController = {
                     state: $val('#addr-home-state').trim(),
                     city: $val('#addr-home-city').trim(),
                     line1: $val('#addr-home-line1').trim(),
-                    zip_code: $val('#addr-home-zip').trim()
+                    zip_code: $val('#addr-home-zip').trim(),
+                    reference: $val('#addr-home-reference').trim()
                 };
                 const billing_address = {
                     legal_name: $val('#addr-bill-name').trim(),
-                    tax_id: $val('#addr-bill-tax').trim(),
+                    tax_id: formatDocId($val('#addr-bill-doc-type'), $val('#addr-bill-tax')),
                     line1: $val('#addr-bill-line1').trim(),
-                    phone: $val('#addr-bill-phone').trim()
+                    phone: formatPhone($val('#addr-bill-phone-code'), $val('#addr-bill-phone'))
                 };
 
                 const client = getSupabase() || supabase;
@@ -64,7 +66,7 @@ export const ProfileAddressesController = {
 
                 if (error) throw error;
                 clearDirty?.('addresses');
-                notify?.('success', 'Direcciones guardadas en Supabase.', 2500);
+                notify?.('success', 'Direcciones guardadas correctamente.', 2500);
             } catch (err) {
                 notify?.('error', err?.message || 'No se pudo guardar las direcciones.', 3500);
             } finally {

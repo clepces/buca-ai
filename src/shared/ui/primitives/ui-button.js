@@ -91,7 +91,7 @@ export function renderButton({
 
     const resolvedAria = ariaLabel || (iconOnly ? title : '');
     if (resolvedAria) attrParts.push(`aria-label="${escapeHTML(resolvedAria)}"`);
-    if (disabled) attrParts.push('disabled');
+    if (disabled) attrParts.push('disabled aria-disabled="true"');
 
     Object.entries(attrs || {}).forEach(([k, v]) => {
         if (/^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/.test(k) && v !== undefined && v !== null) {

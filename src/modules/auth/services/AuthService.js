@@ -3,10 +3,12 @@
  * Maneja login con signInWithPassword, registro, recuperación y TOTP MFA.
  */
 import { SupabaseProvider } from './SupabaseProvider.js';
-import { getSupabase, clearRecoverySessionProof } from '@/core/config/supabase.js';
-import { eventBus } from '@/core/eventBus/index.js';
+import { clearRecoverySessionProof } from '@/core/config/supabase.js';
+import { eventBus, offlineReplayQueue } from '@/core/eventBus/index.js';
+import { ForexManager } from '@/core/services/forex/forex-manager.js';
 import { sessionState } from '@/core/state/session.js';
 import { Logger } from '@/shared/utils/logger.js';
+import { loadOrCreateUserProfile, buildSessionUser, clearAuthBrowserFlags } from './auth-profile-helper.js';
 
 export const AuthService = {
     async checkSession() {
@@ -50,18 +52,11 @@ export const AuthService = {
             }
 
             const profile = await this._loadOrCreateProfile(user);
-            const role = profile?.platform_role || 'user';
             sessionState.set({
                 isAuthenticated: true,
                 mfaPending: false,
                 isAAL2Verified: isAAL2,
-                user: {
-                    uid: user.id,
-                    email: user.email,
-                    displayName: profile?.first_name ? `${profile.first_name} ${profile.last_name || ''}`.trim() : (user.user_metadata?.displayName || user.email.split('@')[0]),
-                    role
-                },
-                currentRole: role
+                ...buildSessionUser(user, profile)
             });
             return { isAuthenticated: true, user };
         } catch {
@@ -71,7 +66,7 @@ export const AuthService = {
     },
 
     async login(email, password) {
-        Logger.info({ layer: 'SERVICE', role: 'CLASS', target: 'Auth', message: `Iniciando autenticación con Supabase para ${email}.` });
+        Logger.info({ layer: 'SERVICE', role: 'CLASS', target: 'Auth', message: 'Iniciando autenticación con Supabase.' });
         try {
             const data = await SupabaseProvider.login(email, password);
             const user = data.user;
@@ -106,16 +101,9 @@ export const AuthService = {
             }
 
             const profile = await this._loadOrCreateProfile(user);
-            const role = profile?.platform_role || 'user';
             sessionState.set({
                 isAuthenticated: true,
-                user: {
-                    uid: user.id,
-                    email: user.email,
-                    displayName: profile?.first_name ? `${profile.first_name} ${profile.last_name || ''}`.trim() : (user.user_metadata?.displayName || user.email.split('@')[0]),
-                    role
-                },
-                currentRole: role
+                ...buildSessionUser(user, profile)
             });
 
             eventBus.emit('auth:login-success', { user });
@@ -138,19 +126,12 @@ export const AuthService = {
             const { verifyResult } = await this._verifyFactorChallenge(factorId, code);
             const user = await SupabaseProvider.getUser();
             const profile = await this._loadOrCreateProfile(user);
-            const role = profile?.platform_role || 'user';
 
             sessionState.set({
                 isAuthenticated: true,
                 mfaPending: false,
                 isAAL2Verified: true,
-                user: {
-                    uid: user.id,
-                    email: user.email,
-                    displayName: profile?.first_name ? `${profile.first_name} ${profile.last_name || ''}`.trim() : (user.email.split('@')[0]),
-                    role
-                },
-                currentRole: role
+                ...buildSessionUser(user, profile)
             });
 
             eventBus.emit('auth:login-success', { user });
@@ -279,12 +260,14 @@ export const AuthService = {
             Logger.error({ layer: 'SERVICE', role: 'CLASS', target: 'Auth', message: 'Error al cerrar sesión remota.', data: error.message });
             remoteError = error.message;
         } finally {
-            sessionState.clear();
             try {
-                if (typeof sessionStorage !== 'undefined') {
-                    sessionStorage.removeItem('buca_recovery_flow');
-                }
+                await offlineReplayQueue.clear();
             } catch { /* ignore */ }
+            try {
+                ForexManager.clearCache();
+            } catch { /* ignore */ }
+            sessionState.clear();
+            clearAuthBrowserFlags();
             eventBus.emit('auth:logout-success', { remoteSuccess, remoteError });
             if (redirect && typeof window !== 'undefined' && window.location) {
                 setTimeout(() => { window.location.href = redirectTo; }, 500);
@@ -293,40 +276,8 @@ export const AuthService = {
         return { success: remoteSuccess, error: remoteError };
     },
 
-    async _loadOrCreateProfile(user, optionalName = '') {
-        if (!user || !user.id) return null;
-        const client = getSupabase();
-        try {
-            const { data, error } = await client
-                .from('profiles')
-                .select('*')
-                .eq('id', user.id)
-                .maybeSingle();
-
-            if (!error && data) return data;
-
-            const nameParts = (optionalName || user.user_metadata?.displayName || user.email.split('@')[0]).split(' ');
-            const defaultProfile = {
-                id: user.id,
-                email: user.email,
-                username: user.email.split('@')[0],
-                first_name: nameParts[0] || 'Operador',
-                last_name: nameParts.slice(1).join(' ') || 'BUCA',
-                platform_role: 'user',
-                active_mode: 'owner'
-            };
-
-            const { data: inserted } = await client
-                .from('profiles')
-                .insert(defaultProfile)
-                .select()
-                .maybeSingle();
-
-            return inserted || defaultProfile;
-        } catch (err) {
-            Logger.warn({ layer: 'SERVICE', role: 'CLASS', target: 'Auth', message: 'Error sincronizando perfil de usuario.', data: err.message });
-            return null;
-        }
+    _loadOrCreateProfile(user, optionalName = '') {
+        return loadOrCreateUserProfile(user, optionalName);
     }
 };
 

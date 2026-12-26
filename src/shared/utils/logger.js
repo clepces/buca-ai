@@ -59,21 +59,28 @@ const LEGACY_SCOPE_MAP = {
     Auth: { layer: 'UI', role: 'CLASS', target: 'Auth' }
 };
 
+const SENSITIVE_KEY_RE = /^(authorization|api[_-]?key|x-api-key|x-dolarvzla-key|password|token|access_token|refresh_token)$/i;
+
 const sanitizeText = (value) => {
     if (value == null) return '';
     const msg = value instanceof Error ? value.message : String(value);
     return msg
         .replace(/[a-zA-Z]:\\[^:\n]+/g, '[SECURE_PATH]')
-        .replace(/\/(?:Users|home|var|wamp64)[^:\n]+/g, '[SECURE_PATH]');
+        .replace(/\/(?:Users|home|var|wamp64)[^:\n]+/g, '[SECURE_PATH]')
+        .replace(/\b(Authorization\s*:\s*)(?:Bearer\s+)?[^\s,;]+/gi, '$1[REDACTED]')
+        .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+        .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[REDACTED_JWT]')
+        .replace(/\b(api[_-]?key\s*[:=]\s*)['"]?[^\s,'";&}]+['"]?/gi, '$1[REDACTED]')
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
 };
 
 const sanitizePayload = (payload, seen = new WeakSet(), depth = 0) => {
-    if (isDev || payload == null) return payload;
-    if (payload instanceof Error) {
-        return { name: payload.name, message: sanitizeText(payload.message) };
-    }
+    if (payload == null) return payload;
     if (typeof payload === 'string') {
         return sanitizeText(payload);
+    }
+    if (payload instanceof Error) {
+        return isDev ? payload : { name: payload.name, message: sanitizeText(payload.message) };
     }
     if (typeof payload === 'object') {
         if (seen.has(payload) || depth > 4) return '[Circular/Truncated]';
@@ -83,7 +90,7 @@ const sanitizePayload = (payload, seen = new WeakSet(), depth = 0) => {
         }
         const clean = {};
         for (const [k, v] of Object.entries(payload)) {
-            clean[k] = sanitizePayload(v, seen, depth + 1);
+            clean[k] = SENSITIVE_KEY_RE.test(k) ? '[REDACTED]' : sanitizePayload(v, seen, depth + 1);
         }
         return clean;
     }

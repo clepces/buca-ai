@@ -55,6 +55,19 @@ const DOC_SECTIONS = [
             { title: 'Fuentes Reales', desc: 'Combina hallazgos del entorno actual (AAL, Tenant, BENE) con notificaciones remotas de Supabase.' },
             { title: 'Atajos en Asesores', desc: 'Usa 1 (Errores), 2 (Advertencias), 3 (Información), / (Buscar) y R (Actualizar).' }
         ]
+    },
+    {
+        id: 'modal-template',
+        label: 'Plantilla Modales',
+        icon: 'bi-window-sidebar',
+        title: 'Plantilla Universal de Modales (ModalServiceV2)',
+        subtitle: 'Modos Nav (Izq/Der), Top, Carrusel, Perfil y Telemetría',
+        badge: { text: 'UI v2', tone: 'primary' },
+        cards: [
+            { title: 'Modos y Estados de Menú', desc: 'Soporta layout nav-left, nav-right, nav-top y plain. En nav lateral colapsa a iconos con tooltip; en nav-top oculta el título y compacta avatar/carrusel.' },
+            { title: 'Slots Estandarizados', desc: 'Incluye Header (título + botón colapsar), Perfil (navAvatar), Carrusel (navCards auto/manual), Apoyo (whatsNew/docs), Sección (navSectionLabel) y Grupos de vistas.' },
+            { title: 'Ciclo de Vida Seguro', desc: 'Usa AbortSignal (ctx.signal) para limpiar listeners y suscripciones automáticamente al cerrar o cambiar de vista.' }
+        ]
     }
 ];
 
@@ -138,17 +151,18 @@ export const GlobalDocsModal = {
                 }))
             },
             footer: {
-                left: '<span class="x-small text-muted">Atajos: <kbd class="cmd-kbd">1</kbd>–<kbd class="cmd-kbd">4</kbd> secciones · <kbd class="cmd-kbd">Esc</kbd> cerrar</span>',
+                left: '<span class="x-small text-muted">Atajos: <kbd class="cmd-kbd">1</kbd>–<kbd class="cmd-kbd">5</kbd> secciones · <kbd class="cmd-kbd">Esc</kbd> cerrar</span>',
                 right: `${renderButton({ variant: 'ghost', size: 'sm', pill: true, iconLeft: 'bi-terminal', label: 'Consola', action: 'ui:open_activity_log' })}${renderButton({ variant: 'primary', size: 'sm', pill: true, label: 'Entendido', action: 'ui:close_modal' })}`
             },
-            onHelp: () => modalCtx?.notifyHeader('info', 'Usa las teclas 1–4 para cambiar de guía o Esc para cerrar.', 3500),
+            onHelp: () => modalCtx?.notifyHeader('info', 'Usa las teclas 1–5 para cambiar de guía o Esc para cerrar.', 3500),
             onOpen: (ctx) => {
                 modalCtx = ctx;
                 KeyboardShortcuts.bindScope(ctx.modalEl, {
                     1: () => ctx.setView(DOC_SECTIONS[0].id),
                     2: () => ctx.setView(DOC_SECTIONS[1].id),
                     3: () => ctx.setView(DOC_SECTIONS[2].id),
-                    4: () => ctx.setView(DOC_SECTIONS[3].id)
+                    4: () => ctx.setView(DOC_SECTIONS[3].id),
+                    5: () => ctx.setView(DOC_SECTIONS[4].id)
                 }, { signal: ctx.signal });
             }
         });

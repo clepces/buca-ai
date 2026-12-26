@@ -7,6 +7,7 @@ import { DolarApiAdapter } from './adapters/dolar-api-adapter.js';
 import { DolarVzlaAdapter } from './adapters/dolar-vzla-adapter.js';
 import { MontosVeAdapter } from './adapters/montos-ve-adapter.js';
 import { FallbackAdapter } from './adapters/fallback-adapter.js';
+import { readForexCache, writeForexCache, clearForexPersistentCache, FOREX_TTL } from './forex-cache.js';
 import { Logger } from '@/shared/utils/logger.js';
 import {
     DOLAR_API_BASE,
@@ -68,6 +69,7 @@ export class ForexManager {
      */
     static clearCache() {
         this._cache = { bcv: null, parallel: null, interventions: null, history: null, lastFetch: 0 };
+        clearForexPersistentCache();
     }
 
     /**
@@ -100,12 +102,18 @@ export class ForexManager {
 
         this._inflight.bcv = (async () => {
             try {
+                const cached = await readForexCache('bcv');
+                if (cached?.current?.usd) {
+                    this._cache.bcv = cached;
+                    return cached;
+                }
                 for (const adapter of this._adapters) {
                     if (!adapter.isAvailable()) continue;
                     try {
                         const data = await adapter.fetchBCV();
                         if (data?.current?.usd) {
                             this._cache.bcv = data;
+                            if (data._provider !== 'offline-fallback') writeForexCache('bcv', data, FOREX_TTL.bcv);
                             return data;
                         }
                     } catch (err) {
@@ -135,12 +143,18 @@ export class ForexManager {
 
         this._inflight.parallel = (async () => {
             try {
+                const cached = await readForexCache('parallel');
+                if (cached?.current?.average) {
+                    this._cache.parallel = cached;
+                    return cached;
+                }
                 for (const adapter of this._adapters) {
                     if (!adapter.isAvailable()) continue;
                     try {
                         const data = await adapter.fetchParallel();
                         if (data?.current?.average) {
                             this._cache.parallel = data;
+                            if (data._provider !== 'offline-fallback') writeForexCache('parallel', data, FOREX_TTL.parallel);
                             return data;
                         }
                     } catch (err) {
@@ -167,12 +181,18 @@ export class ForexManager {
 
         this._inflight.interventions = (async () => {
             try {
+                const cached = await readForexCache('interventions');
+                if (cached?.current || cached?.list?.length > 0) {
+                    this._cache.interventions = cached;
+                    return cached;
+                }
                 for (const adapter of this._adapters) {
                     if (typeof adapter.fetchInterventions !== 'function') continue;
                     try {
                         const data = await adapter.fetchInterventions();
                         if (data?.current || data?.list?.length > 0) {
                             this._cache.interventions = data;
+                            if (adapter.name !== 'offline-fallback') writeForexCache('interventions', data, FOREX_TTL.interventions);
                             return data;
                         }
                     } catch (err) {
@@ -200,12 +220,18 @@ export class ForexManager {
 
         this._inflight.history = (async () => {
             try {
+                const cached = await readForexCache('history');
+                if (Array.isArray(cached) && cached.length > 0) {
+                    this._cache.history = cached;
+                    return cached;
+                }
                 for (const adapter of this._adapters) {
                     if (typeof adapter.fetchHistory !== 'function') continue;
                     try {
                         const data = await adapter.fetchHistory(year);
                         if (Array.isArray(data) && data.length > 0) {
                             this._cache.history = data;
+                            if (adapter.name !== 'offline-fallback') writeForexCache('history', data, FOREX_TTL.history);
                             return data;
                         }
                     } catch (err) {

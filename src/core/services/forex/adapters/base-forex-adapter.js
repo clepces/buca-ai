@@ -22,6 +22,23 @@ export class BaseForexAdapter {
     }
 
     /**
+     * Ejecuta fetch con AbortController y timeout de seguridad (8000 ms por defecto).
+     * @param {string} url
+     * @param {RequestInit} [options={}]
+     * @param {number} [timeoutMs=8000]
+     * @returns {Promise<Response>}
+     */
+    async fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
      * Consulta las tasas oficiales BCV (USD y EUR).
      * @returns {Promise<Object>}
      */

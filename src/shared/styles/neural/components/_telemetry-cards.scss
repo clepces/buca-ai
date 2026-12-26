@@ -18,101 +18,167 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.65rem;
-    padding: 0.9rem 1rem;
+    padding: 4px;
     border-radius: 14px;
-    background: var(--surface-solid);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-sm);
+    background: var(--bg-subtle, #f8fafc);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     min-width: 0;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    height: 100%;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 
     &:hover {
-        border-color: var(--buca-blue);
+        border-color: rgba(148, 163, 184, 0.45);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
     }
 
-    &[data-density="compact-grid"] {
-        padding: 0.75rem 0.9rem;
-        border-radius: 12px;
-        gap: 0.45rem;
-    }
-
-    &__head {
+    &__surface {
+        flex: 1 1 auto;
         display: flex;
-        align-items: center;
+        flex-direction: column;
         justify-content: space-between;
-        gap: 0.5rem;
-        min-width: 0;
+        gap: 0.65rem;
+        padding: 0.85rem 0.95rem;
+        border-radius: 11px;
+        background: var(--surface-solid, #fff);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    &__icon-action {
+        width: 26px;
+        height: 26px;
+        padding: 0 !important;
+        justify-content: center;
     }
 
     &__icon {
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        background: var(--bg-subtle);
-        color: var(--buca-blue);
-        font-size: 0.95rem;
-    }
-
-    &__body {
-        padding: 0.55rem 0.7rem;
-        border-radius: 10px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-subtle);
-    }
-
-    &[data-density="compact-grid"] &__body {
-        padding: 0;
-        background: transparent;
-        border: none;
+        background: var(--bg-subtle, #f8fafc);
+        border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+        color: var(--text-main);
+        font-size: 1rem;
     }
 
     &__value {
         font-size: 1.15rem;
         font-weight: 700;
+        letter-spacing: -0.02em;
         color: var(--text-main);
         font-family: var(--font-mono, monospace);
         line-height: 1.2;
     }
 
-    &__dots {
+    &__segments {
         display: flex;
-        justify-content: center;
-        gap: 0.35rem;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 3px;
+        height: 16px;
 
-        .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--border-subtle);
-
-            &.active {
-                width: 16px;
-                border-radius: 999px;
-                background: var(--buca-blue);
-            }
+        .seg {
+            width: 3.5px;
+            flex: 0 0 auto;
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.28);
+            &--success { background: #10b981; }
+            &--warning { background: #f59e0b; }
+            &--danger  { background: #ef4444; }
+            &--primary { background: var(--buca-blue, #2563eb); }
         }
     }
-}
 
-@container telemetry-slot (max-width: 560px) {
-    .ui-telemetry-slot[data-density="strip"] .ui-telemetry-grid {
+    @for $i from 0 through 100 {
+        [data-pct="#{$i}"] { width: #{$i * 1%}; }
+    }
+
+    &__split {
+        width: 100%;
+        height: 6px;
         display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        padding-bottom: 0.35rem;
+        align-items: center;
+        gap: 3px;
+
+        .split-seg {
+            height: 100%;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.35);
+            &--success { background: #10b981; }
+            &--warning { background: #f59e0b; }
+            &--danger  { background: #ef4444; }
+            &--primary { background: #8b5cf6; }
+        }
     }
 
-    .ui-telemetry-slot[data-density="strip"] .ui-telemetry-card {
-        flex: 0 0 84%;
-        scroll-snap-align: start;
+    &__progress {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.22);
+        overflow: hidden;
+        display: flex;
+
+        &-fill {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: rgba(100, 116, 139, 0.65);
+            &--success { background: #10b981; }
+            &--warning { background: #f59e0b; }
+            &--danger  { background: #ef4444; }
+            &--primary { background: var(--buca-blue, #2563eb); }
+        }
     }
 
-    .ui-telemetry-slot[data-density="compact-grid"] .ui-telemetry-grid {
-        grid-template-columns: 1fr;
+    &__legend {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.55rem;
+        font-size: 0.69rem;
+        color: var(--text-muted);
+
+        &-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            white-space: nowrap;
+        }
+
+        &-bar {
+            width: 3px;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.5);
+            &--success { background: #10b981; }
+            &--warning { background: #f59e0b; }
+            &--danger  { background: #ef4444; }
+            &--primary { background: var(--buca-blue, #2563eb); }
+        }
+    }
+
+    &__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.45rem 0.65rem;
+    }
+
+    &__note {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
     }
 }

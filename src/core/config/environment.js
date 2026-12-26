@@ -8,7 +8,9 @@
 
 const viteEnv = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
 
-// Validación Fail-Fast en producción si faltan credenciales requeridas
+// Validación Fail-Fast en producción si faltan credenciales requeridas.
+// Excepción de bootstrap: no se importa Logger desde src/shared/utils/logger.js
+// para evitar acoplamiento core -> shared y dependencias circulares al evaluar módulos ES.
 if (!viteEnv.VITE_SUPABASE_URL || !viteEnv.VITE_SUPABASE_ANON_KEY) {
     if (viteEnv.PROD || viteEnv.MODE === 'production') {
         console.error('[Environment] ERROR CRÍTICO: VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY no están definidas en .env.');
@@ -18,7 +20,7 @@ if (!viteEnv.VITE_SUPABASE_URL || !viteEnv.VITE_SUPABASE_ANON_KEY) {
 }
 
 export const ENV = {
-    APP_VERSION: viteEnv.VITE_APP_VERSION || '1.1.24-alpha',
+    APP_VERSION: viteEnv.VITE_APP_VERSION || '1.2.0-alpha',
     MODE: viteEnv.MODE || 'development',
     IS_DEV: viteEnv.DEV || (viteEnv.MODE === 'development'),
     IS_PROD: viteEnv.PROD || (viteEnv.MODE === 'production'),

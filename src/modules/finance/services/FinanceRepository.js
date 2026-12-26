@@ -6,6 +6,7 @@
  * =========================================================================
  */
 import { getSupabase, supabase } from '../../../core/config/supabase.js';
+import { generateUUID } from '@/core/utils/uuid.js';
 import { Logger } from '@/shared/utils/logger.js';
 
 export const FinanceRepository = {
@@ -47,7 +48,8 @@ export const FinanceRepository = {
             rate,
             rateParallel = null,
             currency = 'USD',
-            source = 'BCV/DolarVzla'
+            source = 'BCV/DolarVzla',
+            idempotencyKey = null
         } = options;
 
         try {
@@ -63,12 +65,13 @@ export const FinanceRepository = {
                 gap_percentage: gapPercentage,
                 currency,
                 source,
+                idempotency_key: idempotencyKey || generateUUID(),
                 updated_at: new Date().toISOString()
             };
 
             const { error } = await client
                 .from('finance_rates')
-                .upsert(payload, { onConflict: 'tenant_id' });
+                .insert(payload);
 
             if (error) throw error;
             return payload;
@@ -89,6 +92,8 @@ export const FinanceRepository = {
                 .from('finance_rates')
                 .select('*')
                 .eq('tenant_id', tenantId)
+                .order('updated_at', { ascending: false })
+                .limit(1)
                 .maybeSingle();
 
             if (error) {
