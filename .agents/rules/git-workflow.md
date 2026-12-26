@@ -33,7 +33,7 @@ Para cualquier cambio de categoría **MINOR**, **MAJOR** o tareas de alto riesgo
 2. El agente debe crear y cambiar automáticamente a una rama aislada de tipo feature o fix:
    `git checkout -b feature/nombre-descriptivo` o `fix/nombre-descriptivo`
 3. Validar de forma local que el proyecto compile y supere las pruebas de integración.
-4. Al completar con éxito, fusionar de regreso a la rama principal y etiquetar el hito (`git tag -a vX.X.X-Phase -m "Release notes"`).
+4. Al completar con éxito, **toda fusión a `main`/`master` y toda creación de `git tag` (`git tag -a vX.X.X-Phase -m "Release notes"`) requiere confirmación explícita previa del usuario**.
 
 ---
 

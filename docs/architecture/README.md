@@ -3,7 +3,7 @@
 
 > **Ecosistema:** B.U.C.A. AI  
 > **Patrón:** Clean Core 3-Tier Layered Design (Vanilla JS ES6+)  
-> **Estado:** `[Producción v1.1.8-alpha]` | `[Investigación v6.0.0]`
+> **Estado:** `[Producción v1.2.0-alpha]` | `[Investigación v6.0.0]`
 
 ---
 
@@ -41,6 +41,15 @@ flowchart TD
     SharedLayer --> ModuleLayer
     ModuleLayer --> CoreLayer
 ```
+
+---
+
+## ℹ️ Notas de Estado Actual (v1.2.0-alpha)
+
+* **Excepción de bootstrap:** `src/core/config/environment.js` mantiene `console.error` / `console.warn` nativos para evitar acoplamiento `core -> shared` y dependencias circulares durante la evaluación inicial de módulos ES.
+* **Librerías en espera:** `d3` (módulo de gráficos) y `lucide` (migración gradual por nombre desde `bootstrap-icons`) permanecen en `package.json`.
+* **Bootstrap JS deshabilitado:** solo se importa SCSS de Bootstrap 5; no se importa el JS de Bootstrap en `src/` para evitar conflictos con `modal-service-v2.js`, `ModalFocusTrap` y `ActionDispatcher`.
+* **Motor gráfico:** operando en CSS base sólido (`data-bne-perf="L0"`).
 
 ---
 

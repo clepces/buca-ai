@@ -23,7 +23,7 @@ Este archivo define los estándares de ingeniería de software, organización es
    * Clases y Constructores: `PascalCase` (ej. `BusinessRepository`, `RateController`).
    * Variables y Métodos: `camelCase`.
    * Atributos de Datos para Acciones: `data-action="modulo:accion"` (ej. `data-action="workspace:scroll_carousel"`).
-   * Atributos de Rendimiento: `bne-perf="L0|L1|L2|L3"` (legacy: `data-buca-perf`, vigente hasta v5.9.9).
+   * Atributos de Rendimiento: `data-bne-perf="L0|L1|L2|L3"` (legacy: `data-buca-perf`, vigente hasta v5.9.9).
 
 4. **Arquitectura Clean Core de Tres Capas:**
    * **`Core` (`src/core/`):** Kernel orquestador, router SPA nativo, eventBus pub/sub, lifecycle, api clients, state store, engine gráfico (BNE), seguridad (fingerprint, totp) y almacenamiento local/IndexedDB/Supabase. Prohibido ubicar vistas directas de negocio aquí.
@@ -61,7 +61,7 @@ Cada dominio debe mantener la siguiente anatomía:
   - **`dom.js`:** Manipulación segura del DOM (`$id`, `$`, `$$`, `$val`, `$checked`, `$show`, `$hide`, `$toggle`, `$on`, `$attr`, `$addClass`, `$removeClass`, `setButtonLoading`, `setButtonContent`).
   - **Prohibición de `innerHTML` Directo:** Usar `$mount(target, htmlString)` que monta atómicamente mediante `DocumentFragment` y `replaceChildren()`, previniendo vulnerabilidades y memory leaks.
   - **Prohibición de `.onclick` Obsoleto:** Todo listener debe registrarse mediante `$on(target, 'click', handler)` o `addEventListener`.
-  - **`logger.js`:** Registro profesional estructurado (`Logger.info`, `Logger.warn`, `Logger.error`, `Logger.critical`). Prohibido el uso directo de `console.log` o `console.error` en código de producción.
+  - **`logger.js`:** Registro profesional estructurado (`Logger.info`, `Logger.warn`, `Logger.error`, `Logger.critical`). Prohibido el uso directo de `console.log` o `console.error` en código de producción. **Excepción de bootstrap:** `src/core/config/environment.js` mantiene `console.warn` / `console.error` nativos para evitar acoplamiento `core -> shared` y posibles dependencias circulares durante la evaluación inicial de módulos ES.
 * **`src/core/utils/` (Capa de Kernel y Arquitectura):**
   - **`system-helper.js`:** Abstracciones seguras de `window` (`$onWindow`, `safeReload`, `isBrowser`).
   - **`async-helper.js`:** Tareas asíncronas no bloqueantes (`sleep`, `runOnIdle`, `withTimeout`).

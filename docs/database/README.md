@@ -4,16 +4,16 @@
 > **Ecosistema:** B.U.C.A. AI  
 > **Motor de Base de Datos:** PostgreSQL 15+ gestionado por Supabase  
 > **Arquitectura:** Tercera Forma Normal (3NF) con Políticas RLS O(1)  
-> **Estado:** `[Producción v1.1.8-alpha]`
+> **Estado:** `[Producción v1.2.0-alpha]`
 
 ---
 
 ## 🌟 Principios de Ingeniería de Datos
 
-1. **Aislamiento Multi-Tenant Estricto:** Toda tabla transaccional está particionada por `owner_id` o `tenant_id`. Ninguna consulta desde el cliente puede acceder a datos de otro comercio.
+1. **Aislamiento Multi-Tenant Estricto:** Toda tabla transaccional está particionada por `owner_id`, `business_id` o `tenant_id` (en `public.notifications`, la columna unificada es `tenant_id`). Ninguna consulta desde el cliente puede acceder a datos de otro comercio.
 2. **Evaluación RLS O(1) InitPlan:** Todas las políticas de seguridad encapsulan la identidad del usuario mediante `(SELECT auth.uid())`, evitando evaluaciones $O(N)$ por fila.
-3. **Mínimo Privilegio:** Operaciones críticas (notificaciones, auditoría, roles) se canalizan mediante funciones almacenadas (**RPC**) con `SECURITY DEFINER` y revocación de permisos directos `UPDATE`/`DELETE` en el cliente.
-4. **Snapshot Pattern:** Las cotizaciones y órdenes históricas nunca consultan feeds volátiles en tiempo real; capturan una instantánea inmutable en el instante exacto de la transacción.
+3. **Mínimo Privilegio:** Operaciones críticas (notificaciones, auditoría, roles) se canalizan mediante funciones almacenadas (**RPC**) con `SECURITY DEFINER`, `SET search_path = public, pg_temp` y revocación de permisos directos `UPDATE`/`DELETE` en el cliente.
+4. **Snapshot Pattern:** Las cotizaciones y órdenes históricas nunca consultan feeds volátiles en tiempo real; capturan una instantánea inmutable append-only en `public.finance_rates` con `idempotency_key` e índice `(tenant_id, updated_at DESC)`.
 
 ---
 

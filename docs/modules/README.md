@@ -4,7 +4,7 @@
 > **Ecosistema:** B.U.C.A. AI  
 > **Ubicación en Código:** `src/modules/`  
 > **Patrón:** Clean Core Thin-Shell Modular  
-> **Estado:** `[Producción v1.1.8-alpha]` | `[Arquitectura Extendida (new)]`
+> **Estado:** `[Producción v1.2.0-alpha]` | `[Especificación UMCL v3.0]`
 
 ---
 
@@ -40,7 +40,7 @@ flowchart TD
 ## 📚 Mapa de Navegación del Sistema Modular
 
 * **[🔄 Ciclo de Vida del Controlador Universal y Gestión de Memoria (`module-lifecycle-controller.md`)](file:///c:/wamp64/www/Clepces/projects/buca-ai/docs/modules/module-lifecycle-controller.md)**  
-  *(new)* Especificación del ciclo de 5 fases: `load-file`, `load-data`, `load-content`, `load-tools` (Globales vs Modulares) y `load-clear` (Destrucción en memoria).
+  *(UMCL v4.0)* Guía con grafos visuales, tipos `kind` (`view`, `hub`, `modal`, `widget`, `service`), `Base/Types/Extends`, puzzle `features`/`compat`, hooks globales `Module*` y registros desacoplados (`EventBus`, `CapabilityRegistry`, `WidgetRegistry`).
 * **[📦 Catálogo de Módulos Centrales de Producción (`core-modules.md`)](file:///c:/wamp64/www/Clepces/projects/buca-ai/docs/modules/core-modules.md)**  
   Detalle técnico de `auth`, `workspace`, `business`, `finance` y `profile`.
 * **[🚀 Módulos Futuros y Hoja de Ruta (`future-modules.md`)](file:///c:/wamp64/www/Clepces/projects/buca-ai/docs/modules/future-modules.md)**  

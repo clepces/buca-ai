@@ -3,7 +3,7 @@
 
 > **Ecosistema:** B.U.C.A. AI  
 > **Área:** Motor Gráfico, Telemetría de Hardware y Orquestación de Efectos Visuales  
-> **Estado:** Transición de Versión 5.3.0 (Producción) a Versión 6.0.0 (Investigación & Refactorización)
+> **Estado:** Transición — BENE v5 desactivado temporalmente (modo base sólido `data-bne-perf="L0"`) rumbo a v6.0.0
 
 ---
 
@@ -14,7 +14,7 @@ El nombre **BENE (Balanced Effect Neural Engine) — Motor neuronal de efecto eq
 ```mermaid
 flowchart LR
     A["Hardware & Telemetría<br/>(FPS / Batería / Memoria / CPU)"] --> B["BENE Orquestador<br/>(Cálculo Paramétrico)"]
-    B --> C["Atributos Declarativos<br/>(bene-perf / bene-effect)"]
+    B --> C["Atributo Oficial<br/>(data-bne-perf)"]
     C --> D["Renderizado Nativo GPU<br/>(CSS Puro / Cero Overhead JS)"]
 ```
 
@@ -30,7 +30,8 @@ flowchart LR
 | **v6.0.0** | **BENE Next-Gen (Agnostic Orchestrator)** | 🧪 Etapa de Investigación | [Documentación v6.0.0](./6.0.0/README.md) |
 
 > [!NOTE]
-> Para el mapeo detallado de atributos legacy (`data-buca-perf`, `data-theme`) al nuevo namespace (`bene-perf`, `bene-theme`), consulte la [Tabla de Migración de Atributos](./attribute-migration.md) y el [Inventario Global de Migración (`v5.3.*` – `v6.0.0`)](./migration-inventory.md).
+> Para el mapeo detallado de atributos legacy (`data-buca-perf`, `data-theme`) al atributo oficial actual (`data-bne-perf`), consulte la [Tabla de Migración de Atributos](./attribute-migration.md) y el [Inventario Global de Migración (`v5.3.*` – `v6.0.0`)](./migration-inventory.md).
+> Accesibilidad: `_variables.scss` aplica `@media (prefers-reduced-transparency: reduce)` desactivando `backdrop-filter` y usando `var(--surface-solid)`.
 
 ---
 

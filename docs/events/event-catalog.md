@@ -3,7 +3,7 @@
 
 > **Módulo:** `docs/events/event-catalog.md`  
 > **Archivos Fuente:** `src/core/eventBus/index.js`, `src/core/services/ActionDispatcher.js`, `src/shared/ui/services/shared-actions.js`  
-> **Estado:** `[Producción v1.1.24-alpha]`
+> **Estado:** `[Producción v1.2.0-alpha]`
 
 ---
 
