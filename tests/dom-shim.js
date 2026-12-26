@@ -127,7 +127,11 @@ const mockWindow = {
 
 globalThis.window = mockWindow;
 globalThis.document = mockDocument;
-globalThis.navigator = mockWindow.navigator;
+Object.defineProperty(globalThis, 'navigator', {
+    value: mockWindow.navigator,
+    configurable: true,
+    writable: true,
+});
 globalThis.location = mockWindow.location;
 globalThis.history = mockWindow.history;
 globalThis.requestAnimationFrame = mockWindow.requestAnimationFrame;
